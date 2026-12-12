@@ -1,0 +1,36 @@
+
+<mujoco model="pendule_motorise">
+  <compiler angle="radian"/>
+  <option timestep="0.002" gravity="0 0 -9.81"/>
+
+  <worldbody>
+    <body name="support" pos="0 0 0.5">
+      <joint name="pivot"
+             type="hinge"
+             axis="0 1 0"
+             damping="0.02"
+             range="-3.14 3.14"/>
+
+      <geom name="barre"
+            type="capsule"
+            fromto="0 0 0 0 0 -0.5"
+            size="0.025"
+            density="500"/>
+
+      <body name="masse" pos="0 0 -0.5">
+        <geom name="boule"
+              type="sphere"
+              size="0.07"
+              density="1000"/>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <motor name="moteur"
+           joint="pivot"
+           gear="1"
+           ctrllimited="true"
+           ctrlrange="-2 2"/>
+  </actuator>
+</mujoco>
