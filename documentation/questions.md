@@ -37,3 +37,11 @@
 **Fiche concernée** : leçon 02 (jalon 2)
 **Identifiée le** : 2026-12-13
 **Réponse** : (à traiter au jalon 2)
+
+## Q5 — Quand traiter la compatibilité x86 ?
+**Contexte** : D-018 reporte la compatibilité x86 (EQ-11) après les trois leçons sur la Jetson. Le cadrage prévoyait de la vérifier avant la v1.0.
+**Questions** :
+1. La v1.0 attend-elle la compatibilité x86, ou sort-elle « Jetson seulement » avec un jalon 4 « compatibilité x86 » ensuite ?
+**Fiche concernée** : `documentation/features/verification-gpu-jax.md` (le script servira aussi sur le PC)
+**Identifiée le** : 2026-12-13
+**Réponse** : (à compléter)

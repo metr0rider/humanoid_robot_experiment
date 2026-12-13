@@ -109,7 +109,7 @@ Exigences par défaut des types « tous projets », « données ou IA » et « s
 | EQ-08 | Un script relancé avec les mêmes options et la même graine donne un résultat du même ordre (EQ-10), sans effet en double (rien d'écrasé sans le vouloir) | Test d'une seconde exécution |
 | EQ-09 | Le journal d'exécution d'un entraînement est lisible et conservé (réglages, progression, résultat final) | Recette |
 | EQ-10 | Reproductibilité approximative (RM-04), repère : en relançant une leçon, la vitesse moyenne est à ±10 % de la valeur publiée et le nombre d'épisodes réussis est le même à 1 près | Relance de l'entraînement et du protocole d'évaluation, comparaison avec la leçon |
-| EQ-11 | Le code tourne sur les deux architectures : ARM + GPU NVIDIA (Jetson) et x86_64 + GPU NVIDIA (Linux) ; le guide d'installation couvre les deux | Entraînement complet sur la Jetson AGX Thor ; sur le PC x86 : évaluation de la politique fournie et entraînement court sans `nan`, avant publication |
+| EQ-11 | Le code tourne sur les deux architectures : ARM + GPU NVIDIA (Jetson) et x86_64 + GPU NVIDIA (Linux) ; le guide d'installation couvre les deux. **Reporté** (D-018) : les jalons 1 à 3 visent la Jetson seule ; la compatibilité x86 se traite après | Entraînement complet sur la Jetson AGX Thor ; sur le PC x86 (Ryzen 7 7700X, RTX 4070 Ti) : `check_setup.py`, évaluation de la politique fournie et entraînement court sans `nan` |
 | EQ-12 | La durée d'entraînement n'est pas limitée, mais chaque leçon indique la durée réelle sur la Jetson et fournit la politique pré-entraînée, pour visualiser et évaluer sans réentraîner | Relecture de la leçon ; la visualisation et l'évaluation marchent avec la politique fournie |
 | EQ-13 | Chaque image, courbe et GIF a un texte alternatif qui le décrit, et les résultats importants sont aussi écrits en texte | Relecture de la leçon |
 
@@ -163,13 +163,13 @@ Sauvegarde : le dépôt GitHub suffit.
 
 | N° | Jalon | Ce qu'on pourra montrer à la fin | Exigences | Fin visée / réelle | État |
 |---|---|---|---|---|---|
-| 1 | Fondations + leçon 00 | JAX voit le GPU sur les deux machines ; README, guide d'installation testé sur Jetson et PC x86, leçon 00 publiée (environnement, méthodes, pendule en MJX), tests et ruff en place : premier parcours complet d'un lecteur | EF-01, EF-02, EF-03 | 2027-01-17 | 🔵 À faire |
+| 1 | Fondations + leçon 00 | JAX et MJX vérifiés sur le GPU de la Jetson (`check_setup.py`) ; README, guide d'installation testé sur la Jetson, leçon 00 publiée (environnement, méthodes, pendule en MJX), tests et ruff en place : premier parcours complet d'un lecteur | EF-01, EF-02, EF-03 | 2027-01-17 | 🔵 À faire |
 | 2 | Le bipède marche | Outils d'évaluation (protocole RM-03) et de GIF, mesure de référence, puis un bipède qui passe le critère de la leçon 02, avec son GIF | EF-08, EF-09 | 2027-03-14 (incertain) | 🔵 À faire |
-| 3 | Leçons 01 et 02 publiées — première version | Introduction au renforcement et leçon de la marche rédigées, relues, vérifiées sur les deux machines | EF-04, EF-05, EF-06, EF-07 | 2027-04-25 | 🔵 À faire |
+| 3 | Leçons 01 et 02 publiées — première version | Introduction au renforcement et leçon de la marche rédigées, relues, vérifiées sur la Jetson | EF-04, EF-05, EF-06, EF-07 | 2027-04-25 | 🔵 À faire |
 
 Les exigences de qualité (EQ-01 à EQ-13) s'appliquent à chaque jalon. Les dates supposent beaucoup d'heures au début du projet. Les leçons ne sont figées qu'à la v1.0 (RM-02).
 
-**Tester un jalon** : exécution sur la Jetson et sur le PC x86, tests pytest et ruff, relecture « débutant » de chaque leçon publiée, protocole d'évaluation pour les résultats.
+**Tester un jalon** : exécution sur la Jetson (le PC x86 viendra plus tard, D-018), tests pytest et ruff, relecture « débutant » de chaque leçon publiée, protocole d'évaluation pour les résultats.
 **Livrer un jalon** : push sur `main` par Antoine, étiquette de version et Release GitHub (`v0.1` jalon 1, `v0.2` jalon 2, `v1.0` première version) ; retour arrière par l'étiquette précédente. Le README renvoie à la dernière version publiée, car `main` contient du travail en cours.
 
 ## Risques et inconnues
@@ -178,7 +178,7 @@ Les exigences de qualité (EQ-01 à EQ-13) s'appliquent à chaque jalon. Les dat
 |---|---|
 | Le bipède n'atteint pas le critère, surtout l'alternance des pieds (la récompense actuelle ne la favorise pas) | Jalon 2, en premier : mesure de référence, puis travail sur la récompense ; si ça bloque, révision du critère par une décision notée |
 | Le rendu sans écran (EGL) ne marche pas sur la Jetson AGX Thor | Essai dès le jalon 1 ; secours : rendu logiciel OSMesa |
-| L'installation de JAX + CUDA diffère entre Jetson (ARM) et PC x86 | Guide écrit et testé sur les deux machines au jalon 1 |
+| L'installation de JAX + CUDA diffère entre Jetson (ARM) et PC x86 | Reporté (D-018) : `check_setup.py` servira à valider le PC quand la compatibilité x86 sera traitée |
 | Temps disponible irrégulier | Jalons courts, chacun montrable seul ; dates revues à chaque fin de jalon |
 | Une leçon pour débutant complet demande beaucoup de texte | Premier jet par Claude, relu et modifié par Antoine (RM-08) |
 | JAX et MuJoCo évoluent vite, une leçon figée peut ne plus s'installer | Versions exactes par leçon (D-011) |
