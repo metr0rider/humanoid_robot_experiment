@@ -1,0 +1,6 @@
+{
+  "apres_modification": [
+    { "nom": "syntaxe Python", "fichiers": "**/*.py", "commande": ["python3", "-m", "py_compile", "{fichier}"] }
+  ],
+  "avant_commit": []
+}

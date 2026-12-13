@@ -16,8 +16,8 @@ Installation :
   # JAX doit déjà être installé avec le plugin CUDA.
  
 Exemples :
-  ~/venvs/jax_thor_test/bin/python train_biped_mjx.py --train --steps 20000000
-  ~/venvs/jax_thor_test/bin/python train_biped_mjx.py --render
+  ~/venvs/jax_thor_test/bin/python train_biped.py --train --steps 20000000
+  ~/venvs/jax_thor_test/bin/python train_biped.py --render
 """
  
 from __future__ import annotations

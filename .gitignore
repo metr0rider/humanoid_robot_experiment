@@ -1,0 +1,17 @@
+# Clone local du kit-projet, pour consultation (voir third-party-notices.md)
+_template/
+
+# Artefacts locaux (voir documentation/cadrage.md → Données)
+checkpoints/
+logs/
+videos/
+
+# Python
+__pycache__/
+*.pyc
+
+# Journal d'erreurs créé par MuJoCo
+MUJOCO_LOG.TXT
+
+# Réglages Claude Code personnels
+.claude/settings.local.json

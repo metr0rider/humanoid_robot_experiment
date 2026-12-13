@@ -1,0 +1,7 @@
+{
+  "fichiers_proteges": [],
+  "commandes_interdites": [
+    { "regex": "git push .*(--force|-f\\b)", "raison": "ne jamais réécrire l'historique partagé" },
+    { "regex": "git push .*--mirror", "raison": "ne jamais réécrire l'historique partagé" }
+  ]
+}
