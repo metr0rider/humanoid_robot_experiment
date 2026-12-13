@@ -1,7 +1,7 @@
-# Inbox — brouillons
+# Inbox — drafts
 
-Dépose ici une idée en vrac (`ma-feature.md`) : liste, texte libre, captures, peu importe.
-Puis lance `/kit:feature ma-feature` : la fiche propre est créée dans `documentation/features/` et les questions manquantes te sont posées.
-Supprime le brouillon une fois la fiche validée.
+Drop a rough idea here (`my-feature.md`): a list, free text, screenshots, anything.
+Then run `/kit:feature my-feature`: the clean sheet is created in `documentation/features/` and you are asked the missing questions.
+Delete the draft once the sheet is approved.
 
-Ce qui aide dans un brouillon : **qui** a le besoin et **pourquoi**, le **comportement attendu**, les **cas limites** connus, les **contraintes** (droits, volumes, compatibilité).
+What helps in a draft: **who** has the need and **why**, the **expected behaviour**, the known **edge cases**, the **constraints** (rights, volumes, compatibility).

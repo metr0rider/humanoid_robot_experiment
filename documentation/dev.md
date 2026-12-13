@@ -1,60 +1,68 @@
-# Environnement de développement
+# Development environment
 
-## Prérequis
+## Requirements
 
-- Linux avec GPU NVIDIA et CUDA (développé sur NVIDIA Jetson, aarch64).
-- Un environnement virtuel Python avec JAX installé pour CUDA (le plugin CUDA de JAX doit correspondre à la version de CUDA de la machine).
-- `mujoco` et `mujoco-mjx` (testé avec MuJoCo 3.17.0 et JAX 0.12.0.1) ; `mujoco-warp` et `warp-lang` pour `03_mjwarp_batch.py`.
-- Un affichage graphique pour `--render` (bureau local, X11 forwarding ou bureau distant).
+- Linux with an NVIDIA GPU and CUDA (developed on an NVIDIA Jetson, aarch64).
+- A Python virtual environment with JAX installed for CUDA (the JAX CUDA plugin must match the CUDA version of the machine).
+- `mujoco` and `mujoco-mjx`. Configuration noted by hand (JetPack, L4T, CUDA, driver) and by `check_setup.py` (Python, packages, GPU) on 2026-12-13: Jetson AGX Thor, JetPack 7.2.2 (L4T R39.2.2), CUDA 13.2, driver 595.113, Python 3.12.3, JAX/jaxlib 0.12.0.1 with `jax-cuda13-plugin`, MuJoCo and MJX 3.17.0, NumPy 2.5.4; `mujoco-warp` and `warp-lang` for `03_mjwarp_batch.py`.
+- A graphical display for `--render` (local desktop, X11 forwarding or remote desktop).
 
-## Variables d'environnement
+## Environment variables
 
-Aucune.
+None.
 
-## Commandes courantes
+## Common commands
 
-Toutes les commandes se lancent **depuis la racine du dépôt**, avec le Python de l'environnement virtuel JAX (noté `python`).
+All commands are run **from the root of the repository**, with the Python of the JAX virtual environment (written `python`).
 
 ```bash
-# Installer (dans l'environnement virtuel, JAX CUDA déjà présent)
-uv pip install mujoco mujoco-mjx numpy
+# Install (in the virtual environment, with JAX CUDA already present)
+uv pip install mujoco mujoco-mjx numpy pytest
 
-# Activer le hook git du projet (une fois par clone)
+# Check the setup (JAX sees the GPU, MJX simulates on the GPU); ends with OK or FAILED
+python check_setup.py
+
+# Enable the project git hook (once per clone)
 git config core.hooksPath .githooks
 
-# Étapes d'apprentissage MuJoCo
+# MuJoCo learning steps
 python scripts/01_verifier_modele.py
 python scripts/02_simulation_cpu.py
 python scripts/03_mjwarp_batch.py
 
-# Entraîner le bipède (écrase scripts/biped_policy.npz)
+# Train the biped (overwrites scripts/biped_policy.npz)
 python scripts/train_biped.py --train --steps 20000000
 
-# Regarder la politique entraînée
+# Watch the trained policy
 python scripts/train_biped.py --render
 ```
 
-Options d'entraînement : `--num-envs` (1024), `--rollout` (64), `--minibatch` (8192), `--epochs` (5), `--learning-rate` (3e-4), `--gamma` (0.99), `--gae-lambda` (0.95), `--log-interval` (5), `--seed` (1).
+Training options: `--num-envs` (1024), `--rollout` (64), `--minibatch` (8192), `--epochs` (5), `--learning-rate` (3e-4), `--gamma` (0.99), `--gae-lambda` (0.95), `--log-interval` (5), `--seed` (1).
 
-## Plugin Claude Code « kit »
+## Claude Code plugin "kit"
 
-Facultatif, pour les commandes `/kit:…` de `CLAUDE.md` (une fois par poste) :
+Optional, for the `/kit:…` commands of `CLAUDE.md` (once per machine):
 
 ```bash
-git clone https://github.com/Moise-ALI/kit-projet <dossier>
-claude plugin marketplace add <dossier>
+git clone https://github.com/Moise-ALI/kit-projet <folder>
+claude plugin marketplace add <folder>
 claude plugin install kit@kit-projet --scope user
 ```
 
-## Contrôles
+## Checks
 
-Déclarés dans `documentation/capteurs.json` :
+Declared in `documentation/capteurs.json`:
 
 ```bash
-# Syntaxe d'un fichier Python modifié
+# Syntax of a changed Python file
 python3 -m py_compile scripts/train_biped.py
 ```
 
 ## Tests
 
-Aucun test automatique pour l'instant. La vérification se fait en lançant les scripts et en lisant leur sortie (récompense moyenne, longueur des épisodes). Ajouter `pytest` et `ruff` est au backlog.
+```bash
+# From the root, with the Python of the venv that contains JAX (pytest must be installed there)
+python -m pytest tests/
+```
+
+`tests/test_check_setup.py` checks that `check_setup.py` fails cleanly without a GPU or when the GPU backend cannot start; the tests are skipped if JAX is missing. Each test is explained in `tests/README.md`. Lesson tests will go in `lessons/NN/tests/`. The rest is checked by running the scripts and reading their output (mean reward, episode length). Adding `ruff` is in the backlog.

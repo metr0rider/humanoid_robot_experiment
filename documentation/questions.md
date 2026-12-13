@@ -1,47 +1,47 @@
-# Questions en attente
+# Open questions
 
-> Questions dont la réponse appartient au responsable du projet, pas à la technique. L'IA ne tranche pas à sa place : elle les note ici et continue sur le reste.
+> Questions whose answer belongs to the project owner, not to the technique. The AI does not decide in their place: it writes them down here and carries on with the rest.
 
-## Q1 — Critère de réussite de la marche du bipède
-**Contexte** : la récompense actuelle donne déjà un bonus pour rester debout immobile ; sans critère chiffré, on ne sait pas quand l'expérience est réussie.
-**Questions** :
-1. Quelle vitesse d'avancée et quelle durée sans chute visez-vous (par exemple 0,5 m/s pendant les 16 s d'un épisode) ?
-2. La qualité de l'allure compte-t-elle (pas alternés, pas de glissade), ou seulement la distance ?
-**Fiche concernée** : `documentation/features/entrainement-bipede-ppo-mjx.md`
-**Identifiée le** : 2026-12-13
-**Réponse** (2026-12-13, cadrage phase 3) : au moins 0,5 m/s en moyenne pendant les 16 s d'un épisode, sans tomber, en alternant les pieds (marche quasi humaine). Voir `cadrage.md` → Réussite.
+## Q1 — Success criterion for the biped's walk
+**Context**: the current reward already gives a bonus for standing still; without a measured criterion, we cannot tell when the experiment has succeeded.
+**Questions**:
+1. Which forward speed and which duration without falling do you aim for (for example 0.5 m/s during the 16 s of an episode)?
+2. Does the quality of the gait matter (alternating steps, no sliding), or only the distance?
+**Related sheet**: `documentation/features/entrainement-bipede-ppo-mjx.md`
+**Raised on**: 2026-12-13
+**Answer** (2026-12-13, scoping phase 3): at least 0.5 m/s on average during the 16 s of an episode, without falling, alternating the feet (near-human walk). See `cadrage.md` → Success.
 
-## Q2 — Suite après le bipède plan
-**Contexte** : le README parle de robots humanoïdes ; le projet a aujourd'hui un bipède en 2D.
-**Questions** :
-1. Prochaine étape visée : bipède 3D, humanoïde complet, modèle d'un robot réel ?
-2. Une politique doit-elle un jour tourner sur un robot physique ?
-**Fiche concernée** : aucune encore (cadrage)
-**Identifiée le** : 2026-12-13
-**Réponse** (2026-12-13, cadrage) : suite ouverte, choisie au fil du temps (robots plus complexes, autres exercices) ; pas de robot réel dans la première version. Voir `cadrage.md` → Première version.
+## Q2 — What comes after the planar biped
+**Context**: the README talks about humanoid robots; today the project has a 2D biped.
+**Questions**:
+1. Next target: 3D biped, full humanoid, model of a real robot?
+2. Should a policy one day run on a physical robot?
+**Related sheet**: none yet (scoping)
+**Raised on**: 2026-12-13
+**Answer** (2026-12-13, scoping): open, chosen over time (more complex robots, other exercises); no real robot in the first version. See `cadrage.md` → First version.
 
-## Q3 — Métriques personnelles de l'auteur
-**Contexte** : en plus du protocole d'évaluation des leçons (RM-03), l'auteur veut suivre d'autres métriques pour lui-même.
-**Questions** :
-1. Lesquelles, et à quoi servent-elles ?
-2. Faut-il les calculer pendant l'entraînement, pendant l'évaluation, ou les deux ?
-**Fiche concernée** : outil d'évaluation (EF-08), à créer
-**Identifiée le** : 2026-12-13
-**Réponse** : (à compléter par Antoine, qui les expliquera)
+## Q3 — The author's personal metrics
+**Context**: on top of the lesson evaluation protocol (RM-03), the author wants to track other metrics for their own use.
+**Questions**:
+1. Which ones, and what are they for?
+2. Should they be computed during training, during evaluation, or both?
+**Related sheet**: evaluation tool (EF-08), to be created
+**Raised on**: 2026-12-13
+**Answer**: (to be filled in by Antoine, who will explain them)
 
-## Q4 — Critère de marche plus précis
-**Contexte** : le relecteur critique a montré que le critère actuel est contournable (un piétinement ou une marche très accroupie passeraient ; « pieds alternés » sans seuil). Antoine veut l'affiner tranquillement, plus tard, ensemble.
-**Questions** :
-1. Seuils de chute figés (hauteur du bassin, inclinaison) et hauteur moyenne minimale du bassin ?
-2. Nombre minimal de pas alternés par épisode, et interdiction des phases où les deux pieds sont en l'air ?
-**Fiche concernée** : leçon 02 (jalon 2)
-**Identifiée le** : 2026-12-13
-**Réponse** : (à traiter au jalon 2)
+## Q4 — A more precise walking criterion
+**Context**: the critical reviewer showed that the current criterion can be gamed (stepping in place or a very crouched walk would pass; "alternating feet" has no threshold). Antoine wants to refine it calmly, later, together.
+**Questions**:
+1. Fixed fall thresholds (pelvis height, tilt) and a minimum mean pelvis height?
+2. Minimum number of alternating steps per episode, and no phases where both feet are in the air?
+**Related sheet**: lesson 02 (milestone 2)
+**Raised on**: 2026-12-13
+**Answer**: (to be handled at milestone 2)
 
-## Q5 — Quand traiter la compatibilité x86 ?
-**Contexte** : D-018 reporte la compatibilité x86 (EQ-11) après les trois leçons sur la Jetson. Le cadrage prévoyait de la vérifier avant la v1.0.
-**Questions** :
-1. La v1.0 attend-elle la compatibilité x86, ou sort-elle « Jetson seulement » avec un jalon 4 « compatibilité x86 » ensuite ?
-**Fiche concernée** : `documentation/features/verification-gpu-jax.md` (le script servira aussi sur le PC)
-**Identifiée le** : 2026-12-13
-**Réponse** : (à compléter)
+## Q5 — When to handle x86 compatibility?
+**Context**: D-018 postpones x86 compatibility (EQ-11) until after the three lessons work on the Jetson. The scoping planned to check it before v1.0.
+**Questions**:
+1. Does v1.0 wait for x86 compatibility, or is it released "Jetson only" with a milestone 4 "x86 compatibility" afterwards?
+**Related sheet**: `documentation/features/verification-gpu-jax.md` (the script will also be used on the PC)
+**Raised on**: 2026-12-13
+**Answer**: (to be filled in)

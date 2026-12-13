@@ -1,93 +1,94 @@
-# Règles — lire avant toute modification
+# Rules — read before any change
 
-## Interdictions absolues
+## Strictly forbidden
 
-- Coder sans avoir lu `documentation/pilotage/tasks.md` (risque de hors-périmètre).
-- Créer une logique en double : vérifier qu'une fonction ne le fait pas déjà.
-- Écrire un secret (mot de passe, clé, jeton) dans le code ou dans `documentation/`.
-- Écraser `scripts/biped_policy.npz` (lancer un entraînement) sans l'accord de la personne : c'est le seul exemplaire de la politique entraînée.
-- Écrire dans une leçon un chiffre, une courbe ou un GIF qui ne vient pas d'une exécution réelle (RM-08 de `cadrage.md`).
-- Publier une leçon rédigée par l'IA sans la relecture et l'accord d'Antoine.
-- Ajouter un service payant ou une dépendance à un service en ligne (budget zéro).
-- Écrire un chemin propre à une machine dans le code ou la documentation versionnés.
+- Writing code without reading `documentation/pilotage/tasks.md` (risk of working outside the scope).
+- Duplicating logic: check that no existing function already does it.
+- Writing a secret (password, key, token) in the code or in `documentation/`.
+- Overwriting `scripts/biped_policy.npz` (starting a training run) without the owner's agreement: it is the only copy of the trained policy.
+- Writing in a lesson a number, a curve or a GIF that does not come from a real run (RM-08 in `cadrage.md`).
+- Publishing a lesson drafted by the AI without Antoine's review and approval.
+- Adding a paid service or a dependency on an online service (zero budget).
+- Writing a machine-specific path in versioned code or documentation.
 
-## Obligations
+## Mandatory
 
-- Respecter les exigences de qualité de `documentation/cadrage.md` (`EQ-`) dans chaque changement.
-- Cocher les étapes dans `documentation/pilotage/tasks.md` au fur et à mesure, pas à la fin.
-- Noter toute décision d'architecture non triviale dans `documentation/architecture.md` (Décisions).
-- Mettre à jour `documentation/context.md` si un comportement global change.
-- Commits selon la section « Organisation git » ci-dessous.
-- Chaque expérience d'apprentissage a sa fiche dans `features/` : objectif, réglages (commande complète, graine), durée, résultats chiffrés, conclusion.
-- **Langue** : tout ce que voit un lecteur du dépôt est en anglais (README, leçons, commentaires du code, messages des scripts, messages de commit). La configuration et le pilotage pour l'IA (`AGENTS.md`, `CLAUDE.md`, `documentation/`, `.claude/`) restent en français, comme les échanges avec Claude (décision D-007).
-- Une leçon vit dans son propre dossier `lessons/NN-nom/` et ne dépend d'aucune autre leçon (D-009) ; une leçon est figée à partir de la v1.0, puis dès sa publication, sauf bug, information manquante ou mise à jour de sécurité, signalés dans la leçon (RM-02).
-- Chaque leçon a ses fichiers de dépendances avec les versions exactes, par plateforme si besoin (D-011), et ses tests dans `lessons/NN/tests/` : rapides avant commit, lourds en fin de jalon.
-- Chaque nouveau terme technique d'une leçon est ajouté à `GLOSSARY.md` (RM-06).
-- Garder `MjxBiped` et `NativeBiped` identiques pour l'observation, la remise à zéro et la condition de chute.
+- Respect the quality requirements of `documentation/cadrage.md` (`EQ-`) in every change.
+- Tick the steps in `documentation/pilotage/tasks.md` as you go, not at the end.
+- Record every non-trivial architecture decision in `documentation/architecture.md` (Decisions).
+- Update `documentation/context.md` if a global behaviour changes.
+- Commits follow the "Git workflow" section below.
+- Each learning experiment has its sheet in `features/`: goal, settings (full command, seed), duration, measured results, conclusion.
+- **Language**: everything in the repository is in English (README, lessons, code comments, script messages, commit messages, `documentation/`). Only the AI configuration (`AGENTS.md`, `CLAUDE.md`, `.claude/`, `documentation/garde-fous.json`, `documentation/capteurs.json`) stays in French, like the conversations with Claude (decision D-019). Headings keep the French keywords the kit plugin looks for, in parentheses.
+- A lesson lives in its own folder `lessons/NN-name/` and depends on no other lesson (D-009). A lesson is frozen from v1.0 on, then as soon as it is published: only a bug, missing information or a security update can change it, and the change is reported in the lesson (RM-02).
+- Each lesson has its dependency files with exact versions, per platform if needed (D-011), and its tests in `lessons/NN/tests/`: quick ones before each commit, heavy ones at the end of a milestone.
+- Each new technical term of a lesson is added to `GLOSSARY.md` (RM-06).
+- The root `README.md` is the GitHub landing page. Every new step or lesson adds its own subsection under "Steps": what it is, why it is needed, a real output or result, and a "Where to look" table with links to the files and folders to read.
+- Keep `MjxBiped` and `NativeBiped` identical for the observation, the reset and the fall condition.
 
-## Organisation git
+## Git workflow (Organisation git)
 
-Les conventions de commit sont vérifiées par le hook git `.githooks/commit-msg`, pour tout le monde, une fois activé dans le clone (`git config core.hooksPath .githooks`, voir `dev.md`) ; il ne se contourne pas (`--no-verify`) et ne se modifie qu'à la main.
+Commit conventions are checked by the git hook `.githooks/commit-msg`, for everyone, once enabled in the clone (`git config core.hooksPath .githooks`, see `dev.md`). It is never bypassed (`--no-verify`) and only edited by hand.
 
-- Hébergement : GitHub (`metr0rider/humanoid_robot_experiment`)
-- Branche principale : `main` — non protégée
-- Manière de travailler : directement sur la branche principale
-- Messages de commit : Conventional Commits — `<type>(<portée>): <description>`, description en anglais à l'impératif (« add », « fix »), 72 caractères au plus, corps qui dit pourquoi, ligne `Réf :` vers la fiche et les exigences
-- Noms de branche : libres (non vérifiés)
-- Types autorisés : ceux du kit (`feat fix docs style refactor perf test build ci chore revert`)
-- Portées suggérées : `modeles`, `pendule`, `bipede`, `ppo`, `pilotage`
-- Intégration continue : aucune ; les contrôles `avant_commit` en tiennent lieu
+- Hosting: GitHub (`metr0rider/humanoid_robot_experiment`)
+- Main branch: `main` — not protected
+- Way of working: directly on the main branch
+- Commit messages: Conventional Commits — `<type>(<scope>): <description>`, description in English in the imperative ("add", "fix"), 72 characters at most, a body that says why, a `Ref:` line to the sheet and the requirements
+- Branch names: free (not checked)
+- Allowed types: those of the kit (`feat fix docs style refactor perf test build ci chore revert`)
+- Suggested scopes: `models`, `pendulum`, `biped`, `ppo`, `pilotage`
+- Continuous integration: none; the `avant_commit` checks replace it
 
-## Environnements et déploiement
+## Environments and deployment
 
-- Environnements : local (Jetson, et PC x86 pour vérifier) ; publication sur GitHub
-- Livraison : à chaque fin de jalon, push sur `main`, étiquette `v*` (`v0.1`, `v0.2`, `v1.0`…) et Release GitHub ; faits par Antoine (l'IA ne pousse pas, profil encadré)
-- Retour arrière : revenir à l'étiquette précédente
-- Pas de déploiement vers un robot réel (hors première version)
+- Environments: local (Jetson, and an x86 PC for checks); publication on GitHub
+- Delivery: at the end of each milestone, push to `main`, tag `v*` (`v0.1`, `v0.2`, `v1.0`…) and GitHub Release; done by Antoine (the AI does not push, supervised profile)
+- Rollback: go back to the previous tag
+- No deployment to a real robot (outside the first version)
 
-## Lisibilité — le projet doit rester maintenable sans IA
+## Readability — the project must stay maintainable without AI
 
-Un développeur qui découvre le projet doit pouvoir s'y retrouver seul, avec `documentation/architecture.md` et `documentation/features/`, sans passer par une IA.
-- **Noms explicites** (variables, fonctions, fichiers, classes) : ils disent ce que c'est ou ce que ça fait. Pas d'abréviations obscures.
-- **Fonctions courtes**, une seule responsabilité ; sortir tôt plutôt qu'empiler les `if` imbriqués.
-- **Le simple plutôt que le malin** : pas d'astuce, pas d'abstraction « pour plus tard », pas de dépendance pour dix lignes.
-- **Suivre le style du code existant** (organisation, nommage, commentaires en anglais, D-007) plutôt que d'en introduire un nouveau.
-- **Commentaires sur le pourquoi**, pas sur le quoi : choix physique ou numérique non évident, contournement, choix surprenant.
-- **Pas de code mort**, de logique en double, ni de TODO sans tâche associée.
-- Test de fin : quelqu'un qui ouvre ce fichier pour la première fois comprend-il ce qu'il fait en deux minutes ?
+A developer who discovers the project must be able to find their way alone, with `documentation/architecture.md` and `documentation/features/`, without an AI.
+- **Explicit names** (variables, functions, files, classes): they say what the thing is or does. No obscure abbreviations.
+- **Short functions**, one responsibility each; return early rather than stacking nested `if`s.
+- **Simple over clever**: no tricks, no abstraction "for later", no dependency for ten lines.
+- **Follow the style of the existing code** (organization, naming, English comments) rather than introducing a new one.
+- **Comments explain why**, not what: a non-obvious physical or numerical choice, a workaround, a surprising choice.
+- **No dead code**, duplicated logic, or TODO without a matching task.
+- Final test: does someone who opens this file for the first time understand what it does in two minutes?
 
-## Source de vérité
+## Source of truth
 
-Les modèles MJCF de `models/` décrivent les robots ; `scripts/train_biped.py` en dépend par `JOINT_NAMES`, `ACTION_DIM`, `OBS_DIM`, `RESET_JOINTS`, `TARGET_HEIGHT`, et par `load_model()` qui remplace l'intégrateur et les itérations du solveur.
+The MJCF models in `models/` describe the robots. `scripts/train_biped.py` depends on them through `JOINT_NAMES`, `ACTION_DIM`, `OBS_DIM`, `RESET_JOINTS`, `TARGET_HEIGHT`, and through `load_model()`, which replaces the integrator and the solver iterations.
 
-Après toute modification d'un fichier de `models/`, depuis la racine du dépôt :
+After any change to a file in `models/`, from the root of the repository:
 
-1. Vérifier que le modèle se charge : `python -c "import mujoco; m = mujoco.MjModel.from_xml_path('models/bipede.xml'); print(m.nq, m.nv, m.nu)"` (remplacer par le fichier modifié).
-2. Pour `bipede.xml` : mettre à jour les constantes de `train_biped.py` listées ci-dessus si les articulations, actionneurs ou la posture changent.
-3. Pour `bipede.xml` : un entraînement court (`python scripts/train_biped.py --train --steps 1000000`, avec accord car il écrase la politique) doit tourner sans valeur `nan` dans le journal.
+1. Check that the model loads: `python -c "import mujoco; m = mujoco.MjModel.from_xml_path('models/bipede.xml'); print(m.nq, m.nv, m.nu)"` (use the changed file).
+2. For `bipede.xml`: update the constants of `train_biped.py` listed above if the joints, actuators or posture change.
+3. For `bipede.xml`: a short training run (`python scripts/train_biped.py --train --steps 1000000`, with agreement since it overwrites the policy) must run without any `nan` value in the log.
 
-## Autonomie de l'IA
+## AI autonomy (Autonomie de l'IA)
 
-Appliquée par Claude Code au niveau du projet (`.claude/settings.json`, versionné). Toute autre IA respecte ces règles de la même façon.
+Enforced by Claude Code at project level (`.claude/settings.json`, versioned). Any other AI follows these rules the same way.
 
-- Profil : encadré
-- Écriture : dossier du projet seulement
-- Lecture : dossier du projet seulement (plus les fichiers du plugin kit) ; jamais les dossiers d'identifiants
-- Fichiers du projet : modifiés sur accord, à chaque fois
-- Commandes : sur accord, à chaque fois
-- Git : lecture seule (état, historique, différences) ; la personne fait elle-même les commits — jamais de réécriture de l'historique partagé
-- Dépendances : interdit (installation et téléchargement faits par la personne)
-- Déploiement : sans objet
+- Profile: supervised ("encadré")
+- Writing: project folder only
+- Reading: project folder only (plus the files of the kit plugin); never the credential folders
+- Project files: changed with agreement, every time
+- Commands: with agreement, every time
+- Git: read-only (status, log, diff); the owner makes the commits — shared history is never rewritten
+- Dependencies: forbidden (installing and downloading are done by the owner)
+- Deployment: not applicable
 
-## Garde-fous (règles inviolables)
+## Guardrails (rules that must never be broken)
 
-Les règles qu'aucune session ne doit pouvoir enfreindre sont déclarées dans `documentation/garde-fous.json` : fichiers protégés et commandes interdites, chacun avec sa raison. Avec Claude Code, le plugin kit **refuse** l'action avant qu'elle ait lieu ; toute autre IA et toute personne doivent les respecter de la même façon.
+The rules that no session may break are declared in `documentation/garde-fous.json`: protected files and forbidden commands, each with its reason. With Claude Code, the kit plugin **refuses** the action before it happens; any other AI and any person must respect them the same way.
 
-Ce fichier ne se modifie qu'à la main, par une personne : une IA propose la règle, elle ne l'écrit pas.
+This file is only edited by hand, by a person: an AI proposes a rule, it does not write it.
 
-## Périmètre
+## Scope
 
-Chaque tâche a un périmètre dans `documentation/pilotage/tasks.md`. Une modification hors périmètre qui semble nécessaire :
-1. la signaler dans la réponse ;
-2. créer une tâche (`/kit:bug` ou `/kit:feature`) ;
-3. continuer la tâche en cours sans dévier.
+Each task has a scope in `documentation/pilotage/tasks.md`. A change outside the scope that seems necessary:
+1. report it in the answer;
+2. create a task (`/kit:bug` or `/kit:feature`);
+3. continue the current task without drifting.

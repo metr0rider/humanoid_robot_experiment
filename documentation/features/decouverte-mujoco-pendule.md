@@ -1,41 +1,41 @@
-# Fonctionnalité : Découverte de MuJoCo avec un pendule
+# Feature: Discovering MuJoCo with a pendulum
 
-**Statut** : ✅ Terminé
-**Priorité** : normale
-**Jalon** : hors jalon (antérieur au cadrage)
-**Exigences couvertes** : aucune (apprentissage)
-**Dépend de** : aucune
+**Status**: ✅ Done
+**Priority**: normal
+**Milestone**: outside milestones (before the scoping)
+**Requirements covered**: none (learning)
+**Depends on**: none
 
 ## Description
 
-Premières étapes avec MuJoCo : écrire un modèle MJCF de pendule, le charger, le simuler sur CPU, puis simuler 256 pendules en parallèle sur GPU avec MuJoCo Warp.
+First steps with MuJoCo: write an MJCF model of a pendulum, load it, simulate it on CPU, then simulate 256 pendulums in parallel on GPU with MuJoCo Warp.
 
-## Objectif
+## Goal
 
-Comprendre le cycle modèle → données → pas de simulation, et vérifier que la simulation en lot sur le GPU de la Jetson fonctionne.
+Understand the model → data → simulation step cycle, and check that batched simulation works on the Jetson GPU.
 
-## Fichiers impactés
+## Impacted files
 
 - `models/pendule.xml`, `models/pendule_motorise.xml`
 - `scripts/01_verifier_modele.py`, `scripts/02_simulation_cpu.py`, `scripts/03_mjwarp_batch.py`
 
-## Comportement attendu
+## Expected behaviour
 
-- `01` affiche le nombre de corps, d'articulations, de degrés de liberté, de géométries et le pas de temps.
-- `02` simule 5 s à partir de 0,6 rad et affiche l'angle et la vitesse toutes les 0,5 s.
-- `03` simule 256 pendules (angles initiaux de 0,2 à 1,0 rad) pendant 500 pas sur `cuda:0` et affiche l'angle du premier et du dernier.
+- `01` prints the number of bodies, joints, degrees of freedom, geoms and the timestep.
+- `02` simulates 5 s starting from 0.6 rad and prints the angle and velocity every 0.5 s.
+- `03` simulates 256 pendulums (initial angles from 0.2 to 1.0 rad) for 500 steps on `cuda:0` and prints the angle of the first and the last one.
 
-### Cas limites
+### Edge cases
 
-Les scripts doivent être lancés depuis la racine du dépôt (chemins construits avec `os.getcwd()`).
+The scripts must be run from the root of the repository (paths built with `os.getcwd()`).
 
-## Critères d'acceptation
+## Acceptance criteria (Critères d'acceptation)
 
-| N° | Critère | Preuve | État |
+| No. | Criterion | Proof | Status |
 |---|---|---|---|
-| 1 | Les trois scripts tournent sans erreur depuis la racine | Recette : les lancer (`dev.md`) | ⬜ à prouver (pas de trace écrite des essais) |
+| 1 | The three scripts run without error from the root | Manual check: run them (`dev.md`) | ⬜ to prove (no written record of the runs) |
 
-## Notes / Décisions
+## Notes / Decisions
 
-- `pendule_motorise.xml` est prêt mais aucun script ne l'utilise encore.
-- MuJoCo Warp a ensuite été mis de côté au profit de MJX pour l'entraînement (D-002).
+- `pendule_motorise.xml` is ready but no script uses it yet.
+- MuJoCo Warp was then set aside in favour of MJX for training (D-002).

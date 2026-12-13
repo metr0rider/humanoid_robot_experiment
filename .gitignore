@@ -8,6 +8,7 @@ videos/
 
 # Python
 __pycache__/
+.pytest_cache/
 *.pyc
 
 # Journal d'erreurs créé par MuJoCo

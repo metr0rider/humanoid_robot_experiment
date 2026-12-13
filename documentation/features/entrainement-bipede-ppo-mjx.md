@@ -1,46 +1,46 @@
-# Fonctionnalité : Entraînement PPO d'un bipède plan avec MJX
+# Feature: PPO training of a planar biped with MJX
 
-**Statut** : ✅ Terminé (première version) — résultats à documenter
-**Priorité** : haute
-**Jalon** : hors jalon (antérieur au cadrage)
-**Exigences couvertes** : EQ-04 et EQ-05 à appliquer aux prochaines expériences
-**Dépend de** : `decouverte-mujoco-pendule.md`
+**Status**: ✅ Done (first version) — results to be documented
+**Priority**: high
+**Milestone**: outside milestones (before the scoping)
+**Requirements covered**: EQ-04 and EQ-05 to apply to the next experiments
+**Depends on**: `decouverte-mujoco-pendule.md`
 
 ## Description
 
-Un bipède plan (`models/bipede.xml`, 9 degrés de liberté, 6 moteurs) apprend à se tenir debout et à avancer, par PPO écrit en JAX. La physique tourne avec MJX sur GPU, 1024 environnements en parallèle ; la politique se regarde ensuite dans le visualiseur MuJoCo natif.
+A planar biped (`models/bipede.xml`, 9 degrees of freedom, 6 motors) learns to stand and move forward, with PPO written in JAX. The physics runs with MJX on GPU, 1024 environments in parallel; the policy is then watched in the native MuJoCo viewer.
 
-## Objectif
+## Goal
 
-Obtenir une politique qui fait avancer le bipède sans tomber, et disposer d'une chaîne d'entraînement rapide pour les expériences suivantes.
+Get a policy that makes the biped move forward without falling, and have a fast training pipeline for the next experiments.
 
-## Fichiers impactés
+## Impacted files
 
 - `models/bipede.xml`
 - `scripts/train_biped.py`
 - `scripts/biped_policy.npz`
 
-## Comportement attendu
+## Expected behaviour
 
-- Observation (17) : hauteur, inclinaison, vitesses x/z/tangage du bassin, 6 angles et 6 vitesses articulaires, limitées à ±10.
-- Action (6) : commandes moteur dans [-1, 1], appliquées pendant 4 pas de 5 ms (50 Hz).
-- Récompense : `droit × hauteur × (0,5 + 1,5 × vitesse avant limitée à [-0,5 ; 1,5])` − 0,015 × ‖action‖² − 0,05 × vitesse de tangage² ; −10 en cas de chute ou de divergence.
-- Chute : bassin sous 0,5 m ou inclinaison au-delà de 0,7 rad pendant 3 pas de suite ; épisode limité à 800 pas (16 s).
+- Observation (17): pelvis height, tilt, x/z/pitch velocities of the pelvis, 6 joint angles and 6 joint velocities, clipped to ±10.
+- Action (6): motor commands in [-1, 1], applied for 4 steps of 5 ms (50 Hz).
+- Reward: `upright × height × (0.5 + 1.5 × forward speed clipped to [-0.5, 1.5])` − 0.015 × ‖action‖² − 0.05 × pitch velocity²; −10 on a fall or divergence.
+- Fall: pelvis below 0.5 m or tilt beyond 0.7 rad for 3 steps in a row; episode limited to 800 steps (16 s).
 
-### Cas limites
+### Edge cases
 
-- Simulation qui diverge (`nan`) : l'épisode se termine avec la pénalité.
-- `--render` sans affichage : échec « could not create window ».
+- Diverging simulation (`nan`): the episode ends with the penalty.
+- `--render` without a display: fails with "could not create window".
 
-## Critères d'acceptation
+## Acceptance criteria (Critères d'acceptation)
 
-| N° | Critère | Preuve | État |
+| No. | Criterion | Proof | Status |
 |---|---|---|---|
-| 1 | L'entraînement tourne sur GPU et sauvegarde une politique | `biped_policy.npz` présent, `log_std` entre −1,0 et −0,4 (l'exploration a diminué) | ✅ constaté le 2026-12-13 |
-| 2 | Le bipède avance sans tomber pendant un épisode complet | Mesure à définir (voir `questions.md` Q1) | ⬜ à prouver |
+| 1 | Training runs on GPU and saves a policy | `biped_policy.npz` present, `log_std` between −1.0 and −0.4 (exploration has decreased) | ✅ observed on 2026-12-13 |
+| 2 | The biped moves forward without falling during a full episode | Measure to be defined (see `questions.md` Q1) | ⬜ to prove |
 
-## Notes / Décisions
+## Notes / Decisions
 
-- Première version en MuJoCo natif sur CPU (commit `941d85a`), convertie vers MJX (commit `9c935af`) : D-002, D-003, D-005.
-- La commande, la graine, la durée et les chiffres de l'entraînement qui a produit `biped_policy.npz` n'ont pas été notés (EQ-04).
-- Pistes d'amélioration relevées à l'analyse du code : voir le backlog de `pilotage/tasks.md`.
+- First version in native MuJoCo on CPU (commit `941d85a`), converted to MJX (commit `9c935af`): D-002, D-003, D-005.
+- The command, seed, duration and numbers of the training run that produced `biped_policy.npz` were not recorded (EQ-04).
+- Improvement ideas found while analysing the code: see the backlog in `pilotage/tasks.md`.

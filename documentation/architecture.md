@@ -2,79 +2,85 @@
 
 ## Structure
 
-Structure cible (D-009) ; la migration de `scripts/` vers `lessons/` est au backlog.
+Target structure (D-009); moving `scripts/` into `lessons/` is in the backlog.
 
 ```
-README.md                    présentation, état, sommaire, lien vers la dernière version (anglais)
-INSTALL.md                   guide d'installation JAX + CUDA, Jetson et x86, Linux ou WSL2 (anglais)
-GLOSSARY.md                  glossaire du tutoriel (anglais)
+README.md                    presentation, status, table of contents, link to the latest version
+INSTALL.md                   installation guide for JAX + CUDA, Jetson and x86, Linux or WSL2
+GLOSSARY.md                  tutorial glossary
+check_setup.py               checks that JAX and MJX run on the GPU
+tests/                       tests of the root scripts (see tests/README.md)
 lessons/
-  00-mujoco-jax-basics/      README.md (la leçon), code, modèles, requirements-*.txt, tests/
-  01-reinforcement-learning/ README.md, pendule motorisé + PPO, requirements-*.txt, tests/
-  02-biped-walking/          README.md, modèle, env, train.py, evaluate.py, policy.npz,
-                             results/ (courbe, GIF, CSV), requirements-*.txt, tests/
-documentation/               pilotage du projet (français)
-checkpoints/, logs/, videos/ local, hors git
+  00-mujoco-jax-basics/      README.md (the lesson), code, models, requirements-*.txt, tests/
+  01-reinforcement-learning/ README.md, motorized pendulum + PPO, requirements-*.txt, tests/
+  02-biped-walking/          README.md, model, env, train.py, evaluate.py, policy.npz,
+                             results/ (curve, GIF, CSV), requirements-*.txt, tests/
+documentation/               project management
+checkpoints/, logs/, videos/ local, outside git
 ```
 
-Structure actuelle :
+Current structure:
 
 ```
-models/                  modèles physiques MJCF
-  pendule.xml            pendule passif
-  pendule_motorise.xml   pendule avec moteur (pas encore utilisé)
-  bipede.xml             bipède plan, 6 actionneurs
+check_setup.py           checks that JAX and MJX run on the GPU
+tests/                   tests of check_setup.py (see tests/README.md)
+models/                  MJCF physical models
+  pendule.xml            passive pendulum
+  pendule_motorise.xml   pendulum with a motor (not used yet)
+  bipede.xml             planar biped, 6 actuators
 scripts/
-  01_verifier_modele.py  charger un modèle et afficher ses dimensions
-  02_simulation_cpu.py   simuler le pendule sur CPU
-  03_mjwarp_batch.py     256 pendules en parallèle sur GPU (MuJoCo Warp)
-  train_biped.py         entraînement PPO du bipède (MJX + JAX) et visualisation
-  biped_policy.npz       dernière politique entraînée
-documentation/           pilotage et documentation du projet
+  01_verifier_modele.py  load a model and print its dimensions
+  02_simulation_cpu.py   simulate the pendulum on CPU
+  03_mjwarp_batch.py     256 pendulums in parallel on GPU (MuJoCo Warp)
+  train_biped.py         PPO training of the biped (MJX + JAX) and visualization
+  biped_policy.npz       latest trained policy
+documentation/           project management and documentation
 ```
 
-## Rôle de chaque partie
+## Role of each part
 
-| Partie | Fait | Ne fait pas |
+| Part | Does | Does not |
 |---|---|---|
-| `models/` | Décrit les corps, articulations, contacts, actionneurs et options de simulation | Pas de logique d'apprentissage ; les réglages du solveur pour le GPU sont dans `load_model()` |
-| `scripts/01_` à `03_` | Étapes d'apprentissage de MuJoCo, chacune autonome | Ne servent pas à l'entraînement |
-| `train_biped.py` — `MjxBiped` | Environnement en fonctions JAX pures : remise à zéro, pas de simulation, récompense, chute, remise à zéro automatique | Ne garde aucun état hors de `EnvState` |
-| `train_biped.py` — réseau et PPO | MLP acteur/critique, Adam, GAE, perte PPO, collecte compilée | Pas de bibliothèque RL externe |
-| `train_biped.py` — `NativeBiped` / `play` | Rejoue la politique dans MuJoCo natif avec le visualiseur | N'entraîne pas ; doit rester identique à `MjxBiped` pour l'observation, la remise à zéro et la chute |
+| `models/` | Describes the bodies, joints, contacts, actuators and simulation options | No learning logic; the GPU solver settings are in `load_model()` |
+| `scripts/01_` to `03_` | MuJoCo learning steps, each one standalone | Not used for training |
+| `train_biped.py` — `MjxBiped` | Environment as pure JAX functions: reset, simulation step, reward, fall, automatic reset | Keeps no state outside `EnvState` |
+| `train_biped.py` — network and PPO | Actor/critic MLP, Adam, GAE, PPO loss, compiled collection | No external RL library |
+| `train_biped.py` — `NativeBiped` / `play` | Replays the policy in native MuJoCo with the viewer | Does not train; must stay identical to `MjxBiped` for the observation, the reset and the fall |
+| `check_setup.py` | Checks the setup: GPU seen by JAX, compiled computation and MJX simulation on the GPU; ends with `OK` or `FAILED` | Installs nothing, writes no file |
 
-## Procédures récurrentes
+## Recurring procedures
 
-### Modifier le robot (`models/bipede.xml`)
-1. Modifier le XML, puis vérifier qu'il se charge (commande dans `rules.md`, Source de vérité).
-2. Si les articulations ou actionneurs changent : mettre à jour `JOINT_NAMES`, `ACTION_DIM`, `OBS_DIM`, `RESET_JOINTS` et `TARGET_HEIGHT` dans `train_biped.py`.
-3. Ré-entraîner : l'ancienne politique n'est plus valable.
+### Change the robot (`models/bipede.xml`)
+1. Edit the XML, then check that it loads (command in `rules.md`, Source of truth).
+2. If the joints or actuators change: update `JOINT_NAMES`, `ACTION_DIM`, `OBS_DIM`, `RESET_JOINTS` and `TARGET_HEIGHT` in `train_biped.py`.
+3. Train again: the old policy is no longer valid.
 
-### Changer la récompense ou l'observation
-1. Modifier `MjxBiped` **et** `NativeBiped` de la même façon (observation, remise à zéro, chute).
-2. Noter l'expérience dans sa fiche `features/` : réglages, durée, résultats.
+### Change the reward or the observation
+1. Change `MjxBiped` **and** `NativeBiped` the same way (observation, reset, fall).
+2. Record the experiment in its `features/` sheet: settings, duration, results.
 
-## Décisions
+## Decisions (Décisions)
 
-> Une ligne par décision qui engage la suite, numérotée et jamais renumérotée. Une décision qui change passe en « Remplacée par D-0nn » ; la nouvelle dit pourquoi.
+> One line per decision that commits the future, numbered and never renumbered. A decision that changes becomes "Replaced by D-0nn"; the new one says why.
 
-| N° | Date | Décision | Raison | Écarté | Statut |
+| No. | Date | Decision | Reason | Rejected | Status |
 |---|---|---|---|---|---|
-| D-001 | 2026-12-12 | Premier robot : bipède contraint au plan sagittal (3 DDL de base, 6 articulations) | Apprendre la marche sans gérer l'équilibre latéral | Humanoïde 3D complet d'emblée | Validée |
-| D-002 | 2026-12-13 | Physique de l'entraînement sur GPU avec MJX ; collecte, GAE et PPO compilés par JAX | Des milliers d'environnements en parallèle, sans aller-retour CPU/GPU | MuJoCo natif sur CPU (première version), MuJoCo Warp (essayé sur le pendule) | Validée |
-| D-003 | 2026-12-13 | Intégrateur `implicitfast` et 10 itérations de solveur, fixés dans `load_model()` | RK4 coûte 4 évaluations par pas, trop cher sur GPU | RK4 du XML | Validée |
-| D-004 | 2026-12-12 | PPO écrit à la main en JAX, sans bibliothèque RL, pour la première explication du renforcement (leçons 01 et 02) | Comprendre l'algorithme en l'écrivant, et le montrer en entier au lecteur | Brax, Stable-Baselines, etc. | Validée (2026-12-13, cadrage) |
-| D-005 | 2026-12-13 | Politique sauvegardée en `.npz` au même format pour MJX et MuJoCo natif | Rejouer dans le visualiseur natif ce qui a été appris sur GPU | Format propre à JAX | Validée |
-| D-006 | 2026-12-13 | Pilotage du projet avec la méthode du kit `kit-projet` (`AGENTS.md`, `documentation/`) | Documenter chaque expérience et reprendre le travail d'une session à l'autre | Notes libres dans le README | Validée |
-| D-007 | 2026-12-13 | Contenu public en anglais (README, leçons, commentaires, messages des scripts, commits) ; configuration et pilotage de l'IA en français | Le dépôt est un tutoriel ouvert à tous ; le porteur travaille avec Claude en français | Tout en français ; tout en anglais | Validée |
-| D-008 | 2026-12-13 | Simulation GPU uniquement avec MJX, y compris pour le pendule (le script MuJoCo Warp sera converti) | Un seul moteur GPU à apprendre et à expliquer aux lecteurs | Garder MuJoCo Warp en comparaison | Validée |
-| D-009 | 2026-12-13 | Un dossier autonome par leçon (`lessons/NN-nom/`), numéroté 00, 01, 02… : code, modèle, politique et résultats de la leçon y sont tous | Une leçon figée (RM-02) ne peut pas être cassée par l'évolution du robot ; le lecteur a tout au même endroit. Duplication de code assumée, la leçon dit ce qui change | Code commun partagé + étiquettes git par leçon | Validée |
-| D-010 | 2026-12-13 | Réseau et optimiseur en JAX pur (MLP et Adam écrits à la main) pour les leçons 01 et 02 | Le lecteur voit ce que fait un optimiseur ; le code existe déjà | Flax et Optax (plus tard, avec une bibliothèque de renforcement) | Validée |
-| D-011 | 2026-12-13 | Des fichiers de dépendances par leçon avec les versions exactes, un par plateforme si besoin (`requirements-jetson.txt`, `requirements-x86.txt`) ; un guide commun pour installer JAX avec CUDA sur Jetson et sur x86 | Une leçon figée doit rester installable alors que JAX et MuJoCo évoluent vite | Un seul fichier de dépendances pour tout le dépôt | Validée |
-| D-012 | 2026-12-13 | Outils : rendu sans écran par `mujoco.Renderer` avec `MUJOCO_GL=egl`, GIF avec Pillow, courbes en CSV + matplotlib, tests avec pytest (JAX sur CPU, rapides avant commit, lourds en fin de jalon, dans `lessons/NN/tests/`), style avec ruff | Peu de dépendances, répandues, qui marchent sur ARM et x86 | imageio/ffmpeg pour les GIF, TensorBoard pour les courbes | Validée |
-| D-013 | 2026-12-13 | Le dossier `scripts/` est migré dans `lessons/` puis supprimé ; la politique `biped_policy.npz` actuelle n'est pas publiée telle quelle | Une seule organisation ; la politique publiée est celle qui passe le protocole d'évaluation (RM-03) | Garder `scripts/` à côté | Validée |
-| D-014 | à décider | Bibliothèque de renforcement après les leçons en JAX pur : Brax PPO (JAX, se branche directement sur MJX) ou PyTorch / Stable-Baselines3 (demande de passer les données de JAX à PyTorch à chaque pas, ce qui fait perdre l'intérêt du tout-GPU de MJX) | À étudier au moment de la leçon concernée | — | À confirmer |
-| D-015 | 2026-12-13 | Entraînement et protocole d'évaluation dans MJX ; GIF et visualisation avec MuJoCo natif | Garder MJX (rapide, sur GPU) et l'affichage MuJoCo ; l'écart de physique entre les deux est accepté et surveillé (risque) | Un seul moteur de référence (MuJoCo natif sur CPU) pour les chiffres et le GIF | Validée (objection du relecteur critique écartée par Antoine) |
-| D-016 | 2026-12-13 | Licence MIT pour tout le dépôt, y compris le texte des leçons, les images et les politiques | Une seule licence, simple | CC BY 4.0 pour le texte et les images (plus adaptée au contenu non logiciel) | À confirmer |
-| D-017 | 2026-12-13 | Jalons gardés tels quels (pas de découpage du jalon 2) ; effort concentré au début du projet | Antoine prévoit beaucoup d'heures au début | Découper le jalon 2 en outils / critère atteint (objection du relecteur critique) | Validée |
-| D-018 | 2026-12-13 | Les trois leçons de la première version sont rendues fonctionnelles sur la Jetson AGX Thor d'abord ; la compatibilité x86 (EQ-11) est traitée plus tard | Priorité d'Antoine : des leçons qui marchent avant le portage ; le PC x86 n'est pas encore installé | Vérifier les deux machines à chaque jalon | Validée (date et jalon de la compatibilité x86 à fixer, Q5) |
+| D-001 | 2026-12-12 | First robot: a biped constrained to the sagittal plane (3 base DOF, 6 joints) | Learn walking without handling lateral balance | A full 3D humanoid from the start | Approved |
+| D-002 | 2026-12-13 | Training physics on GPU with MJX; collection, GAE and PPO compiled by JAX | Thousands of environments in parallel, with no CPU/GPU round trip | Native MuJoCo on CPU (first version), MuJoCo Warp (tried on the pendulum) | Approved |
+| D-003 | 2026-12-13 | `implicitfast` integrator and 10 solver iterations, set in `load_model()` | RK4 costs 4 evaluations per step, too expensive on GPU | RK4 from the XML | Approved |
+| D-004 | 2026-12-12 | PPO written by hand in JAX, without an RL library, for the first explanation of reinforcement learning (lessons 01 and 02) | Understand the algorithm by writing it, and show all of it to the reader | Brax, Stable-Baselines, etc. | Approved (2026-12-13, scoping) |
+| D-005 | 2026-12-13 | Policy saved as `.npz`, in the same format for MJX and native MuJoCo | Replay in the native viewer what was learned on GPU | A JAX-specific format | Approved |
+| D-006 | 2026-12-13 | Project managed with the method of the `kit-projet` kit (`AGENTS.md`, `documentation/`) | Document each experiment and resume work from one session to the next | Free notes in the README | Approved |
+| D-007 | 2026-12-13 | Public content in English (README, lessons, comments, script messages, commits); AI configuration and project management in French | The repository is a tutorial open to everyone; the owner works with Claude in French | All in French; all in English | Replaced by D-019 |
+| D-008 | 2026-12-13 | GPU simulation with MJX only, including for the pendulum (the MuJoCo Warp script will be converted) | A single GPU engine to learn and to explain to readers | Keep MuJoCo Warp as a comparison | Approved |
+| D-009 | 2026-12-13 | One standalone folder per lesson (`lessons/NN-name/`), numbered 00, 01, 02…: the lesson's code, model, policy and results are all there | A frozen lesson (RM-02) cannot be broken by the evolution of the robot; the reader has everything in one place. Code duplication is accepted, and the lesson says what changes | Shared common code + git tags per lesson | Approved |
+| D-010 | 2026-12-13 | Network and optimizer in pure JAX (MLP and Adam written by hand) for lessons 01 and 02 | The reader sees what an optimizer does; the code already exists | Flax and Optax (later, with a reinforcement learning library) | Approved |
+| D-011 | 2026-12-13 | Dependency files per lesson with exact versions, one per platform if needed (`requirements-jetson.txt`, `requirements-x86.txt`); one common guide to install JAX with CUDA on Jetson and on x86 | A frozen lesson must stay installable while JAX and MuJoCo evolve fast | A single dependency file for the whole repository | Approved |
+| D-012 | 2026-12-13 | Tools: headless rendering with `mujoco.Renderer` and `MUJOCO_GL=egl`, GIFs with Pillow, curves as CSV + matplotlib, tests with pytest (JAX on CPU, quick ones before commit, heavy ones at the end of a milestone, in `lessons/NN/tests/`), style with ruff | Few dependencies, widely used, working on ARM and x86 | imageio/ffmpeg for GIFs, TensorBoard for curves | Approved |
+| D-013 | 2026-12-13 | The `scripts/` folder is moved into `lessons/` then deleted; the current `biped_policy.npz` policy is not published as is | A single organization; the published policy is the one that passes the evaluation protocol (RM-03) | Keep `scripts/` alongside | Approved |
+| D-014 | to decide | Reinforcement learning library after the pure-JAX lessons: Brax PPO (JAX, plugs directly into MJX) or PyTorch / Stable-Baselines3 (needs to pass the data from JAX to PyTorch at every step, which loses the all-GPU benefit of MJX) | To be studied when the lesson needs it | — | To be confirmed |
+| D-015 | 2026-12-13 | Training and evaluation protocol in MJX; GIF and visualization with native MuJoCo | Keep MJX (fast, on GPU) and the MuJoCo display; the physics gap between the two is accepted and monitored (risk) | A single reference engine (native MuJoCo on CPU) for the numbers and the GIF | Approved (critical reviewer's objection set aside by Antoine) |
+| D-016 | 2026-12-13 | MIT license for the whole repository, including the lesson text, the images and the policies | A single, simple license | CC BY 4.0 for text and images (better suited to non-software content) | To be confirmed |
+| D-017 | 2026-12-13 | Milestones kept as they are (milestone 2 not split); effort concentrated at the start of the project | Antoine plans many hours at the start | Split milestone 2 into tools / criterion reached (critical reviewer's objection) | Approved |
+| D-018 | 2026-12-13 | The three lessons of the first version are made to work on the Jetson AGX Thor first; x86 compatibility (EQ-11) is handled later | Antoine's priority: lessons that work before porting; the x86 PC is not set up yet | Check both machines at every milestone | Approved (date and milestone of x86 compatibility to be set, Q5) |
+| D-019 | 2026-12-13 | Everything in the repository is in English, `documentation/` included; only the AI configuration (`AGENTS.md`, `CLAUDE.md`, `.claude/`, `garde-fous.json`, `capteurs.json`) stays in French, like the conversations with Claude. Headings keep the French keywords the kit plugin looks for, in parentheses | `documentation/` is public on GitHub and read by the tutorial's readers | Keep `documentation/` in French (D-007); translate the headings fully (would break the kit plugin) | Approved |

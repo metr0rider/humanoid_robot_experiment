@@ -1,51 +1,51 @@
-# Fonctionnalité : <Nom>
+# Feature: <Name>
 
-**Statut** : 🔵 À faire / 🟡 En cours / ✅ Terminé
-**Priorité** : haute / normale / basse
-**Jalon** : <numéro et nom du jalon de `cadrage.md`, ou « hors jalon »>
-**Exigences couvertes** : <numéros `EF-`, `EQ-`, `RM-` de `cadrage.md`, ou « aucune (technique) »>
-**Dépend de** : <fiche(s) à faire avant, ou « aucune »>
+**Status**: 🔵 To do / 🟡 In progress / ✅ Done
+**Priority**: high / normal / low
+**Milestone**: <number and name of the milestone in `cadrage.md`, or "outside milestones">
+**Requirements covered**: <`EF-`, `EQ-`, `RM-` numbers from `cadrage.md`, or "none (technical)">
+**Depends on**: <sheet(s) to do first, or "none">
 
 ## Description
 
-<2-3 phrases>
+<2-3 sentences>
 
-## Objectif
+## Goal
 
-<Le besoin utilisateur ou technique>
+<The user or technical need>
 
-## Fichiers impactés
+## Impacted files
 
 -
 
-## Comportement attendu
+## Expected behaviour
 
-### Cas limites
+### Edge cases
 
-<Champs vides, droits insuffisants, données manquantes, gros volumes…>
+<Empty fields, missing rights, missing data, large volumes…>
 
-## Conception
+## Design (Conception)
 
-<Seulement pour un changement d'envergure (plusieurs modules, interface ou contrat modifié, migration de données, difficile à défaire) ; sinon, supprimer la section.
-Options étudiées (au moins deux) et ce qui les départage ; solution retenue ; interfaces et contrats entre modules ; données et migration ; sécurité ; déploiement et retour arrière ; plus petit premier pas qui valide une hypothèse incertaine.
-Critique (`kit:critique`) : une ligne par objection, avec sa réponse (corrigé / accepté par <prénom> le <date>, parce que… / question ouverte).>
+<Only for a large change (several modules, an interface or contract changed, data migration, hard to undo); otherwise, delete this section.
+Options studied (at least two) and what separates them; chosen solution; interfaces and contracts between modules; data and migration; security; deployment and rollback; smallest first step that validates an uncertain assumption.
+Review (`kit:critique`): one line per objection, with its answer (fixed / accepted by <first name> on <date>, because… / open question).>
 
-## Questions ouvertes
+## Open questions (Questions ouvertes)
 
 - [ ]
 
-## Critères d'acceptation
+## Acceptance criteria (Critères d'acceptation)
 
-> La fonctionnalité est terminée quand chaque critère a sa preuve. Un critère décrit un résultat **observable** (« un relevé vide affiche le message X »), pas une intention (« gérer les erreurs »). Les cas limites ci-dessus ont chacun le leur.
+> The feature is done when every criterion has its proof. A criterion describes an **observable** result ("an empty statement shows message X"), not an intention ("handle errors"). The edge cases above each have their own.
 
-| N° | Critère | Preuve : test automatique (nom) ou recette manuelle (étapes précises) | État |
+| No. | Criterion | Proof: automatic test (name) or manual check (precise steps) | Status |
 |---|---|---|---|
-| 1 | | | ⬜ à prouver / ✅ prouvé le AAAA-MM-JJ |
+| 1 | | | ⬜ to prove / ✅ proven on YYYY-MM-DD |
 
-## Plan d'implémentation
+## Implementation plan (Plan d'implémentation)
 
-- [ ] Étape 1 —
+- [ ] Step 1 —
 
-## Notes / Décisions
+## Notes / Decisions
 
-<Choix faits en cours de route et pourquoi ; détail des bugs liés une fois résolus.>
+<Choices made along the way and why; details of related bugs once solved.>

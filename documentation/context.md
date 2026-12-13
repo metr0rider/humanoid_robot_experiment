@@ -1,49 +1,50 @@
-# Contexte du projet
+# Project context
 
 ## Description
 
-Dépôt d'expérimentation personnel pour apprendre la simulation physique avec MuJoCo et l'apprentissage par renforcement avec JAX, en vue de faire marcher des robots humanoïdes. Il progresse par étapes : pendule simulé sur CPU, simulation en lot sur GPU, puis un bipède plan entraîné par PPO entièrement sur GPU (MJX). Chaque expérience doit documenter son objectif, sa méthode, sa mise en œuvre et ses résultats (`features/`).
+Personal experimentation repository to learn physics simulation with MuJoCo and reinforcement learning with JAX, with the aim of making humanoid robots walk. It moves forward in steps: a pendulum simulated on CPU, batched simulation on GPU, then a planar biped trained by PPO entirely on GPU (MJX). Each experiment must document its goal, method, implementation and results (`features/`).
 
 ## Technologies
 
-- Python 3 (scripts autonomes, sans paquet ni tests pour l'instant).
-- MuJoCo 3.x natif (`mujoco`) : chargement des modèles, simulation CPU, visualiseur.
-- MJX (`mujoco.mjx`) : la même physique écrite en JAX, vectorisée sur GPU, utilisée pour l'entraînement.
-- JAX avec CUDA : réseau de neurones, PPO, compilation XLA.
-- MuJoCo Warp (`mujoco_warp`, `warp`) : essai de simulation en lot sur GPU (pendule seulement), à remplacer par MJX (D-008).
-- Prévus (D-012) : Pillow (GIF), matplotlib (courbes), pytest (tests), ruff (style).
-- NumPy : sauvegarde de la politique (`.npz`).
-- Matériel : NVIDIA Jetson AGX Thor (Linux aarch64, GPU CUDA) ; vérification sur PC x86_64 avec GPU NVIDIA (EQ-11).
+- Python 3 (standalone scripts, no package; tests in `tests/`).
+- Native MuJoCo 3.x (`mujoco`): model loading, CPU simulation, viewer.
+- MJX (`mujoco.mjx`): the same physics written in JAX, vectorized on GPU, used for training.
+- JAX with CUDA: neural network, PPO, XLA compilation.
+- MuJoCo Warp (`mujoco_warp`, `warp`): a trial of batched GPU simulation (pendulum only), to be replaced by MJX (D-008).
+- Planned (D-012): Pillow (GIF), matplotlib (curves), ruff (style). pytest is in use.
+- NumPy: saving the policy (`.npz`).
+- Hardware: NVIDIA Jetson AGX Thor (Linux aarch64, JetPack 7.2.2, CUDA 13.2, NVIDIA Thor GPU); checks on an x86_64 PC with an NVIDIA GPU later (EQ-11, D-018).
 
-## Fonctionnement global
+## How it works
 
-Entraînement du bipède (`scripts/train_biped.py --train`) :
-1. Chargement de `models/bipede.xml`, réglage du solveur pour le GPU, transfert vers MJX.
-2. 1024 environnements remis à zéro en parallèle (`vmap`), chacun avec une petite perturbation de posture.
-3. Collecte : 64 pas par environnement (`lax.scan`), une action toutes les 4 étapes physiques (50 Hz), remise à zéro automatique des épisodes terminés.
-4. Avantages par GAE, puis mise à jour PPO (5 passes, mini-lots de 8192) ; tout est compilé, sans aller-retour CPU/GPU.
-5. Journal toutes les 5 mises à jour et sauvegarde de la politique dans `scripts/biped_policy.npz`.
+Biped training (`scripts/train_biped.py --train`):
+1. Load `models/bipede.xml`, tune the solver for the GPU, transfer to MJX.
+2. Reset 1024 environments in parallel (`vmap`), each with a small posture perturbation.
+3. Collection: 64 steps per environment (`lax.scan`), one action every 4 physics steps (50 Hz), automatic reset of finished episodes.
+4. Advantages with GAE, then PPO update (5 epochs, minibatches of 8192); everything is compiled, with no CPU/GPU round trip.
+5. Log every 5 updates and save the policy to `scripts/biped_policy.npz`.
 
-Visualisation (`--render`) : la politique est rejouée dans MuJoCo natif avec le visualiseur, car MJX n'affiche rien.
+Visualization (`--render`): the policy is replayed in native MuJoCo with the viewer, because MJX displays nothing.
 
-## Données
+## Data
 
-| Objet | Où il vit | Rôle |
+| Object | Where it lives | Role |
 |---|---|---|
-| Modèles MJCF | `models/pendule.xml`, `pendule_motorise.xml`, `bipede.xml` | Description physique des systèmes simulés |
-| Politique entraînée | `scripts/biped_policy.npz` | Poids de l'acteur et du critique (17→128→128→6 / →1) et `log_std` ; écrasée à chaque sauvegarde |
-| Observation du bipède | calculée dans `train_biped.py` | 17 valeurs : hauteur, inclinaison et vitesses du bassin, 6 angles et 6 vitesses articulaires |
-| Journal MuJoCo | `MUJOCO_LOG.TXT` (créé par MuJoCo en cas d'erreur) | Erreurs du moteur, par exemple fenêtre impossible à ouvrir |
+| MJCF models | `models/pendule.xml`, `pendule_motorise.xml`, `bipede.xml` | Physical description of the simulated systems |
+| Trained policy | `scripts/biped_policy.npz` | Actor and critic weights (17→128→128→6 / →1) and `log_std`; overwritten at every save |
+| Biped observation | computed in `train_biped.py` | 17 values: pelvis height, tilt and velocities, 6 joint angles and 6 joint velocities |
+| MuJoCo log | `MUJOCO_LOG.TXT` (created by MuJoCo on error) | Engine errors, for example a window that cannot open |
 
-Aucune donnée personnelle.
+No personal data.
 
-## Points critiques / pièges
+## Critical points / pitfalls
 
-- Les scripts `01_` à `03_` construisent le chemin des modèles depuis le dossier courant (`os.getcwd()`) : les lancer **depuis la racine du dépôt**. `train_biped.py`, lui, trouve les modèles à partir de son propre emplacement.
-- `bipede.xml` déclare l'intégrateur RK4, mais `load_model()` le remplace par `implicitfast` avec 10 itérations de solveur : le comportement simulé est celui de `load_model()`, pas celui du XML seul.
-- Le bipède est contraint au plan sagittal (glissières x et z, rotation de tangage) : il ne peut pas tomber sur le côté.
-- Modifier les articulations, actionneurs ou l'observation change `OBS_DIM`/`ACTION_DIM` : l'ancienne `biped_policy.npz` devient incompatible.
-- La première mise à jour inclut la compilation XLA (environ une minute) : le débit affiché au début n'est pas représentatif.
-- `--render` ouvre une fenêtre : sans affichage (session SSH), MuJoCo échoue avec « could not create window » (voir `MUJOCO_LOG.TXT`).
-- Lancer `train_biped.py` sans option alors qu'une politique existe ne fait rien.
-- La fin d'épisode par limite de temps (800 pas) est traitée comme une chute dans le GAE (pas d'estimation de la suite).
+- First of all, `python check_setup.py` tells whether JAX and MJX really run on the GPU: without the CUDA plugin, JAX falls back to the CPU **without any error**, and everything becomes very slow.
+- Scripts `01_` to `03_` build the model path from the current folder (`os.getcwd()`): run them **from the root of the repository**. `train_biped.py` finds the models from its own location.
+- `bipede.xml` declares the RK4 integrator, but `load_model()` replaces it with `implicitfast` and 10 solver iterations: the simulated behaviour is the one of `load_model()`, not of the XML alone.
+- The biped is constrained to the sagittal plane (x and z slides, pitch rotation): it cannot fall sideways.
+- Changing the joints, actuators or observation changes `OBS_DIM`/`ACTION_DIM`: the old `biped_policy.npz` becomes incompatible.
+- The first update includes the XLA compilation (about one minute): the throughput shown at the start is not representative.
+- `--render` opens a window: without a display (SSH session), MuJoCo fails with "could not create window" (see `MUJOCO_LOG.TXT`).
+- Running `train_biped.py` without an option while a policy exists does nothing.
+- The end of an episode by time limit (800 steps) is treated as a fall in the GAE (no estimate of what comes next).

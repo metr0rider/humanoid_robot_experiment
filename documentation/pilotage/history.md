@@ -1,12 +1,13 @@
-# Historique
+# History
 
-> Une ligne par `/kit:finish` et par `/kit:fix`, la plus récente en bas. Pas de doublon. `/kit:start` compare avec `git log` pour repérer un oubli.
+> One line per `/kit:finish` and per `/kit:fix`, the most recent at the bottom. No duplicates. `/kit:start` compares it with `git log` to spot a gap.
 
-| Date | Action | Résumé |
+| Date | Action | Summary |
 |---|---|---|
-| 2026-12-12 | Tâche | Initialisation du dépôt (licence MIT, README) — `4c1f994` |
-| 2026-12-12 | Tâche | Découverte de MuJoCo : modèles de pendule, simulation CPU et en lot sur GPU (MuJoCo Warp) — `941d85a` |
-| 2026-12-12 | Tâche | Bipède plan et premier entraînement PPO (physique MuJoCo native sur CPU, réseau en JAX) — `941d85a`, `57ec295` |
-| 2026-12-13 | Tâche | Conversion de l'entraînement vers MJX : physique, collecte et PPO compilés sur GPU — `9c935af` |
-| 2026-12-13 | Tâche | Mise en place du pilotage du projet à partir du kit `kit-projet` (`AGENTS.md`, `documentation/`, hook de commit) |
-| 2026-12-13 | Tâche | Cadrage complet (10 phases, profondeur complète) relu par le relecteur critique : 9 EF, 13 EQ, 8 RM, 3 jalons, décisions D-007 à D-017 |
+| 2026-12-12 | Task | Repository initialized (MIT license, README) — `4c1f994` |
+| 2026-12-12 | Task | Discovering MuJoCo: pendulum models, CPU simulation and batched GPU simulation (MuJoCo Warp) — `941d85a` |
+| 2026-12-12 | Task | Planar biped and first PPO training (native MuJoCo physics on CPU, network in JAX) — `941d85a`, `57ec295` |
+| 2026-12-13 | Task | Training converted to MJX: physics, collection and PPO compiled on GPU — `9c935af` |
+| 2026-12-13 | Task | Project management set up from the `kit-projet` kit (`AGENTS.md`, `documentation/`, commit hook) |
+| 2026-12-13 | Task | Full scoping (10 phases, full depth) reviewed by the critical reviewer: 9 EF, 13 EQ, 8 RM, 3 milestones, decisions D-007 to D-017 |
+| 2026-12-13 | Task | GPU setup check: `check_setup.py` (JAX + MJX on GPU, clear `FAILED` messages), 2 pytest tests explained in `tests/README.md`, README step 1; `documentation/` translated to English (D-019) |
