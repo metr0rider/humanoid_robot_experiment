@@ -27,7 +27,6 @@
 - [ ] Install guide follow-ups from `/kit:validate`: derive the `FAILED` causes from `check_setup.py` with `ast`, pin `INSTALL_HINT`, `pip-audit` on the guide's versions, minor wording fixes; click the README links on GitHub — milestone: 1 — see documentation/features/install-guide.md (Notes)
 - [ ] Dependency files per lesson and per platform, exact versions, `pip-audit` — milestone: 1 — D-011, EQ-03
 - [ ] pytest (quick tests) + ruff, then `avant_commit` sensors (to be added by hand in `capteurs.json`) — milestone: 1 — EQ-01
-- [ ] Headless rendering (EGL) on the Jetson — milestone: 1 — priority: high — scoping risk — sheet `rendu-sans-ecran-egl` to create
 
 ### Milestone 2 — The biped walks
 - [ ] Evaluation tool in MJX: RM-03 protocol, speed, falls, alternating feet (contacts) — milestone: 2 — EF-08 — D-015
@@ -63,3 +62,4 @@
 | 2026-12-13 | Project scoping (10 phases) |
 | 2026-12-13 | Checking JAX and MJX on the GPU (`check_setup.py`, tests, README step 1, documentation in English) |
 | 2026-12-14 | Installation guide for the Jetson (`INSTALL.md`, troubleshooting test, README step 1) |
+| 2026-12-14 | Headless rendering (EGL) on the Jetson: offscreen check in `check_setup.py` |

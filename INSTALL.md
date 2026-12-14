@@ -88,7 +88,7 @@ python check_setup.py
 The first run takes a few seconds (JAX compiles for the GPU). It must end with:
 
 ```
-OK: JAX and MJX run on the GPU (NVIDIA Thor). Your setup is ready.
+OK: JAX and MJX run on the GPU (NVIDIA Thor) and MuJoCo renders offscreen. Your setup is ready.
 ```
 
 The name in parentheses is your GPU.
@@ -124,6 +124,10 @@ Python cannot find JAX. Most often, the virtual environment is not activated: ru
 
 Same cause as above if the environment is not activated. Otherwise, redo step 5.
 
+### `MJX could not be imported`
+
+MuJoCo works but its JAX version, MJX, fails to load. Most often `mujoco` and `mujoco-mjx` have different versions, or JAX is not the version of step 4. Check with `pip list | grep -E "mujoco|jax"`, then redo steps 4 and 5 with the exact versions of this guide.
+
 ### `JAX does not see any GPU`
 
 JAX works, but only on the CPU. Either JAX was installed without CUDA support, or the environment variable `JAX_PLATFORMS` is set to `cpu`.
@@ -146,6 +150,17 @@ JAX started on the GPU but the computation failed or moved elsewhere. This point
 ### `The MJX simulation produced NaN or infinite values` or `The MJX simulation did not run on the GPU`
 
 MJX installed but the simulation failed on the GPU. Check that `mujoco` and `mujoco-mjx` have the same version (`pip list | grep mujoco`), then redo step 5. If it persists, recreate the environment as above.
+
+### `Offscreen rendering failed`
+
+MuJoCo could not draw an image without a window. The lessons need this to make their images and GIFs. The check uses **EGL**, which draws on the GPU with no display, so it also works over SSH. The message shows which backend was tried (`MUJOCO_GL=…`).
+
+1. If it is not `MUJOCO_GL=egl`, you have set `MUJOCO_GL` yourself: run `unset MUJOCO_GL` and try again.
+2. With `egl`, the EGL library of the NVIDIA driver is missing or not usable. On a Jetson it comes with JetPack: check that `ldconfig -p | grep libEGL_nvidia` prints a line. If it prints nothing, the JetPack installation is incomplete; reinstall JetPack.
+
+### `Offscreen rendering gave an image of the wrong size` or `Offscreen rendering gave an empty image`
+
+Rendering started but did not draw the model. This points to a broken OpenGL driver: check that `nvidia-smi` works (step 2), reboot, and try again. If it persists, open an issue with the complete output of `python check_setup.py`.
 
 ### `unexpected error`
 

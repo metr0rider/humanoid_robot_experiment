@@ -26,7 +26,7 @@ Without an NVIDIA GPU you can still read every step: explanations and results ar
 
 **Why it is needed.** JAX and MuJoCo change fast, and the GPU version of JAX must match the CUDA version of your machine. Installing "the latest version" of everything can give a setup that silently runs on the CPU, or results that differ from the lessons. The guide pins the versions that are known to work together, and tells you how to fix each failure instead of leaving you with a Python error.
 
-**What a successful install looks like.** The guide was followed word for word in a new, empty environment on the Jetson AGX Thor; it ends with:
+**What a successful install looks like.** The guide was followed word for word in a new, empty environment on the Jetson AGX Thor (2026-12-14, before the rendering check of step 2 was added); it ended with:
 
 ```
 OK: JAX and MJX run on the GPU (NVIDIA Thor). Your setup is ready.
@@ -54,12 +54,13 @@ Other machines: x86 PCs (Linux or WSL2) will be covered later.
 python check_setup.py
 ```
 
-It answers one question: *will the lessons actually run on your GPU?* It does so in four checks:
+It answers one question: *will the lessons actually run on your GPU?* It does so in five checks:
 
 1. it prints your platform and the versions of the key packages (JAX, its CUDA plugin, MuJoCo, MJX, NumPy), useful when you ask for help or compare results;
 2. it lists the devices JAX can see and checks that at least one is a GPU;
 3. it compiles a tiny computation with `jit` and `vmap` (two core JAX tools explained in the lessons) and checks that it runs on the GPU and gives the right result;
-4. it simulates 64 pendulums in parallel with MJX (MuJoCo running on the GPU) for 100 steps, and checks that nothing exploded into `nan`.
+4. it simulates 64 pendulums in parallel with MJX (MuJoCo running on the GPU) for 100 steps, and checks that nothing exploded into `nan`;
+5. it draws the pendulum into a small image **without opening any window** (offscreen rendering with EGL, which also works over SSH), and checks that something was drawn. The lessons use this to make their images and GIFs.
 
 It ends with a single clear line: `OK: …` (exit code 0), or `FAILED: …` with the cause and a hint (non-zero exit code).
 
@@ -74,10 +75,12 @@ JAX computation (jit + vmap) ...
   ok, result computed on cuda:0
 MJX simulation (64 worlds x 100 steps; the first compilation can take a few seconds) ...
   ok, final angle of world 0: 0.050 rad, of world 63: 0.565 rad
-OK: JAX and MJX run on the GPU (NVIDIA Thor). Your setup is ready.
+Offscreen rendering (MUJOCO_GL=egl) ...
+  ok, 160x120 image drawn by NVIDIA Thor/PCIe
+OK: JAX and MJX run on the GPU (NVIDIA Thor) and MuJoCo renders offscreen. Your setup is ready.
 ```
 
-**How we know the check itself works.** Automatic tests in [`tests/`](tests/) simulate a broken setup (no GPU, GPU backend that cannot start) and verify that the script reports `FAILED` with a clear message instead of a long Python error. Each test is explained in [`tests/README.md`](tests/README.md). Run them with `python -m pytest tests/`.
+**How we know the check itself works.** Automatic tests in [`tests/`](tests/) simulate a broken setup (no GPU, GPU backend that cannot start, offscreen rendering that cannot load or draw) and verify that the script reports `FAILED` with a clear message instead of a long Python error. Each test is explained in [`tests/README.md`](tests/README.md). Run them with `python -m pytest tests/`.
 
 **Where to look**
 

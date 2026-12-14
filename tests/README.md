@@ -29,14 +29,14 @@ installed"), and the tests would succeed without proving anything.
 
 These tests cover [`check_setup.py`](../check_setup.py), the script that checks
 your installation (JAX sees the GPU, a computation runs on it, MJX simulates
-on it). The script must say clearly what is wrong when the setup is broken,
+on it, MuJoCo draws an image without a window). The script must say clearly what is wrong when the setup is broken,
 instead of printing a long Python error that a beginner cannot read.
 
 The tests do not need a broken machine: they **simulate** a broken setup with
 environment variables, and run the script in a separate process, exactly as a
 reader would type `python check_setup.py`.
 
-Both tests then check the same four things (helper `assert_failed_cleanly`):
+All four tests then check the same four things (helper `assert_failed_cleanly`):
 
 1. the exit code is not 0, so another program can tell the check failed;
 2. the output contains `FAILED`;
@@ -66,6 +66,30 @@ Both tests then check the same four things (helper `assert_failed_cleanly`):
 - **Why it exists**: in this case JAX raises an error before the script can
   look at the devices. An early version of `check_setup.py` printed a raw
   Python traceback here; this test makes sure it never comes back.
+
+### `test_fails_clearly_when_rendering_backend_cannot_load`
+
+- **What it simulates**: a machine where MuJoCo cannot load its drawing
+  backend, for example because the EGL library of the driver is missing.
+- **How**: `MUJOCO_GL=not-a-backend`, a name MuJoCo does not know. MuJoCo
+  loads its backend when it is imported, so it fails right there. An invalid
+  name is used on purpose: it fails on every machine, whatever is installed.
+- **What it checks**: the four points above, and the message
+  `Offscreen rendering failed (MUJOCO_GL=not-a-backend)`.
+- **Why it exists**: since the failure happens while importing MuJoCo, it was
+  first reported as an "unexpected error" that talked about JAX. This test makes
+  sure the reader is told that rendering is the problem.
+
+### `test_fails_clearly_when_rendering_cannot_draw`
+
+- **What it simulates**: a backend that loads but cannot draw.
+- **How**: `MUJOCO_GL=glfw` with `DISPLAY` and `WAYLAND_DISPLAY` empty. GLFW
+  draws through a window, so without a display MuJoCo imports fine but fails
+  when the check starts drawing.
+- **What it checks**: the four points above, and the message
+  `Offscreen rendering failed (MUJOCO_GL=glfw)`.
+- **Why it exists**: it exercises the rendering check itself, which the
+  previous test never reaches.
 
 ## `test_install_guide.py`
 

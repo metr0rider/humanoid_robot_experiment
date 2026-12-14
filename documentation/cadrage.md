@@ -179,7 +179,7 @@ Quality requirements (EQ-01 to EQ-13) apply to every milestone. The dates assume
 | Risk or unknown | What we do to remove it, and when |
 |---|---|
 | The biped does not reach the criterion, especially the alternating feet (the current reward does not favour it) | Milestone 2, first: baseline measurement, then work on the reward; if it gets stuck, revise the criterion with a recorded decision |
-| Headless rendering (EGL) does not work on the Jetson AGX Thor | Try it from milestone 1; fallback: OSMesa software rendering |
+| Headless rendering (EGL) does not work on the Jetson AGX Thor | **Lifted on 2026-12-14**: EGL renders on the Jetson GPU, checked by `check_setup.py` (`rendu-sans-ecran-egl.md`). OSMesa software rendering stays the fallback to try on the x86 PC (D-018) |
 | Installing JAX + CUDA differs between the Jetson (ARM) and the x86 PC | Postponed (D-018): `check_setup.py` will validate the PC when x86 compatibility is handled |
 | Irregular available time | Short milestones, each one can be shown on its own; dates reviewed at the end of each milestone |
 | A lesson for complete beginners needs a lot of text | First draft by Claude, reviewed and edited by Antoine (RM-08) |

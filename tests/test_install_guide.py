@@ -19,12 +19,16 @@ SCRIPT = ROOT / "check_setup.py"
 FAILURE_CAUSES = [
     "JAX is not installed",
     "MuJoCo or MJX is not installed",
+    "MJX could not be imported",
     "JAX does not see any GPU",
     "JAX could not start its GPU backend",
     "Wrong JAX result on the GPU",
     "The JAX computation did not run on the GPU",
     "The MJX simulation produced NaN or infinite values",
     "The MJX simulation did not run on the GPU",
+    "Offscreen rendering failed",
+    "Offscreen rendering gave an image of the wrong size",
+    "Offscreen rendering gave an empty image",
     "unexpected error",
 ]
 

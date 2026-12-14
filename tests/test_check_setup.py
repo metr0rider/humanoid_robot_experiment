@@ -47,3 +47,21 @@ def test_fails_clearly_when_gpu_backend_cannot_start():
 
     assert_failed_cleanly(result)
     assert "could not start its GPU backend" in result.stdout
+
+
+def test_fails_clearly_when_rendering_backend_cannot_load():
+    # MuJoCo loads its drawing backend when it is imported. An invalid backend
+    # name fails there, on every machine, like a missing EGL library would.
+    result = run_check_setup({"MUJOCO_GL": "not-a-backend"})
+
+    assert_failed_cleanly(result)
+    assert "Offscreen rendering failed (MUJOCO_GL=not-a-backend)" in result.stdout
+
+
+def test_fails_clearly_when_rendering_cannot_draw():
+    # GLFW draws through a window: with no display, MuJoCo imports fine but
+    # fails when it starts drawing, inside the rendering check itself.
+    result = run_check_setup({"MUJOCO_GL": "glfw", "DISPLAY": "", "WAYLAND_DISPLAY": ""})
+
+    assert_failed_cleanly(result)
+    assert "Offscreen rendering failed (MUJOCO_GL=glfw)" in result.stdout
