@@ -11,3 +11,4 @@
 | 2026-12-13 | Task | Project management set up from the `kit-projet` kit (`AGENTS.md`, `documentation/`, commit hook) |
 | 2026-12-13 | Task | Full scoping (10 phases, full depth) reviewed by the critical reviewer: 9 EF, 13 EQ, 8 RM, 3 milestones, decisions D-007 to D-017 |
 | 2026-12-13 | Task | GPU setup check: `check_setup.py` (JAX + MJX on GPU, clear `FAILED` messages), 2 pytest tests explained in `tests/README.md`, README step 1; `documentation/` translated to English (D-019) |
+| 2026-12-14 | Task | Jetson installation guide `INSTALL.md` (pinned versions, troubleshooting for every `FAILED` cause), proven in a fresh venv; test keeping guide and script in step; README step 1 — `d539a10`. Review findings accepted as is, follow-ups in the backlog |

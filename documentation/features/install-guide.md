@@ -1,6 +1,6 @@
 # Feature: Installation guide (Jetson)
 
-**Status**: 🟡 In progress
+**Status**: ✅ Done (2026-12-14)
 **Priority**: high
 **Milestone**: 1 — Foundations + lesson 00
 **Requirements covered**: EF-02 (step-by-step installation guide), EQ-04 (versions written down), EQ-06 (a clear way out of each failure), EQ-11 (postponed: Jetson only, D-018)

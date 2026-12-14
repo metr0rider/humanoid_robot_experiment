@@ -4,12 +4,6 @@
 
 ## 🟡 In progress (En cours)
 
-- Installation guide (Jetson) — see `documentation/features/install-guide.md`
-  - [x] Step 1 — Write `INSTALL.md`
-  - [x] Step 2 — Write and run `tests/test_install_guide.py`
-  - [x] Step 3 — Antoine follows the guide in a fresh venv, output in the sheet
-  - [x] Step 4 — README "Step 1 — Install", `dev.md` points to the guide
-
 <!-- One task at a time. Format:
 - <Title> — see `documentation/features/<name>.md`
   - [ ] Step 1 — …
@@ -68,3 +62,4 @@
 | 2026-12-13 | Project management set up (kit-projet) |
 | 2026-12-13 | Project scoping (10 phases) |
 | 2026-12-13 | Checking JAX and MJX on the GPU (`check_setup.py`, tests, README step 1, documentation in English) |
+| 2026-12-14 | Installation guide for the Jetson (`INSTALL.md`, troubleshooting test, README step 1) |
