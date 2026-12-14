@@ -16,8 +16,7 @@ None.
 All commands are run **from the root of the repository**, with the Python of the JAX virtual environment (written `python`).
 
 ```bash
-# Install (in the virtual environment, with JAX CUDA already present)
-uv pip install mujoco mujoco-mjx numpy pytest
+# Install: follow INSTALL.md (virtual environment, JAX CUDA, MuJoCo, MJX, pinned versions)
 
 # Check the setup (JAX sees the GPU, MJX simulates on the GPU); ends with OK or FAILED
 python check_setup.py

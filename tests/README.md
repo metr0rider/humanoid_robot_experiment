@@ -18,12 +18,12 @@ installed:
 python -m pytest tests/
 ```
 
-Expected output: `2 passed` (about 2 to 15 seconds, depending on whether JAX
-was already loaded once on the machine).
+Expected output: a line ending with `passed` and no `failed` (about 2 to 15
+seconds, depending on whether JAX was already loaded once on the machine).
 
-If JAX is not installed, the tests are **skipped**, not passed: without JAX,
-`check_setup.py` fails for another reason ("JAX is not installed"), and the
-tests would succeed without proving anything.
+If JAX is not installed, the tests of `test_check_setup.py` are **skipped**,
+not passed: without JAX, `check_setup.py` fails for another reason ("JAX is not
+installed"), and the tests would succeed without proving anything.
 
 ## `test_check_setup.py`
 
@@ -67,8 +67,35 @@ Both tests then check the same four things (helper `assert_failed_cleanly`):
   look at the devices. An early version of `check_setup.py` printed a raw
   Python traceback here; this test makes sure it never comes back.
 
-### What is not tested automatically
+## `test_install_guide.py`
+
+These tests cover [`INSTALL.md`](../INSTALL.md), the installation guide.
+When `check_setup.py` fails, it tells the reader to look at `INSTALL.md`, whose
+"Troubleshooting" section has one entry per failure cause. If someone changes a
+message in the script, or removes an entry from the guide, the reader would
+land on a guide that does not explain their error. These tests catch that.
+
+They only read the two text files, so they need neither JAX nor a GPU.
+
+The list `FAILURE_CAUSES` at the top of the file holds the start of every
+`FAILED` message the script can print. For each cause:
+
+- **`test_failure_cause_is_still_printed_by_the_script`** checks that the
+  sentence is still in `check_setup.py`. **Why**: if a message is reworded, the
+  list must be updated, otherwise the guide would explain an error that no
+  longer exists.
+- **`test_failure_cause_has_a_troubleshooting_entry`** checks that the sentence
+  appears, between backquotes, in the "Troubleshooting" section of
+  `INSTALL.md`. **Why**: every error the reader can see must have its
+  explanation and its fix.
+
+**`test_guide_exists_where_the_script_points`** checks that the script mentions
+`INSTALL.md` and that the file exists, so the pointer is never broken.
+
+## What is not tested automatically
 
 The success case (`OK: JAX and MJX run on the GPU`) needs a real NVIDIA GPU
 with a working CUDA setup, so it is checked by hand by running
-`python check_setup.py` on the target machine.
+`python check_setup.py` on the target machine. Likewise, the installation
+guide itself is checked by following it by hand in a new, empty virtual
+environment.

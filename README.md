@@ -9,15 +9,46 @@ The repository is also meant to become a step-by-step tutorial for complete begi
 ## Requirements
 
 - Linux (or WSL2 on Windows) with an **NVIDIA GPU** and CUDA. The project is developed on an NVIDIA Jetson AGX Thor.
-- Python 3 with JAX built for CUDA, MuJoCo and MJX.
+- Python 3 with JAX built for CUDA, MuJoCo and MJX: see [`INSTALL.md`](INSTALL.md).
 
 Without an NVIDIA GPU you can still read every step: explanations and results are written down, nothing has to be run to understand them.
 
 ## Steps
 
-### Step 1 — Check that your setup really uses the GPU
+### Step 1 — Install the environment
 
-**What it is.** A small script, [`check_setup.py`](check_setup.py), that you run once after installing the project:
+**What it is.** A step-by-step guide, [`INSTALL.md`](INSTALL.md), that takes you from a freshly set up NVIDIA Jetson (JetPack 7.x) to a Python environment where JAX and MuJoCo run on the GPU. It covers:
+
+1. checking your system (JetPack, CUDA and Python versions);
+2. creating a **virtual environment**, a private folder of Python packages for this project only;
+3. installing JAX with CUDA support, then MuJoCo, MJX, NumPy and pytest, with the exact versions the tutorial was tested with;
+4. checking the result (step 2 below), and a troubleshooting section with one entry for each error the check can report.
+
+**Why it is needed.** JAX and MuJoCo change fast, and the GPU version of JAX must match the CUDA version of your machine. Installing "the latest version" of everything can give a setup that silently runs on the CPU, or results that differ from the lessons. The guide pins the versions that are known to work together, and tells you how to fix each failure instead of leaving you with a Python error.
+
+**What a successful install looks like.** The guide was followed word for word in a new, empty environment on the Jetson AGX Thor; it ends with:
+
+```
+OK: JAX and MJX run on the GPU (NVIDIA Thor). Your setup is ready.
+...
+21 passed
+```
+
+**How we know the guide stays right.** An automatic test, [`tests/test_install_guide.py`](tests/test_install_guide.py), checks that every error message of the setup check has its explanation in the guide's troubleshooting section, so the two never drift apart (explained in [`tests/README.md`](tests/README.md)).
+
+**Where to look**
+
+| What | Where |
+|---|---|
+| The installation guide | [`INSTALL.md`](INSTALL.md) |
+| The test that keeps it in step with the check | [`tests/test_install_guide.py`](tests/test_install_guide.py) |
+| How the guide was designed and proven | [`documentation/features/install-guide.md`](documentation/features/install-guide.md) |
+
+Other machines: x86 PCs (Linux or WSL2) will be covered later.
+
+### Step 2 — Check that your setup really uses the GPU
+
+**What it is.** A small script, [`check_setup.py`](check_setup.py), that you run once after installing the project (it is the last step of the installation guide):
 
 ```bash
 python check_setup.py
@@ -55,7 +86,7 @@ OK: JAX and MJX run on the GPU (NVIDIA Thor). Your setup is ready.
 | The script, commented | [`check_setup.py`](check_setup.py) |
 | The tests and their explanation | [`tests/`](tests/), [`tests/README.md`](tests/README.md) |
 | How the check was designed and proven | [`documentation/features/verification-gpu-jax.md`](documentation/features/verification-gpu-jax.md) |
-| Commands to install and run | [`documentation/dev.md`](documentation/dev.md) |
+| What to do when it prints `FAILED` | [`INSTALL.md`, section 7](INSTALL.md#7-troubleshooting) |
 
 ## Earlier experiments (to be turned into lessons)
 

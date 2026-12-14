@@ -4,6 +4,12 @@
 
 ## 🟡 In progress (En cours)
 
+- Installation guide (Jetson) — see `documentation/features/install-guide.md`
+  - [x] Step 1 — Write `INSTALL.md`
+  - [x] Step 2 — Write and run `tests/test_install_guide.py`
+  - [x] Step 3 — Antoine follows the guide in a fresh venv, output in the sheet
+  - [x] Step 4 — README "Step 1 — Install", `dev.md` points to the guide
+
 <!-- One task at a time. Format:
 - <Title> — see `documentation/features/<name>.md`
   - [ ] Step 1 — …
@@ -23,8 +29,8 @@
 ### Milestone 1 — Foundations + lesson 00
 - [ ] Set up `lessons/` (with `tests/` in each lesson) and `GLOSSARY.md` — milestone: 1 — priority: high — D-009, RM-06
 - [ ] Lesson 00: environment, methods, MuJoCo and JAX basics on the pendulum, scripts `01`–`03` moved and converted to MJX, messages in English — milestone: 1 — EF-03, EF-06 — D-007, D-008, D-013
-- [ ] Installation guide `INSTALL.md` (JAX + CUDA on the Jetson; x86 and WSL2 later, D-018), tested on the Jetson — milestone: 1 — EF-02
 - [ ] README in English: presentation, status, table of contents, link to the latest version, credits (Claude), license (D-016) — milestone: 1 — EF-01
+- [ ] Install guide follow-ups from `/kit:validate`: derive the `FAILED` causes from `check_setup.py` with `ast`, pin `INSTALL_HINT`, `pip-audit` on the guide's versions, minor wording fixes; click the README links on GitHub — milestone: 1 — see documentation/features/install-guide.md (Notes)
 - [ ] Dependency files per lesson and per platform, exact versions, `pip-audit` — milestone: 1 — D-011, EQ-03
 - [ ] pytest (quick tests) + ruff, then `avant_commit` sensors (to be added by hand in `capteurs.json`) — milestone: 1 — EQ-01
 - [ ] Headless rendering (EGL) on the Jetson — milestone: 1 — priority: high — scoping risk — sheet `rendu-sans-ecran-egl` to create
