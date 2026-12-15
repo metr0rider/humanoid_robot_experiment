@@ -105,10 +105,10 @@ They are harmless. MJX can optionally use another GPU backend, MuJoCo Warp, and 
 Then run the tests:
 
 ```bash
-python -m pytest tests/
+python -m pytest
 ```
 
-Expected: a line ending with `passed` and no `failed`.
+Expected: a last line such as `51 passed, 1 deselected in 19.73s`, with no `failed` and no `error`. The `deselected` tests are the heavy ones, skipped on purpose (they take minutes).
 
 If the check prints a line starting with `FAILED`, see the next section.
 

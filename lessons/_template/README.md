@@ -1,0 +1,45 @@
+# Lesson NN — Title
+
+<!-- Template of a lesson. Copy this folder to lessons/NN-name/, then replace
+every comment with the lesson's text. Sections marked "if it applies" can be
+deleted; the four others are mandatory (checked by tests/test_lessons_structure.py).
+Define each technical term where it first appears, and add it to GLOSSARY.md. -->
+
+## Goal
+
+<!-- What the reader will know or be able to do at the end, in two or three
+sentences, and what they need to know before starting. -->
+
+## Concepts
+
+<!-- The new ideas of the lesson, explained for a beginner, one subsection
+each, with short pieces of code from this folder. -->
+
+## The robot
+
+<!-- If it applies: the model simulated (bodies, joints, motors), with a link
+to its MJCF file in this folder. -->
+
+## The environment
+
+<!-- If it applies: what the agent observes, what it controls, how it is
+rewarded, when an episode ends. -->
+
+## Training
+
+<!-- If it applies: the command to run, the main settings, the seed, the
+real duration on the Jetson, and how to use the provided policy instead. -->
+
+## Results
+
+<!-- Numbers, curves and GIFs from real runs only, each with its command and
+seed, and an alt text for each image. Write the important results as text too. -->
+
+## What went wrong
+
+<!-- If it applies: the attempts that failed, what they showed, and what was
+changed. -->
+
+## Going further
+
+<!-- Ideas to try, links to read, and what the next lesson brings. -->

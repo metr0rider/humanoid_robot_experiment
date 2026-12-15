@@ -61,7 +61,8 @@ python3 -m py_compile scripts/train_biped.py
 
 ```bash
 # From the root, with the Python of the venv that contains JAX (pytest must be installed there)
-python -m pytest tests/
+python -m pytest              # root tests, then each lesson's quick tests in its own process (D-020)
+python -m pytest -m heavy     # heavy tests (MJX compilation, short training), end of milestone
 ```
 
-`tests/test_check_setup.py` checks that `check_setup.py` fails cleanly without a GPU or when the GPU backend cannot start; the tests are skipped if JAX is missing. Each test is explained in `tests/README.md`. Lesson tests will go in `lessons/NN/tests/`. The rest is checked by running the scripts and reading their output (mean reward, episode length). Adding `ruff` is in the backlog.
+`tests/test_check_setup.py` checks that `check_setup.py` fails cleanly without a GPU or when the GPU backend cannot start; the tests are skipped if JAX is missing. Each test is explained in `tests/README.md`. `tests/test_lessons_structure.py` checks the lesson rules (RM-01 sections, `NN-name` folders) and the glossary format; `tests/test_pytest_config.py` checks the pytest settings (root and lesson template); `tests/test_lessons_run.py` runs each lesson's tests. Lesson tests go in `lessons/NN-name/tests/` (see `lessons/README.md`). The rest is checked by running the scripts and reading their output (mean reward, episode length). Adding `ruff` is in the backlog.

@@ -23,7 +23,12 @@ Current structure:
 
 ```
 check_setup.py           checks that JAX and MJX run on the GPU
-tests/                   tests of check_setup.py (see tests/README.md)
+GLOSSARY.md              tutorial glossary (RM-06)
+pytest.ini               root test settings: tests/ only, "heavy" marker skipped by default
+tests/                   tests of the root files and of the lesson rules (see tests/README.md)
+lessons/
+  README.md              layout and rules of a lesson folder
+  _template/             lesson template: README.md (RM-01 sections), pytest.ini; no lesson yet
 models/                  MJCF physical models
   pendule.xml            passive pendulum
   pendule_motorise.xml   pendulum with a motor (not used yet)
@@ -84,3 +89,4 @@ documentation/           project management and documentation
 | D-017 | 2026-12-13 | Milestones kept as they are (milestone 2 not split); effort concentrated at the start of the project | Antoine plans many hours at the start | Split milestone 2 into tools / criterion reached (critical reviewer's objection) | Approved |
 | D-018 | 2026-12-13 | The three lessons of the first version are made to work on the Jetson AGX Thor first; x86 compatibility (EQ-11) is handled later | Antoine's priority: lessons that work before porting; the x86 PC is not set up yet | Check both machines at every milestone | Approved (date and milestone of x86 compatibility to be set, Q5) |
 | D-019 | 2026-12-13 | Everything in the repository is in English, `documentation/` included; only the AI configuration (`AGENTS.md`, `CLAUDE.md`, `.claude/`, `garde-fous.json`, `capteurs.json`) stays in French, like the conversations with Claude. Headings keep the French keywords the kit plugin looks for, in parentheses | `documentation/` is public on GitHub and read by the tutorial's readers | Keep `documentation/` in French (D-007); translate the headings fully (would break the kit plugin) | Approved |
+| D-020 | 2026-12-15 | Each lesson is tested in its own pytest process, with its own `pytest.ini` (`pythonpath = .`, `heavy` marker skipped by default); from the root, `python -m pytest` runs the root tests, and `tests/test_lessons_run.py` starts each lesson's pytest one after the other | Lessons copy code from each other on purpose (D-009): in a single process, two `env.py` would clash and a lesson's tests could silently test another lesson's code | One pytest run with `--import-mode=importlib` (collects test files of the same name, but not modules of the same name); modules loaded by path under a unique name; module names prefixed by the lesson | Approved |

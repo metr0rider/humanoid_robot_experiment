@@ -13,3 +13,4 @@
 | 2026-12-13 | Task | GPU setup check: `check_setup.py` (JAX + MJX on GPU, clear `FAILED` messages), 2 pytest tests explained in `tests/README.md`, README step 1; `documentation/` translated to English (D-019) |
 | 2026-12-14 | Task | Jetson installation guide `INSTALL.md` (pinned versions, troubleshooting for every `FAILED` cause), proven in a fresh venv; test keeping guide and script in step; README step 1 — `d539a10`. Review findings accepted as is, follow-ups in the backlog |
 | 2026-12-14 | Task | Headless rendering (EGL) checked on the Jetson GPU and made permanent: 5th check of `check_setup.py`, clear failures for unusable backends and broken MJX imports, 31 tests; scoping risk lifted (OSMesa kept for x86) |
+| 2026-12-15 | Task | Lessons structure: `lessons/README.md`, lesson template (RM-01 sections, `pytest.ini`), `GLOSSARY.md` (11 terms), each lesson tested in its own pytest process (D-020); `.gitignore` no longer hides `lessons/_template/`; 51 tests |

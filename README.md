@@ -80,7 +80,7 @@ Offscreen rendering (MUJOCO_GL=egl) ...
 OK: JAX and MJX run on the GPU (NVIDIA Thor) and MuJoCo renders offscreen. Your setup is ready.
 ```
 
-**How we know the check itself works.** Automatic tests in [`tests/`](tests/) simulate a broken setup (no GPU, GPU backend that cannot start, offscreen rendering that cannot load or draw) and verify that the script reports `FAILED` with a clear message instead of a long Python error. Each test is explained in [`tests/README.md`](tests/README.md). Run them with `python -m pytest tests/`.
+**How we know the check itself works.** Automatic tests in [`tests/`](tests/) simulate a broken setup (no GPU, GPU backend that cannot start, offscreen rendering that cannot load or draw) and verify that the script reports `FAILED` with a clear message instead of a long Python error. Each test is explained in [`tests/README.md`](tests/README.md). Run them with `python -m pytest`.
 
 **Where to look**
 
@@ -100,6 +100,7 @@ These first experiments predate the tutorial structure; they will be rewritten a
 
 ## Project documentation
 
+- How a lesson is organized: [`lessons/README.md`](lessons/README.md). Technical terms: [`GLOSSARY.md`](GLOSSARY.md).
 - How the project is organized and managed: [`documentation/`](documentation/README.md) (scoping, architecture, installation, experiments, tasks).
 - Third-party components and licenses: [`third-party-notices.md`](third-party-notices.md).
 - License: [MIT](LICENSE).
