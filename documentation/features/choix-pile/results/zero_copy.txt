@@ -1,0 +1,8 @@
+same buffer qpos: True | ctrl: True
+shapes: (4, 9) (4, 6) cuda:0 torch.float32
+after 20 steps (0.10 s): largest qpos gap with native MuJoCo per world: 1.10e-03, 8.98e-04, 6.77e-04, 1.96e-03
+worlds differ from each other: True
+same buffer qpos: True | ctrl: True
+shapes: (4, 9) (4, 6) cuda:0 torch.float32
+after 200 steps (1.00 s): largest qpos gap with native MuJoCo per world: 2.04e-02, 7.62e-03, 2.28e-03, 7.28e-03
+worlds differ from each other: True

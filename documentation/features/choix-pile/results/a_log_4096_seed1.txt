@@ -1,0 +1,23 @@
+JAX backend: gpu | devices: [CudaDevice(id=0)]
+MuJoCo: 3.17.0 | envs MJX: 4096
+Entraînement: 76 mises à jour, 262144 transitions par mise à jour
+La première mise à jour inclut la compilation XLA (peut prendre une minute).
+Update 1/76 | steps=262144 | reward moyen=0.170 | longueur ép.≈42 | loss=9.400 | 7,084 pas/s | temps=37.0s
+Update 5/76 | steps=1310720 | reward moyen=0.424 | longueur ép.≈42 | loss=9.472 | 27,860 pas/s | temps=74.6s
+Update 10/76 | steps=2621440 | reward moyen=0.705 | longueur ép.≈47 | loss=3.047 | 40,725 pas/s | temps=106.8s
+Update 15/76 | steps=3932160 | reward moyen=0.768 | longueur ép.≈50 | loss=1.739 | 40,079 pas/s | temps=139.5s
+Update 20/76 | steps=5242880 | reward moyen=0.727 | longueur ép.≈58 | loss=2.998 | 39,790 pas/s | temps=172.5s
+Update 25/76 | steps=6553600 | reward moyen=0.793 | longueur ép.≈60 | loss=1.991 | 39,806 pas/s | temps=205.4s
+Update 30/76 | steps=7864320 | reward moyen=0.838 | longueur ép.≈64 | loss=1.465 | 40,143 pas/s | temps=238.1s
+Update 35/76 | steps=9175040 | reward moyen=0.842 | longueur ép.≈73 | loss=1.846 | 40,082 pas/s | temps=270.8s
+Update 40/76 | steps=10485760 | reward moyen=0.788 | longueur ép.≈94 | loss=2.663 | 40,680 pas/s | temps=303.0s
+Update 45/76 | steps=11796480 | reward moyen=0.532 | longueur ép.≈211 | loss=1.721 | 40,985 pas/s | temps=335.0s
+Update 50/76 | steps=13107200 | reward moyen=0.405 | longueur ép.≈438 | loss=0.900 | 41,803 pas/s | temps=366.3s
+Update 55/76 | steps=14417920 | reward moyen=0.490 | longueur ép.≈293 | loss=1.554 | 41,748 pas/s | temps=397.7s
+Update 60/76 | steps=15728640 | reward moyen=0.550 | longueur ép.≈311 | loss=0.792 | 41,580 pas/s | temps=429.2s
+Update 65/76 | steps=17039360 | reward moyen=0.587 | longueur ép.≈303 | loss=0.491 | 41,506 pas/s | temps=460.8s
+Update 70/76 | steps=18350080 | reward moyen=0.534 | longueur ép.≈460 | loss=0.408 | 41,609 pas/s | temps=492.3s
+Update 75/76 | steps=19660800 | reward moyen=0.493 | longueur ép.≈722 | loss=0.912 | 41,318 pas/s | temps=524.0s
+Politique sauvegardée : <experiment folder>/a/policy_4096_seed1.npz
+Temps total : 530.4s
+GPU peak memory (JAX): 430 MiB

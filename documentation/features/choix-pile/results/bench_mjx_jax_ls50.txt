@@ -1,0 +1,6 @@
+MJX impl=jax jax 0.12.0.1 mujoco 3.17.0
+    1 envs | compile+run  11.15 s | run  1.908 s |          419 physics steps/s | JAX peak 160 MiB
+   64 envs | compile+run  13.31 s | run  3.259 s |       15,711 physics steps/s | JAX peak 160 MiB
+ 1024 envs | compile+run  21.71 s | run  9.108 s |       89,943 physics steps/s | JAX peak 177 MiB
+ 4096 envs | compile+run  41.04 s | run 26.696 s |      122,745 physics steps/s | JAX peak 258 MiB
+ 8192 envs | compile+run  96.13 s | run 79.485 s |       82,451 physics steps/s | JAX peak 341 MiB

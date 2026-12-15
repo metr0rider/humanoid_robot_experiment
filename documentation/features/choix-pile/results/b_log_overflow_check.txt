@@ -1,0 +1,55 @@
+Warp 1.18.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.2
+   Devices:
+     "cpu"      : "aarch64"
+     "cuda:0"   : "NVIDIA Thor" (123 GiB, sm_110, mempool enabled)
+   Kernel cache:
+     ~/.cache/warp/1.18.0
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ['policy']
+	 critic :  ['policy']
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): Identity()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=17, out_features=128, bias=True)
+    (1): Tanh()
+    (2): Linear(in_features=128, out_features=128, bias=True)
+    (3): Tanh()
+    (4): Linear(in_features=128, out_features=6, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): Identity()
+  (mlp): MLP(
+    (0): Linear(in_features=17, out_features=128, bias=True)
+    (1): Tanh()
+    (2): Linear(in_features=128, out_features=128, bias=True)
+    (3): Tanh()
+    (4): Linear(in_features=128, out_features=1, bias=True)
+  )
+)
+torch 2.15.0+cu132 | warp 1.18.0 | mujoco 3.17.0 | envs 1024
+Training: 76 updates, 65536 transitions per update (setup 1.4 s)
+Update 1/76 | steps=65536 | mean reward=-0.135 | episode length≈34 | 48,133 steps/s | time=1.4s
+Update 5/76 | steps=327680 | mean reward=0.284 | episode length≈43 | 52,065 steps/s | time=6.4s
+Update 10/76 | steps=655360 | mean reward=0.717 | episode length≈51 | 54,689 steps/s | time=12.4s
+Update 15/76 | steps=983040 | mean reward=0.777 | episode length≈54 | 50,910 steps/s | time=18.8s
+Update 20/76 | steps=1310720 | mean reward=0.724 | episode length≈72 | 50,364 steps/s | time=25.3s
+Update 25/76 | steps=1638400 | mean reward=0.509 | episode length≈132 | 54,952 steps/s | time=31.3s
+Update 30/76 | steps=1966080 | mean reward=0.320 | episode length≈426 | 54,167 steps/s | time=37.3s
+Update 35/76 | steps=2293760 | mean reward=0.327 | episode length≈415 | 59,972 steps/s | time=42.8s
+Update 40/76 | steps=2621440 | mean reward=0.331 | episode length≈555 | 56,080 steps/s | time=48.7s
+Update 45/76 | steps=2949120 | mean reward=0.327 | episode length≈993 | 61,660 steps/s | time=54.0s
+Update 50/76 | steps=3276800 | mean reward=0.399 | episode length≈524 | 54,584 steps/s | time=60.0s
+Update 55/76 | steps=3604480 | mean reward=0.416 | episode length≈1111 | 56,784 steps/s | time=65.7s
+Update 60/76 | steps=3932160 | mean reward=0.447 | episode length≈607 | 61,495 steps/s | time=71.1s
+Update 65/76 | steps=4259840 | mean reward=0.465 | episode length≈662 | 51,110 steps/s | time=77.5s
+Update 70/76 | steps=4587520 | mean reward=0.470 | episode length≈950 | 52,554 steps/s | time=83.7s
+Update 75/76 | steps=4915200 | mean reward=0.493 | episode length≈570 | 55,162 steps/s | time=89.7s
+Policy saved: <experiment folder>/b/check_overflow.npz
+Total time: 90.9s
+GPU peak memory (PyTorch allocator only): 67 MiB
+Warp memory pool high: 161 MiB

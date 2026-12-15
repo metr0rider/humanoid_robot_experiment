@@ -1,0 +1,5 @@
+a/policy_torchinit_seed1.npz: falls 0/10 | mean length 800 steps (16.0 s) | mean forward speed 1.620 m/s (min 1.592, max 1.643) | mean return 1890.0 (min 1875.1, max 1904.5)
+a/policy_torchinit_seed2.npz: falls 0/10 | mean length 800 steps (16.0 s) | mean forward speed 1.567 m/s (min 1.531, max 1.585) | mean return 1943.5 (min 1912.0, max 1955.1)
+a/policy_torchinit_seed3.npz: falls 0/10 | mean length 800 steps (16.0 s) | mean forward speed 1.667 m/s (min 1.638, max 1.692) | mean return 1939.5 (min 1926.9, max 1951.7)
+a/policy_4096_seed1.npz: falls 3/10 | mean length 593 steps (11.9 s) | mean forward speed 0.232 m/s (min 0.054, max 0.671) | mean return 307.4 (min 117.9, max 390.1)
+b/policy_4096_seed1.npz: falls 0/10 | mean length 800 steps (16.0 s) | mean forward speed 0.895 m/s (min 0.884, max 0.907) | mean return 1273.0 (min 1259.6, max 1287.7)

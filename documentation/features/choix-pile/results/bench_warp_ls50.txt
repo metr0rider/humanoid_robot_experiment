@@ -1,0 +1,13 @@
+Warp 1.18.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.2
+   Devices:
+     "cpu"      : "aarch64"
+     "cuda:0"   : "NVIDIA Thor" (123 GiB, sm_110, mempool enabled)
+   Kernel cache:
+     ~/.cache/warp/1.18.0
+MuJoCo Warp 3.17.0 warp 1.18.0 mujoco 3.17.0
+    1 envs | setup   1.60 s | run  0.271 s |        2,957 physics steps/s | Warp pool high 0 MiB
+   64 envs | setup   0.01 s | run  0.387 s |      132,191 physics steps/s | Warp pool high 10 MiB
+ 1024 envs | setup   0.02 s | run  0.648 s |    1,265,142 physics steps/s | Warp pool high 161 MiB
+ 4096 envs | setup   0.03 s | run  1.593 s |    2,057,158 physics steps/s | Warp pool high 645 MiB
+ 8192 envs | setup   0.04 s | run  2.932 s |    2,235,549 physics steps/s | Warp pool high 1291 MiB

@@ -1,0 +1,191 @@
+Warp 1.18.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.2
+   Devices:
+     "cpu"      : "aarch64"
+     "cuda:0"   : "NVIDIA Thor" (123 GiB, sm_110, mempool enabled)
+   Kernel cache:
+     ~/.cache/warp/1.18.0
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ['policy']
+	 critic :  ['policy']
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): Identity()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=17, out_features=128, bias=True)
+    (1): Tanh()
+    (2): Linear(in_features=128, out_features=128, bias=True)
+    (3): Tanh()
+    (4): Linear(in_features=128, out_features=6, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): Identity()
+  (mlp): MLP(
+    (0): Linear(in_features=17, out_features=128, bias=True)
+    (1): Tanh()
+    (2): Linear(in_features=128, out_features=128, bias=True)
+    (3): Tanh()
+    (4): Linear(in_features=128, out_features=1, bias=True)
+  )
+)
+torch 2.15.0+cu132 | warp 1.18.0 | mujoco 3.17.0 | envs 1024
+Training: 762 updates, 65536 transitions per update (setup 1.4 s)
+Update 1/762 | steps=65536 | mean reward=0.051 | episode length≈41 | 52,548 steps/s | time=1.2s
+Update 5/762 | steps=327680 | mean reward=0.405 | episode length≈52 | 64,919 steps/s | time=5.3s
+Update 10/762 | steps=655360 | mean reward=0.748 | episode length≈57 | 60,559 steps/s | time=10.7s
+Update 15/762 | steps=983040 | mean reward=0.806 | episode length≈58 | 58,740 steps/s | time=16.3s
+Update 20/762 | steps=1310720 | mean reward=0.791 | episode length≈67 | 66,354 steps/s | time=21.2s
+Update 25/762 | steps=1638400 | mean reward=0.809 | episode length≈68 | 63,143 steps/s | time=26.4s
+Update 30/762 | steps=1966080 | mean reward=0.804 | episode length≈71 | 68,520 steps/s | time=31.2s
+Update 35/762 | steps=2293760 | mean reward=0.778 | episode length≈81 | 62,944 steps/s | time=36.4s
+Update 40/762 | steps=2621440 | mean reward=0.668 | episode length≈114 | 57,797 steps/s | time=42.1s
+Update 45/762 | steps=2949120 | mean reward=0.658 | episode length≈136 | 53,903 steps/s | time=48.1s
+Update 50/762 | steps=3276800 | mean reward=0.505 | episode length≈352 | 58,309 steps/s | time=53.8s
+Update 55/762 | steps=3604480 | mean reward=0.453 | episode length≈649 | 60,528 steps/s | time=59.2s
+Update 60/762 | steps=3932160 | mean reward=0.459 | episode length≈570 | 59,407 steps/s | time=64.7s
+Update 65/762 | steps=4259840 | mean reward=0.488 | episode length≈575 | 61,702 steps/s | time=70.0s
+Update 70/762 | steps=4587520 | mean reward=0.499 | episode length≈649 | 61,361 steps/s | time=75.3s
+Update 75/762 | steps=4915200 | mean reward=0.502 | episode length≈542 | 64,451 steps/s | time=80.4s
+Update 80/762 | steps=5242880 | mean reward=0.569 | episode length≈381 | 70,528 steps/s | time=85.1s
+Update 85/762 | steps=5570560 | mean reward=0.659 | episode length≈377 | 65,459 steps/s | time=90.1s
+Update 90/762 | steps=5898240 | mean reward=0.809 | episode length≈471 | 58,362 steps/s | time=95.7s
+Update 95/762 | steps=6225920 | mean reward=1.013 | episode length≈462 | 61,054 steps/s | time=101.1s
+Update 100/762 | steps=6553600 | mean reward=1.141 | episode length≈512 | 63,451 steps/s | time=106.2s
+Update 105/762 | steps=6881280 | mean reward=1.237 | episode length≈762 | 61,560 steps/s | time=111.5s
+Update 110/762 | steps=7208960 | mean reward=1.309 | episode length≈649 | 66,371 steps/s | time=116.5s
+Update 115/762 | steps=7536640 | mean reward=1.379 | episode length≈676 | 65,760 steps/s | time=121.5s
+Update 120/762 | steps=7864320 | mean reward=1.427 | episode length≈612 | 66,639 steps/s | time=126.4s
+Update 125/762 | steps=8192000 | mean reward=1.462 | episode length≈580 | 62,267 steps/s | time=131.6s
+Update 130/762 | steps=8519680 | mean reward=1.506 | episode length≈720 | 63,718 steps/s | time=136.8s
+Update 135/762 | steps=8847360 | mean reward=1.534 | episode length≈874 | 63,777 steps/s | time=141.9s
+Update 140/762 | steps=9175040 | mean reward=1.572 | episode length≈799 | 63,506 steps/s | time=147.1s
+Update 145/762 | steps=9502720 | mean reward=1.606 | episode length≈560 | 66,388 steps/s | time=152.0s
+Update 150/762 | steps=9830400 | mean reward=1.667 | episode length≈874 | 67,270 steps/s | time=156.9s
+Update 155/762 | steps=10158080 | mean reward=1.681 | episode length≈712 | 62,047 steps/s | time=162.2s
+Update 160/762 | steps=10485760 | mean reward=1.714 | episode length≈840 | 62,501 steps/s | time=167.4s
+Update 165/762 | steps=10813440 | mean reward=1.753 | episode length≈799 | 67,512 steps/s | time=172.3s
+Update 170/762 | steps=11141120 | mean reward=1.759 | episode length≈601 | 63,139 steps/s | time=177.5s
+Update 175/762 | steps=11468800 | mean reward=1.790 | episode length≈886 | 64,676 steps/s | time=182.5s
+Update 180/762 | steps=11796480 | mean reward=1.817 | episode length≈753 | 63,934 steps/s | time=187.7s
+Update 185/762 | steps=12124160 | mean reward=1.842 | episode length≈830 | 64,417 steps/s | time=192.7s
+Update 190/762 | steps=12451840 | mean reward=1.861 | episode length≈762 | 69,593 steps/s | time=197.4s
+Update 195/762 | steps=12779520 | mean reward=1.884 | episode length≈590 | 66,032 steps/s | time=202.4s
+Update 200/762 | steps=13107200 | mean reward=1.921 | episode length≈862 | 70,006 steps/s | time=207.1s
+Update 205/762 | steps=13434880 | mean reward=1.927 | episode length≈762 | 67,413 steps/s | time=211.9s
+Update 210/762 | steps=13762560 | mean reward=1.958 | episode length≈851 | 62,974 steps/s | time=217.2s
+Update 215/762 | steps=14090240 | mean reward=1.974 | episode length≈745 | 66,552 steps/s | time=222.1s
+Update 220/762 | steps=14417920 | mean reward=1.995 | episode length≈662 | 63,264 steps/s | time=227.3s
+Update 225/762 | steps=14745600 | mean reward=2.017 | episode length≈830 | 66,112 steps/s | time=232.2s
+Update 230/762 | steps=15073280 | mean reward=2.037 | episode length≈736 | 61,744 steps/s | time=237.5s
+Update 235/762 | steps=15400960 | mean reward=2.044 | episode length≈819 | 61,064 steps/s | time=242.9s
+Update 240/762 | steps=15728640 | mean reward=2.049 | episode length≈705 | 64,415 steps/s | time=248.0s
+Update 245/762 | steps=16056320 | mean reward=2.067 | episode length≈720 | 61,111 steps/s | time=253.3s
+Update 250/762 | steps=16384000 | mean reward=2.083 | episode length≈819 | 62,689 steps/s | time=258.6s
+Update 255/762 | steps=16711680 | mean reward=2.101 | episode length≈762 | 65,283 steps/s | time=263.6s
+Update 260/762 | steps=17039360 | mean reward=2.105 | episode length≈819 | 67,527 steps/s | time=268.4s
+Update 265/762 | steps=17367040 | mean reward=2.113 | episode length≈720 | 66,744 steps/s | time=273.3s
+Update 270/762 | steps=17694720 | mean reward=2.122 | episode length≈745 | 63,496 steps/s | time=278.5s
+Update 275/762 | steps=18022400 | mean reward=2.137 | episode length≈809 | 68,640 steps/s | time=283.3s
+Update 280/762 | steps=18350080 | mean reward=2.142 | episode length≈753 | 65,965 steps/s | time=288.2s
+Update 285/762 | steps=18677760 | mean reward=2.162 | episode length≈809 | 63,788 steps/s | time=293.4s
+Update 290/762 | steps=19005440 | mean reward=2.178 | episode length≈712 | 63,862 steps/s | time=298.5s
+Update 295/762 | steps=19333120 | mean reward=2.187 | episode length≈697 | 51,751 steps/s | time=304.8s
+Update 300/762 | steps=19660800 | mean reward=2.197 | episode length≈771 | 53,920 steps/s | time=310.9s
+Update 305/762 | steps=19988480 | mean reward=2.196 | episode length≈762 | 49,214 steps/s | time=317.6s
+Update 310/762 | steps=20316160 | mean reward=2.203 | episode length≈819 | 52,919 steps/s | time=323.8s
+Update 315/762 | steps=20643840 | mean reward=2.209 | episode length≈753 | 53,470 steps/s | time=329.9s
+Update 320/762 | steps=20971520 | mean reward=2.203 | episode length≈669 | 61,482 steps/s | time=335.2s
+Update 325/762 | steps=21299200 | mean reward=2.206 | episode length≈736 | 66,598 steps/s | time=340.2s
+Update 330/762 | steps=21626880 | mean reward=2.221 | episode length≈762 | 66,565 steps/s | time=345.1s
+Update 335/762 | steps=21954560 | mean reward=2.228 | episode length≈762 | 63,304 steps/s | time=350.3s
+Update 340/762 | steps=22282240 | mean reward=2.235 | episode length≈705 | 67,587 steps/s | time=355.1s
+Update 345/762 | steps=22609920 | mean reward=2.242 | episode length≈697 | 63,959 steps/s | time=360.2s
+Update 350/762 | steps=22937600 | mean reward=2.250 | episode length≈736 | 65,677 steps/s | time=365.2s
+Update 355/762 | steps=23265280 | mean reward=2.250 | episode length≈771 | 65,423 steps/s | time=370.2s
+Update 360/762 | steps=23592960 | mean reward=2.251 | episode length≈745 | 60,436 steps/s | time=375.6s
+Update 365/762 | steps=23920640 | mean reward=2.255 | episode length≈745 | 61,362 steps/s | time=381.0s
+Update 370/762 | steps=24248320 | mean reward=2.257 | episode length≈676 | 62,310 steps/s | time=386.2s
+Update 375/762 | steps=24576000 | mean reward=2.268 | episode length≈736 | 63,431 steps/s | time=391.4s
+Update 380/762 | steps=24903680 | mean reward=2.276 | episode length≈799 | 67,039 steps/s | time=396.3s
+Update 385/762 | steps=25231360 | mean reward=2.275 | episode length≈753 | 63,824 steps/s | time=401.4s
+Update 390/762 | steps=25559040 | mean reward=2.278 | episode length≈780 | 58,310 steps/s | time=407.0s
+Update 395/762 | steps=25886720 | mean reward=2.274 | episode length≈690 | 62,130 steps/s | time=412.3s
+Update 400/762 | steps=26214400 | mean reward=2.286 | episode length≈736 | 66,895 steps/s | time=417.2s
+Update 405/762 | steps=26542080 | mean reward=2.285 | episode length≈771 | 64,408 steps/s | time=422.3s
+Update 410/762 | steps=26869760 | mean reward=2.288 | episode length≈762 | 60,808 steps/s | time=427.7s
+Update 415/762 | steps=27197440 | mean reward=2.292 | episode length≈780 | 65,949 steps/s | time=432.7s
+Update 420/762 | steps=27525120 | mean reward=2.292 | episode length≈705 | 63,361 steps/s | time=437.8s
+Update 425/762 | steps=27852800 | mean reward=2.301 | episode length≈712 | 63,780 steps/s | time=443.0s
+Update 430/762 | steps=28180480 | mean reward=2.301 | episode length≈712 | 68,089 steps/s | time=447.8s
+Update 435/762 | steps=28508160 | mean reward=2.309 | episode length≈840 | 66,198 steps/s | time=452.7s
+Update 440/762 | steps=28835840 | mean reward=2.305 | episode length≈762 | 67,981 steps/s | time=457.6s
+Update 445/762 | steps=29163520 | mean reward=2.309 | episode length≈728 | 64,734 steps/s | time=462.6s
+Update 450/762 | steps=29491200 | mean reward=2.313 | episode length≈753 | 65,610 steps/s | time=467.6s
+Update 455/762 | steps=29818880 | mean reward=2.310 | episode length≈705 | 66,200 steps/s | time=472.6s
+Update 460/762 | steps=30146560 | mean reward=2.307 | episode length≈790 | 63,814 steps/s | time=477.7s
+Update 465/762 | steps=30474240 | mean reward=2.311 | episode length≈771 | 67,730 steps/s | time=482.5s
+Update 470/762 | steps=30801920 | mean reward=2.309 | episode length≈762 | 64,897 steps/s | time=487.6s
+Update 475/762 | steps=31129600 | mean reward=2.309 | episode length≈762 | 67,336 steps/s | time=492.5s
+Update 480/762 | steps=31457280 | mean reward=2.305 | episode length≈683 | 67,201 steps/s | time=497.3s
+Update 485/762 | steps=31784960 | mean reward=2.313 | episode length≈819 | 62,660 steps/s | time=502.6s
+Update 490/762 | steps=32112640 | mean reward=2.311 | episode length≈745 | 65,454 steps/s | time=507.6s
+Update 495/762 | steps=32440320 | mean reward=2.311 | episode length≈809 | 64,705 steps/s | time=512.6s
+Update 500/762 | steps=32768000 | mean reward=2.317 | episode length≈736 | 61,254 steps/s | time=518.0s
+Update 505/762 | steps=33095680 | mean reward=2.318 | episode length≈720 | 55,674 steps/s | time=523.9s
+Update 510/762 | steps=33423360 | mean reward=2.314 | episode length≈790 | 59,704 steps/s | time=529.4s
+Update 515/762 | steps=33751040 | mean reward=2.327 | episode length≈736 | 65,479 steps/s | time=534.4s
+Update 520/762 | steps=34078720 | mean reward=2.319 | episode length≈790 | 58,848 steps/s | time=539.9s
+Update 525/762 | steps=34406400 | mean reward=2.319 | episode length≈705 | 59,930 steps/s | time=545.4s
+Update 530/762 | steps=34734080 | mean reward=2.325 | episode length≈676 | 54,122 steps/s | time=551.4s
+Update 535/762 | steps=35061760 | mean reward=2.312 | episode length≈790 | 53,822 steps/s | time=557.5s
+Update 540/762 | steps=35389440 | mean reward=2.318 | episode length≈753 | 58,474 steps/s | time=563.1s
+Update 545/762 | steps=35717120 | mean reward=2.320 | episode length≈799 | 59,858 steps/s | time=568.6s
+Update 550/762 | steps=36044800 | mean reward=2.313 | episode length≈697 | 61,158 steps/s | time=574.0s
+Update 555/762 | steps=36372480 | mean reward=2.311 | episode length≈712 | 63,375 steps/s | time=579.1s
+Update 560/762 | steps=36700160 | mean reward=2.313 | episode length≈753 | 61,351 steps/s | time=584.5s
+Update 565/762 | steps=37027840 | mean reward=2.316 | episode length≈736 | 58,437 steps/s | time=590.1s
+Update 570/762 | steps=37355520 | mean reward=2.326 | episode length≈862 | 64,012 steps/s | time=595.2s
+Update 575/762 | steps=37683200 | mean reward=2.303 | episode length≈669 | 59,804 steps/s | time=600.7s
+Update 580/762 | steps=38010880 | mean reward=2.314 | episode length≈705 | 65,391 steps/s | time=605.7s
+Update 585/762 | steps=38338560 | mean reward=2.318 | episode length≈720 | 64,209 steps/s | time=610.8s
+Update 590/762 | steps=38666240 | mean reward=2.333 | episode length≈809 | 58,466 steps/s | time=616.4s
+Update 595/762 | steps=38993920 | mean reward=2.329 | episode length≈886 | 65,640 steps/s | time=621.4s
+Update 600/762 | steps=39321600 | mean reward=2.311 | episode length≈690 | 64,824 steps/s | time=626.5s
+Update 605/762 | steps=39649280 | mean reward=2.313 | episode length≈705 | 61,235 steps/s | time=631.8s
+Update 610/762 | steps=39976960 | mean reward=2.314 | episode length≈762 | 58,986 steps/s | time=637.4s
+Update 615/762 | steps=40304640 | mean reward=2.323 | episode length≈819 | 63,828 steps/s | time=642.5s
+Update 620/762 | steps=40632320 | mean reward=2.324 | episode length≈799 | 60,460 steps/s | time=647.9s
+Update 625/762 | steps=40960000 | mean reward=2.312 | episode length≈697 | 65,339 steps/s | time=652.9s
+Update 630/762 | steps=41287680 | mean reward=2.317 | episode length≈712 | 63,936 steps/s | time=658.1s
+Update 635/762 | steps=41615360 | mean reward=2.313 | episode length≈736 | 66,012 steps/s | time=663.0s
+Update 640/762 | steps=41943040 | mean reward=2.326 | episode length≈862 | 63,909 steps/s | time=668.1s
+Update 645/762 | steps=42270720 | mean reward=2.319 | episode length≈819 | 65,314 steps/s | time=673.2s
+Update 650/762 | steps=42598400 | mean reward=2.314 | episode length≈683 | 63,596 steps/s | time=678.3s
+Update 655/762 | steps=42926080 | mean reward=2.321 | episode length≈705 | 59,934 steps/s | time=683.8s
+Update 660/762 | steps=43253760 | mean reward=2.321 | episode length≈736 | 60,395 steps/s | time=689.2s
+Update 665/762 | steps=43581440 | mean reward=2.327 | episode length≈851 | 61,421 steps/s | time=694.5s
+Update 670/762 | steps=43909120 | mean reward=2.333 | episode length≈840 | 63,313 steps/s | time=699.7s
+Update 675/762 | steps=44236800 | mean reward=2.320 | episode length≈676 | 65,547 steps/s | time=704.7s
+Update 680/762 | steps=44564480 | mean reward=2.327 | episode length≈712 | 66,461 steps/s | time=709.6s
+Update 685/762 | steps=44892160 | mean reward=2.314 | episode length≈697 | 54,718 steps/s | time=715.6s
+Update 690/762 | steps=45219840 | mean reward=2.336 | episode length≈840 | 52,892 steps/s | time=721.8s
+Update 695/762 | steps=45547520 | mean reward=2.345 | episode length≈830 | 52,644 steps/s | time=728.1s
+Update 700/762 | steps=45875200 | mean reward=2.330 | episode length≈655 | 57,498 steps/s | time=733.8s
+Update 705/762 | steps=46202880 | mean reward=2.336 | episode length≈745 | 63,249 steps/s | time=738.9s
+Update 710/762 | steps=46530560 | mean reward=2.330 | episode length≈697 | 65,302 steps/s | time=744.0s
+Update 715/762 | steps=46858240 | mean reward=2.345 | episode length≈862 | 56,115 steps/s | time=749.8s
+Update 720/762 | steps=47185920 | mean reward=2.345 | episode length≈771 | 65,128 steps/s | time=754.8s
+Update 725/762 | steps=47513600 | mean reward=2.340 | episode length≈676 | 64,540 steps/s | time=759.9s
+Update 730/762 | steps=47841280 | mean reward=2.342 | episode length≈712 | 51,044 steps/s | time=766.3s
+Update 735/762 | steps=48168960 | mean reward=2.336 | episode length≈630 | 49,306 steps/s | time=773.0s
+Update 740/762 | steps=48496640 | mean reward=2.353 | episode length≈886 | 49,947 steps/s | time=779.5s
+Update 745/762 | steps=48824320 | mean reward=2.349 | episode length≈790 | 52,737 steps/s | time=785.7s
+Update 750/762 | steps=49152000 | mean reward=2.348 | episode length≈683 | 59,960 steps/s | time=791.2s
+Update 755/762 | steps=49479680 | mean reward=2.347 | episode length≈753 | 65,612 steps/s | time=796.2s
+Update 760/762 | steps=49807360 | mean reward=2.324 | episode length≈580 | 61,794 steps/s | time=801.5s
+Policy saved: <experiment folder>/b/policy_seed3.npz
+Total time: 803.7s
+GPU peak memory (PyTorch allocator only): 67 MiB

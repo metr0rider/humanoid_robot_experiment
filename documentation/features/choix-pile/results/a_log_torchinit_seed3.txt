@@ -1,0 +1,69 @@
+JAX backend: gpu | devices: [CudaDevice(id=0)]
+MuJoCo: 3.17.0 | envs MJX: 1024
+Entraînement: 305 mises à jour, 65536 transitions par mise à jour
+La première mise à jour inclut la compilation XLA (peut prendre une minute).
+Update 1/305 | steps=65536 | reward moyen=0.110 | longueur ép.≈41 | loss=8.563 | 2,107 pas/s | temps=31.1s
+Update 5/305 | steps=327680 | reward moyen=0.435 | longueur ép.≈51 | loss=9.256 | 13,553 pas/s | temps=50.5s
+Update 10/305 | steps=655360 | reward moyen=0.736 | longueur ép.≈55 | loss=3.811 | 36,909 pas/s | temps=59.3s
+Update 15/305 | steps=983040 | reward moyen=0.802 | longueur ép.≈56 | loss=1.206 | 36,738 pas/s | temps=68.2s
+Update 20/305 | steps=1310720 | reward moyen=0.760 | longueur ép.≈63 | loss=2.998 | 36,661 pas/s | temps=77.2s
+Update 25/305 | steps=1638400 | reward moyen=0.827 | longueur ép.≈64 | loss=1.588 | 36,818 pas/s | temps=86.1s
+Update 30/305 | steps=1966080 | reward moyen=0.857 | longueur ép.≈71 | loss=1.567 | 36,923 pas/s | temps=95.0s
+Update 35/305 | steps=2293760 | reward moyen=0.749 | longueur ép.≈102 | loss=3.497 | 37,449 pas/s | temps=103.7s
+Update 40/305 | steps=2621440 | reward moyen=0.436 | longueur ép.≈397 | loss=1.234 | 37,343 pas/s | temps=112.5s
+Update 45/305 | steps=2949120 | reward moyen=0.390 | longueur ép.≈736 | loss=1.960 | 36,714 pas/s | temps=121.4s
+Update 50/305 | steps=3276800 | reward moyen=0.518 | longueur ép.≈312 | loss=5.902 | 36,655 pas/s | temps=130.4s
+Update 55/305 | steps=3604480 | reward moyen=0.675 | longueur ép.≈208 | loss=2.300 | 37,670 pas/s | temps=139.0s
+Update 60/305 | steps=3932160 | reward moyen=0.668 | longueur ép.≈273 | loss=1.934 | 38,216 pas/s | temps=147.6s
+Update 65/305 | steps=4259840 | reward moyen=0.732 | longueur ép.≈279 | loss=5.525 | 38,137 pas/s | temps=156.2s
+Update 70/305 | steps=4587520 | reward moyen=0.940 | longueur ép.≈318 | loss=8.927 | 38,405 pas/s | temps=164.7s
+Update 75/305 | steps=4915200 | reward moyen=1.102 | longueur ép.≈676 | loss=12.456 | 38,564 pas/s | temps=173.2s
+Update 80/305 | steps=5242880 | reward moyen=1.277 | longueur ép.≈618 | loss=24.652 | 38,462 pas/s | temps=181.8s
+Update 85/305 | steps=5570560 | reward moyen=1.417 | longueur ép.≈676 | loss=33.502 | 38,452 pas/s | temps=190.3s
+Update 90/305 | steps=5898240 | reward moyen=1.540 | longueur ép.≈910 | loss=29.175 | 38,314 pas/s | temps=198.8s
+Update 95/305 | steps=6225920 | reward moyen=1.655 | longueur ép.≈649 | loss=48.576 | 38,140 pas/s | temps=207.4s
+Update 100/305 | steps=6553600 | reward moyen=1.696 | longueur ép.≈745 | loss=46.487 | 38,152 pas/s | temps=216.0s
+Update 105/305 | steps=6881280 | reward moyen=1.767 | longueur ép.≈799 | loss=48.786 | 38,092 pas/s | temps=224.6s
+Update 110/305 | steps=7208960 | reward moyen=1.806 | longueur ép.≈762 | loss=56.410 | 38,029 pas/s | temps=233.2s
+Update 115/305 | steps=7536640 | reward moyen=1.829 | longueur ép.≈910 | loss=51.617 | 37,963 pas/s | temps=241.9s
+Update 120/305 | steps=7864320 | reward moyen=1.855 | longueur ép.≈662 | loss=72.108 | 37,874 pas/s | temps=250.5s
+Update 125/305 | steps=8192000 | reward moyen=1.885 | longueur ép.≈697 | loss=71.058 | 37,888 pas/s | temps=259.2s
+Update 130/305 | steps=8519680 | reward moyen=1.911 | longueur ép.≈771 | loss=65.827 | 37,809 pas/s | temps=267.8s
+Update 135/305 | steps=8847360 | reward moyen=1.943 | longueur ép.≈753 | loss=71.290 | 37,668 pas/s | temps=276.5s
+Update 140/305 | steps=9175040 | reward moyen=1.966 | longueur ép.≈862 | loss=66.765 | 37,581 pas/s | temps=285.3s
+Update 145/305 | steps=9502720 | reward moyen=1.973 | longueur ép.≈728 | loss=79.826 | 37,628 pas/s | temps=294.0s
+Update 150/305 | steps=9830400 | reward moyen=1.987 | longueur ép.≈690 | loss=83.781 | 37,579 pas/s | temps=302.7s
+Update 155/305 | steps=10158080 | reward moyen=2.013 | longueur ép.≈771 | loss=73.375 | 37,561 pas/s | temps=311.4s
+Update 160/305 | steps=10485760 | reward moyen=2.039 | longueur ép.≈771 | loss=79.024 | 37,552 pas/s | temps=320.1s
+Update 165/305 | steps=10813440 | reward moyen=2.042 | longueur ép.≈809 | loss=77.677 | 37,529 pas/s | temps=328.9s
+Update 170/305 | steps=11141120 | reward moyen=2.055 | longueur ép.≈762 | loss=82.845 | 37,505 pas/s | temps=337.6s
+Update 175/305 | steps=11468800 | reward moyen=2.050 | longueur ép.≈697 | loss=89.636 | 37,466 pas/s | temps=346.3s
+Update 180/305 | steps=11796480 | reward moyen=2.070 | longueur ép.≈762 | loss=78.575 | 37,523 pas/s | temps=355.1s
+Update 185/305 | steps=12124160 | reward moyen=2.090 | longueur ép.≈771 | loss=83.342 | 37,474 pas/s | temps=363.8s
+Update 190/305 | steps=12451840 | reward moyen=2.083 | longueur ép.≈771 | loss=81.036 | 37,529 pas/s | temps=372.6s
+Update 195/305 | steps=12779520 | reward moyen=2.105 | longueur ép.≈780 | loss=86.739 | 37,365 pas/s | temps=381.3s
+Update 200/305 | steps=13107200 | reward moyen=2.115 | longueur ép.≈705 | loss=93.698 | 37,409 pas/s | temps=390.1s
+Update 205/305 | steps=13434880 | reward moyen=2.108 | longueur ép.≈771 | loss=84.197 | 37,340 pas/s | temps=398.9s
+Update 210/305 | steps=13762560 | reward moyen=2.105 | longueur ép.≈745 | loss=90.255 | 37,265 pas/s | temps=407.7s
+Update 215/305 | steps=14090240 | reward moyen=2.132 | longueur ép.≈809 | loss=83.588 | 37,453 pas/s | temps=416.4s
+Update 220/305 | steps=14417920 | reward moyen=2.134 | longueur ép.≈771 | loss=88.640 | 37,388 pas/s | temps=425.2s
+Update 225/305 | steps=14745600 | reward moyen=2.142 | longueur ép.≈697 | loss=93.912 | 37,402 pas/s | temps=433.9s
+Update 230/305 | steps=15073280 | reward moyen=2.129 | longueur ép.≈790 | loss=84.554 | 37,377 pas/s | temps=442.7s
+Update 235/305 | steps=15400960 | reward moyen=2.145 | longueur ép.≈745 | loss=91.103 | 37,394 pas/s | temps=451.5s
+Update 240/305 | steps=15728640 | reward moyen=2.154 | longueur ép.≈745 | loss=92.575 | 37,395 pas/s | temps=460.2s
+Update 245/305 | steps=16056320 | reward moyen=2.167 | longueur ép.≈809 | loss=88.481 | 37,380 pas/s | temps=469.0s
+Update 250/305 | steps=16384000 | reward moyen=2.172 | longueur ép.≈705 | loss=98.312 | 37,603 pas/s | temps=477.7s
+Update 255/305 | steps=16711680 | reward moyen=2.171 | longueur ép.≈799 | loss=86.973 | 37,456 pas/s | temps=486.4s
+Update 260/305 | steps=17039360 | reward moyen=2.174 | longueur ép.≈720 | loss=97.013 | 37,575 pas/s | temps=495.2s
+Update 265/305 | steps=17367040 | reward moyen=2.186 | longueur ép.≈753 | loss=92.768 | 37,437 pas/s | temps=503.9s
+Update 270/305 | steps=17694720 | reward moyen=2.185 | longueur ép.≈790 | loss=90.725 | 37,260 pas/s | temps=512.7s
+Update 275/305 | steps=18022400 | reward moyen=2.193 | longueur ép.≈745 | loss=96.649 | 37,173 pas/s | temps=521.5s
+Update 280/305 | steps=18350080 | reward moyen=2.191 | longueur ép.≈780 | loss=92.363 | 37,233 pas/s | temps=530.3s
+Update 285/305 | steps=18677760 | reward moyen=2.194 | longueur ép.≈745 | loss=94.922 | 37,250 pas/s | temps=539.1s
+Update 290/305 | steps=19005440 | reward moyen=2.192 | longueur ép.≈762 | loss=95.320 | 37,357 pas/s | temps=547.9s
+Update 295/305 | steps=19333120 | reward moyen=2.188 | longueur ép.≈790 | loss=94.906 | 37,404 pas/s | temps=556.7s
+Update 300/305 | steps=19660800 | reward moyen=2.213 | longueur ép.≈728 | loss=98.835 | 37,357 pas/s | temps=565.4s
+Update 305/305 | steps=19988480 | reward moyen=2.188 | longueur ép.≈683 | loss=100.969 | 37,456 pas/s | temps=574.2s
+Politique sauvegardée : <experiment folder>/a/policy_torchinit_seed3.npz
+Temps total : 574.2s
+GPU peak memory (JAX): 192 MiB

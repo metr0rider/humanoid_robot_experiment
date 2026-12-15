@@ -1,0 +1,6 @@
+a/policy_seed1.npz: falls 0/10 | mean length 800 steps (16.0 s) | mean forward speed 1.463 m/s (min 1.438, max 1.487) | mean return 1677.7 (min 1645.0, max 1705.1)
+a/policy_seed2.npz: falls 0/10 | mean length 800 steps (16.0 s) | mean forward speed 1.705 m/s (min 1.686, max 1.728) | mean return 2054.2 (min 2035.2, max 2069.2)
+a/policy_seed3.npz: falls 0/10 | mean length 800 steps (16.0 s) | mean forward speed 1.335 m/s (min 1.316, max 1.347) | mean return 1485.2 (min 1472.9, max 1493.8)
+b/policy_seed1.npz: falls 0/10 | mean length 800 steps (16.0 s) | mean forward speed 1.806 m/s (min 1.791, max 1.834) | mean return 1932.0 (min 1927.1, max 1938.7)
+b/policy_seed2.npz: falls 0/10 | mean length 800 steps (16.0 s) | mean forward speed 1.743 m/s (min 1.721, max 1.772) | mean return 1973.6 (min 1959.2, max 1982.4)
+b/policy_seed3.npz: falls 0/10 | mean length 800 steps (16.0 s) | mean forward speed 1.651 m/s (min 1.621, max 1.669) | mean return 1975.3 (min 1962.5, max 1983.0)

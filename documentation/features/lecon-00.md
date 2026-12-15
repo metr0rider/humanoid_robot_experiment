@@ -304,3 +304,7 @@ Antoine installed, himself, `stable-baselines3==2.9.2`, `gymnasium==1.4.0`, `far
 - The lesson's example as first written (`PPO("MlpPolicy", env)` on `Pendulum-v1`, 100 000 steps, seed 0, GPU by default): 171 s, mean score over 10 episodes −980.2 (std 323.7) before, −1 178.3 (std 214.9) after: did not learn. SB3 warns that PPO with a small network is meant for the CPU.
 - With 4 environments on the CPU and settings from memory of RL Zoo for this task (n_steps 1024, gae_lambda 0.95, gamma 0.9, n_epochs 10, ent_coef 0, learning_rate 1e-3, clip_range 0.2, use_sde with sde_sample_freq 4), seed 0: 100 000 steps in 99 s, −1 114.7 (std 349.1) before, −234.5 (std 107.3) after. The lesson now shows this version and both results.
 - `Pendulum-v1` read in Gymnasium's source: random start angle in [−π, π], cost θ² + 0.1 θ̇² + 0.001 u² per step, 200 steps per episode.
+
+### Stack change (2026-12-15)
+
+Step 7 (Antoine's approval) paused: Antoine chose MuJoCo Warp + PyTorch + RSL-RL for the rest of the tutorial (D-021, `choix-pile.md`). This task stays in progress: the lesson is modified, not replaced (step 8 in `tasks.md`): renamed folder, JAX / MJX parts (scripts 03 to 05, *Concepts*) rewritten for the new stack; the model, scripts 01, 02, 06, tests, results, tools presentation and glossary are kept and adapted. The modification waits for the scoping revision (EF-03).

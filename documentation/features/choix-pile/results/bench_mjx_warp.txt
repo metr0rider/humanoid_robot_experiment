@@ -1,0 +1,14 @@
+Warp 1.18.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.2
+   Devices:
+     "cpu"      : "aarch64"
+     "cuda:0"   : "NVIDIA Thor" (123 GiB, sm_110, mempool enabled)
+   Kernel cache:
+     ~/.cache/warp/1.18.0
+MJX impl=warp jax 0.12.0.1 mujoco 3.17.0
+    1 envs | compile+run   1.76 s | run  0.260 s |        3,073 physics steps/s | JAX peak 0 MiB
+   64 envs | compile+run   1.07 s | run  0.405 s |      126,503 physics steps/s | JAX peak 2 MiB
+ 1024 envs | compile+run   1.28 s | run  0.665 s |    1,232,533 physics steps/s | JAX peak 35 MiB
+ 4096 envs | compile+run   2.32 s | run  1.649 s |    1,987,527 physics steps/s | JAX peak 138 MiB
+ 8192 envs | compile+run   3.59 s | run  2.938 s |    2,230,285 physics steps/s | JAX peak 276 MiB
+[1392 pairs of 'linesearch iterations limit reached' warning lines removed from this log]

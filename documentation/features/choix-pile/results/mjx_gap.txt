@@ -1,0 +1,4 @@
+MJX impl: Impl.JAX
+after 20 steps: largest qpos gap MJX vs native per command: 1.07e-03, 9.28e-04, 6.92e-04, 1.99e-03
+MJX impl: Impl.JAX
+after 200 steps: largest qpos gap MJX vs native per command: 2.05e-02, 8.02e-03, 1.61e-02, 9.56e-03
