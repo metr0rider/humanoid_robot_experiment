@@ -46,6 +46,8 @@ No personal data.
 - Changing the joints, actuators or observation changes `OBS_DIM`/`ACTION_DIM`: the old `biped_policy.npz` becomes incompatible.
 - The first update includes the XLA compilation (about one minute): the throughput shown at the start is not representative.
 - Offscreen rendering (images, GIFs, no window) uses EGL: `MUJOCO_GL=egl` must be set **before** `import mujoco`, because importing MuJoCo already loads the OpenGL backend; an unusable backend makes the import itself fail. Always open `mujoco.Renderer` with `with` (or call `close()`): otherwise EGL prints an `EGLError` traceback when Python exits. On the Jetson, EGL draws on the GPU (`NVIDIA Thor/PCIe`); OSMesa is not installed.
+- A `.gitignore` rule without a leading `/` matches folders of that name at any depth: `_template/`, meant for the kit clone at the root, also hid `lessons/_template/`. Anchor root-only rules (`/_template/`) and check new folders with `git check-ignore -v <path>`.
+- A test of how a lesson imports its own code must run pytest from **outside** the lesson folder (`python -m pytest lessons/NN-name`): run from inside, `python -m` already makes the current folder importable, so the test passes even without `pythonpath = .` in the lesson's `pytest.ini` and proves nothing (D-020).
 - `--render` opens a window: without a display (SSH session), MuJoCo fails with "could not create window" (see `MUJOCO_LOG.TXT`).
 - Running `train_biped.py` without an option while a policy exists does nothing.
 - The end of an episode by time limit (800 steps) is treated as a fall in the GAE (no estimate of what comes next).
