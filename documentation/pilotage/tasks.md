@@ -4,6 +4,15 @@
 
 ## 🟡 In progress (En cours)
 
+- Lesson 00: MuJoCo and JAX basics on the pendulum — see `documentation/features/lecon-00.md`
+  - [x] Step 1 — Lesson folder: model, `pytest.ini`, requirements, README skeleton
+  - [x] Step 2 — Scripts `01` to `06`, curve
+  - [x] Step 3 — Quick and heavy tests
+  - [x] Step 4 — Run everything on the Jetson, outputs in the sheet
+  - [x] Step 5 — Lesson text and glossary
+  - [x] Step 6 — Remove old scripts, README step 3, docs
+  - [ ] Step 7 — Antoine: fresh venv, review, approval
+
 <!-- One task at a time. Format:
 - <Title> — see `documentation/features/<name>.md`
   - [ ] Step 1 — …
@@ -21,7 +30,6 @@
 ## 🔵 Backlog (prioritized)
 
 ### Milestone 1 — Foundations + lesson 00
-- [ ] Lesson 00: environment, methods, MuJoCo and JAX basics on the pendulum, scripts `01`–`03` moved and converted to MJX, messages in English — milestone: 1 — EF-03, EF-06 — D-007, D-008, D-013
 - [ ] README in English: presentation, status, table of contents, link to the latest version, credits (Claude), license (D-016) — milestone: 1 — EF-01
 - [ ] Lessons index (Antoine's idea, 2026-12-15): one entry per lesson saying in a few lines what it does (discovering a tool, an algorithm, an exercise…) with a link to the lesson; to place with the README table of contents (EF-01) or in `lessons/README.md` — milestone: 1 — depends on: lessons structure, lesson 00
 - [ ] Install guide follow-ups from `/kit:validate`: derive the `FAILED` causes from `check_setup.py` with `ast`, pin `INSTALL_HINT`, `pip-audit` on the guide's versions, minor wording fixes; click the README links on GitHub — milestone: 1 — see documentation/features/install-guide.md (Notes)

@@ -28,15 +28,13 @@ pytest.ini               root test settings: tests/ only, "heavy" marker skipped
 tests/                   tests of the root files and of the lesson rules (see tests/README.md)
 lessons/
   README.md              layout and rules of a lesson folder
-  _template/             lesson template: README.md (RM-01 sections), pytest.ini; no lesson yet
+  _template/             lesson template: README.md (RM-01 sections), pytest.ini
+  00-mujoco-jax-basics/  lesson 00: README.md, pendulum.xml, pendulum.py, 01_ to 06_ scripts,
+                         results/, requirements-jetson.txt, pytest.ini, tests/
 models/                  MJCF physical models
-  pendule.xml            passive pendulum
-  pendule_motorise.xml   pendulum with a motor (not used yet)
+  pendule_motorise.xml   pendulum with a motor (for lesson 01)
   bipede.xml             planar biped, 6 actuators
 scripts/
-  01_verifier_modele.py  load a model and print its dimensions
-  02_simulation_cpu.py   simulate the pendulum on CPU
-  03_mjwarp_batch.py     256 pendulums in parallel on GPU (MuJoCo Warp)
   train_biped.py         PPO training of the biped (MJX + JAX) and visualization
   biped_policy.npz       latest trained policy
 documentation/           project management and documentation
@@ -47,7 +45,7 @@ documentation/           project management and documentation
 | Part | Does | Does not |
 |---|---|---|
 | `models/` | Describes the bodies, joints, contacts, actuators and simulation options | No learning logic; the GPU solver settings are in `load_model()` |
-| `scripts/01_` to `03_` | MuJoCo learning steps, each one standalone | Not used for training |
+| `lessons/00-mujoco-jax-basics/` | Lesson 00: MuJoCo, JAX and MJX basics on the pendulum; `pendulum.py` holds the code shared by its scripts and tested by its tests | Depends on no other folder (D-009); no learning |
 | `train_biped.py` — `MjxBiped` | Environment as pure JAX functions: reset, simulation step, reward, fall, automatic reset | Keeps no state outside `EnvState` |
 | `train_biped.py` — network and PPO | Actor/critic MLP, Adam, GAE, PPO loss, compiled collection | No external RL library |
 | `train_biped.py` — `NativeBiped` / `play` | Replays the policy in native MuJoCo with the viewer | Does not train; must stay identical to `MjxBiped` for the observation, the reset and the fall |

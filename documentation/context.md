@@ -30,7 +30,7 @@ Visualization (`--render`): the policy is replayed in native MuJoCo with the vie
 
 | Object | Where it lives | Role |
 |---|---|---|
-| MJCF models | `models/pendule.xml`, `pendule_motorise.xml`, `bipede.xml` | Physical description of the simulated systems |
+| MJCF models | `models/pendule_motorise.xml`, `bipede.xml`; each lesson has its own copy (`lessons/00-…/pendulum.xml`) | Physical description of the simulated systems |
 | Trained policy | `scripts/biped_policy.npz` | Actor and critic weights (17→128→128→6 / →1) and `log_std`; overwritten at every save |
 | Biped observation | computed in `train_biped.py` | 17 values: pelvis height, tilt and velocities, 6 joint angles and 6 joint velocities |
 | MuJoCo log | `MUJOCO_LOG.TXT` (created by MuJoCo on error) | Engine errors, for example a window that cannot open |
@@ -46,6 +46,7 @@ No personal data.
 - Changing the joints, actuators or observation changes `OBS_DIM`/`ACTION_DIM`: the old `biped_policy.npz` becomes incompatible.
 - The first update includes the XLA compilation (about one minute): the throughput shown at the start is not representative.
 - Offscreen rendering (images, GIFs, no window) uses EGL: `MUJOCO_GL=egl` must be set **before** `import mujoco`, because importing MuJoCo already loads the OpenGL backend; an unusable backend makes the import itself fail. Always open `mujoco.Renderer` with `with` (or call `close()`): otherwise EGL prints an `EGLError` traceback when Python exits. On the Jetson, EGL draws on the GPU (`NVIDIA Thor/PCIe`); OSMesa is not installed.
+- Brax 0.14.2 (installed in the old `jax_thor_test` venv with MuJoCo Playground) fails with JAX 0.12.0.1: `ppo.train` calls `jax.device_put_replicated`, removed from JAX (observed 2026-12-15). To keep in mind for D-014 (Brax PPO versus Stable-Baselines3).
 - A `.gitignore` rule without a leading `/` matches folders of that name at any depth: `_template/`, meant for the kit clone at the root, also hid `lessons/_template/`. Anchor root-only rules (`/_template/`) and check new folders with `git check-ignore -v <path>`.
 - A test of how a lesson imports its own code must run pytest from **outside** the lesson folder (`python -m pytest lessons/NN-name`): run from inside, `python -m` already makes the current folder importable, so the test passes even without `pythonpath = .` in the lesson's `pytest.ini` and proves nothing (D-020).
 - `--render` opens a window: without a display (SSH session), MuJoCo fails with "could not create window" (see `MUJOCO_LOG.TXT`).

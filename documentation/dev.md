@@ -4,7 +4,7 @@
 
 - Linux with an NVIDIA GPU and CUDA (developed on an NVIDIA Jetson, aarch64).
 - A Python virtual environment with JAX installed for CUDA (the JAX CUDA plugin must match the CUDA version of the machine).
-- `mujoco` and `mujoco-mjx`. Configuration noted by hand (JetPack, L4T, CUDA, driver) and by `check_setup.py` (Python, packages, GPU) on 2026-12-13: Jetson AGX Thor, JetPack 7.2.2 (L4T R39.2.2), CUDA 13.2, driver 595.113, Python 3.12.3, JAX/jaxlib 0.12.0.1 with `jax-cuda13-plugin`, MuJoCo and MJX 3.17.0, NumPy 2.5.4; `mujoco-warp` and `warp-lang` for `03_mjwarp_batch.py`.
+- `mujoco` and `mujoco-mjx`. Configuration noted by hand (JetPack, L4T, CUDA, driver) and by `check_setup.py` (Python, packages, GPU) on 2026-12-13: Jetson AGX Thor, JetPack 7.2.2 (L4T R39.2.2), CUDA 13.2, driver 595.113, Python 3.12.3, JAX/jaxlib 0.12.0.1 with `jax-cuda13-plugin`, MuJoCo and MJX 3.17.0, NumPy 2.5.4. Each lesson lists its own exact versions in its `requirements-jetson.txt`.
 - A graphical display for `--render` (local desktop, X11 forwarding or remote desktop).
 
 ## Environment variables
@@ -24,10 +24,8 @@ python check_setup.py
 # Enable the project git hook (once per clone)
 git config core.hooksPath .githooks
 
-# MuJoCo learning steps
-python scripts/01_verifier_modele.py
-python scripts/02_simulation_cpu.py
-python scripts/03_mjwarp_batch.py
+# Lesson 00 (pendulum): six scripts, run in order, from any folder
+python lessons/00-mujoco-jax-basics/01_model.py   # ... to 06_render_gif.py
 
 # Train the biped (overwrites scripts/biped_policy.npz)
 python scripts/train_biped.py --train --steps 20000000

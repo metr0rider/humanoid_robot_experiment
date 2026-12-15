@@ -35,14 +35,14 @@ Les modèles MJCF de `models/` (le robot simulé) et les constantes de `scripts/
 
 ## Technologies
 
-Python 3, MuJoCo 3 (natif et MJX), JAX avec CUDA, MuJoCo Warp (essai), NumPy. Cible : NVIDIA Jetson (aarch64, GPU CUDA).
+Python 3, MuJoCo 3 (natif et MJX), JAX avec CUDA, NumPy ; Pillow et matplotlib pour les résultats des leçons. Cible : NVIDIA Jetson (aarch64, GPU CUDA).
 
 ## Où trouver quoi
 
 | Besoin | Fichier |
 |---|---|
-| Modèles physiques (pendules, bipède) | `models/*.xml` |
-| Scripts d'apprentissage MuJoCo pas à pas | `scripts/01_…`, `02_…`, `03_…` |
+| Modèles physiques hors leçons (pendule motorisé, bipède) | `models/*.xml` |
+| Leçons du tutoriel (texte, code, résultats, tests) | `lessons/NN-nom/` (leçon 00 : bases MuJoCo et JAX) |
 | Entraînement PPO du bipède et visualisation | `scripts/train_biped.py` |
 | Pourquoi, pour qui, jalons | `documentation/cadrage.md` |
 | Règles et interdits | `documentation/rules.md` |

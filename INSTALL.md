@@ -75,6 +75,12 @@ pip install mujoco==3.17.0 mujoco-mjx==3.17.0 numpy==2.5.4 pytest==9.2.0
 
 The versions are pinned (`==`): they are the ones this guide was tested with. Newer versions may work, but JAX and MuJoCo change fast, so results could differ.
 
+**Packages of a lesson**: a lesson can need a few more packages (for example Pillow for GIFs and matplotlib for curves in lesson 00). Each lesson lists the exact versions it was run with in its `requirements-jetson.txt`. Before running a lesson, install them, for example:
+
+```bash
+pip install -r lessons/00-mujoco-jax-basics/requirements-jetson.txt
+```
+
 **Alternative**: if you use [uv](https://docs.astral.sh/uv/), `uv venv` and `uv pip install …` with the same package names and versions do the same job, faster.
 
 ## 6. Check the setup
