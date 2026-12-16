@@ -48,7 +48,7 @@ First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### CUDA stream
 
-A queue in which the GPU receives its work, done in order. PyTorch and Warp share one dedicated stream in this tutorial, because a CUDA graph cannot be recorded on the default one.
+A queue in which the GPU receives its work, done in order. PyTorch and Warp share one dedicated stream in this tutorial: sharing keeps their work in order, and a dedicated one is needed because PyTorch's default stream (the GPU's null stream) cannot record a CUDA graph.
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 

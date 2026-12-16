@@ -179,9 +179,9 @@ def check_mujoco_warp() -> None:
         flush=True,
     )
 
-    # PyTorch and Warp share one CUDA stream (the queue of work of the GPU),
-    # other than the default one: their work stays in order, and a CUDA graph
-    # cannot be recorded on the default stream.
+    # PyTorch and Warp share one CUDA stream (the queue of work of the GPU), so
+    # that their work stays in order. It is a new one: PyTorch's default stream
+    # is the GPU's null stream, on which a CUDA graph cannot be recorded.
     torch.cuda.set_stream(torch.cuda.Stream())
     wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
 

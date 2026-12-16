@@ -65,7 +65,7 @@ python -m mujoco.viewer --mjcf=pendulum.xml
 
 What MuJoCo does not do: it does not learn. It only answers "what happens next?"; deciding what the motors should do is the job of the learning code.
 
-First used in: lesson 00. [Documentation](https://mujoco.readthedocs.io/en/stable/overview.html)
+First used in: lesson 00. [MuJoCo documentation](https://mujoco.readthedocs.io/en/stable/overview.html)
 
 #### MuJoCo Warp: MuJoCo on the GPU
 
@@ -85,7 +85,7 @@ mjw.step(warp_model, warp_data)                   # one step for all of them
 
 What changes for you: the state lives in the GPU's memory, as Warp arrays with one row per world (`warp_data.qpos` has the shape 1 024 × 1 here); computations run in 32-bit floating point numbers instead of MuJoCo's 64-bit, which is precise enough for learning (measured below). MuJoCo Warp is still young: its documentation calls it a beta, and some features of MuJoCo are missing; the tutorial's models stay within what it supports. It does not draw: images are drawn with MuJoCo.
 
-First used in: lesson 00. [Documentation](https://mujoco.readthedocs.io/en/stable/mjwarp/) · [Warp](https://nvidia.github.io/warp/)
+First used in: lesson 00. [MuJoCo Warp documentation](https://mujoco.readthedocs.io/en/stable/mjwarp/) · [Warp](https://nvidia.github.io/warp/)
 
 #### PyTorch: computing on the GPU
 
@@ -102,7 +102,7 @@ PyTorch also computes derivatives automatically (*autograd*): this is what makes
 
 PyTorch and Warp can **share** an array in the GPU's memory without copying it: `wp.to_torch` gives a PyTorch tensor that points to the memory of a Warp array. This is how the learning code of the next lessons reads the state of thousands of robots and writes their motor commands, with no copy at each step.
 
-First used in: lesson 00. [Documentation](https://docs.pytorch.org/docs/stable/index.html)
+First used in: lesson 00. [PyTorch documentation](https://docs.pytorch.org/docs/stable/index.html)
 
 #### Neural networks and their optimizers
 
@@ -357,27 +357,27 @@ replay(graph, 2500)                     # wp.capture_launch, 2 500 times
 
 | Pendulums | Python loop | Recording the graph | CUDA graph | Steps per second, loop | Steps per second, graph |
 |---:|---:|---:|---:|---:|---:|
-| 1 | 8.28 s | 0.05 s | 0.48 s | 302 | 5 245 |
-| 64 | 8.30 s | 0.01 s | 0.51 s | 19 274 | 316 018 |
-| 1 024 | 8.39 s | 0.01 s | 0.72 s | 305 088 | 3 546 825 |
-| 4 096 | 8.75 s | 0.01 s | 1.19 s | 1 169 730 | 8 632 495 |
-| 16 384 | 9.17 s | 0.01 s | 3.48 s | 4 467 258 | 11 779 282 |
+| 1 | 8.30 s | 0.03 s | 0.48 s | 301 | 5 236 |
+| 64 | 8.23 s | 0.01 s | 0.50 s | 19 444 | 323 163 |
+| 1 024 | 8.36 s | 0.01 s | 0.73 s | 306 230 | 3 520 350 |
+| 4 096 | 8.64 s | 0.01 s | 1.19 s | 1 185 630 | 8 619 350 |
+| 16 384 | 9.22 s | 0.01 s | 3.48 s | 4 443 330 | 11 777 700 |
 
 Three things to read in this table:
 
 - **With the Python loop, the time barely depends on the number of pendulums**: 3.3 to 3.7 ms per step, whether there is 1 pendulum or 16 384. The cost is not the physics, it is Python sending the kernels one by one.
-- **The CUDA graph removes most of that cost**: 17 times faster for 1 pendulum, 2.6 times for 16 384. Recording it takes a hundredth of a second.
+- **The CUDA graph removes most of that cost**: 17 times faster for 1 pendulum, 2.7 times for 16 384. Preparing it (one warm-up step, then the recording) takes one to three hundredths of a second.
 - **With the graph, the GPU fills up**: from 1 to 1 024 pendulums the time barely grows, because one pendulum leaves almost all of the GPU's cores idle; at 16 384, the Jetson simulates nearly 12 million steps per second.
 
-Recording a CUDA graph has one constraint: it cannot be done on the GPU's *default stream*, the queue that receives the work when nothing else is said. This is why `start_gpu()` in [`pendulum.py`](pendulum.py) creates one dedicated **CUDA stream** and gives it to both PyTorch and Warp: their work stays in order, and the graph can be recorded.
+Using PyTorch and Warp together asks for one precaution. Each sends its work to the GPU through a **CUDA stream**, a queue whose work is done in order. They must share one stream, so that a step of MuJoCo Warp and a PyTorch computation queued after it run in that order. But the stream PyTorch uses by default is the GPU's *null stream*, on which a CUDA graph cannot be recorded. This is why `start_gpu()` in [`pendulum.py`](pendulum.py) creates one dedicated stream and gives it to both PyTorch and Warp: their work stays in order, and the graph can be recorded.
 
 **And MJX?** The same measure with MJX, the JAX version of this lesson, on the same day, the same Jetson and the same pendulum (JAX 0.12.0.1, MJX 3.17.0), with its whole 2 500-step loop compiled by `jit`:
 
 | Pendulums | MJX, compilation + run | MJX, run | MJX, steps per second | MuJoCo Warp with a CUDA graph, steps per second |
 |---:|---:|---:|---:|---:|
 | 1 | 1.97 s | 0.18 s | 14 169 | 5 245 |
-| 1 024 | 1.91 s | 0.22 s | 11 431 932 | 3 546 825 |
-| 16 384 | 2.78 s | 1.08 s | 37 879 216 | 11 779 282 |
+| 1 024 | 1.91 s | 0.22 s | 11 431 932 | 3 520 350 |
+| 16 384 | 2.78 s | 1.08 s | 37 879 216 | 11 777 700 |
 
 On this pendulum, **MJX is about 3 times faster**. A pendulum is the most favourable case for it: one joint, no contact, so very little work per step, and a whole loop that the compiler can optimize at once. On the 2D biped of lesson 02, which touches the ground with its feet, it is the other way round: MuJoCo Warp computed 7 times more steps per second than MJX (1.27 million against 0.18 million, with 1 024 bipeds). This is what the MuJoCo documentation says too: MJX's JAX backend suits small scenes, MuJoCo Warp scenes with contacts. The robots of this tutorial walk, touch the ground and fall: they are of the second kind.
 
@@ -439,14 +439,14 @@ Every result of this lesson comes from one run on 2026-12-16, on an NVIDIA Jetso
 | Period, simulation versus computation by hand (start at 0.6 rad) | 1.417 s versus 1.418 s: 0.1 % apart |
 | Largest difference MuJoCo (CPU) versus MuJoCo Warp (GPU), 2 500 steps | 6.9 × 10⁻⁷ rad |
 | 10 million angles with PyTorch on the GPU: first call, then second call | 2.7 ms, then 1.2 ms |
-| MuJoCo Warp, 16 384 pendulums × 2 500 steps | 9.17 s with a Python loop, 3.48 s with a CUDA graph: about 12 million steps per second |
+| MuJoCo Warp, 16 384 pendulums × 2 500 steps | 9.22 s with a Python loop, 3.48 s with a CUDA graph: about 12 million steps per second |
 | MJX on the same pendulums | 1.08 s after compilation: about 38 million steps per second (MuJoCo Warp is 7 times faster on the biped of lesson 02) |
 | PyTorch tensor and MuJoCo Warp array | the same GPU memory, no copy |
 | GIF, 125 images of 320 × 240, without a screen | 271 KB |
 
 In words: MuJoCo's simulation of the pendulum matches the theory; MuJoCo Warp gives the same result as MuJoCo; the GPU only pays off with many pendulums at once and with a CUDA graph; PyTorch works directly on the state of the simulation; and on a model this small, MJX is faster, while MuJoCo Warp wins on robots with contacts.
 
-To get these results again, from the root of the repository, with your virtual environment activated:
+To get these results again, from the root of the repository, with the virtual environment of [`INSTALL.md`](../../INSTALL.md) activated (it installs PyTorch from its own index first; the file below only adds the lesson's packages):
 
 ```bash
 pip install -r lessons/00-mujoco-warp-pytorch-basics/requirements-jetson.txt

@@ -60,7 +60,8 @@ for size in SIZES:
     loop = seconds(lambda: [mjw.step(warp_model, data) for _ in range(STEPS)])
 
     # 2. A CUDA graph: the step is recorded once, then replayed with one command.
-    # Recording happens once, so it is timed apart from the replay.
+    # Preparing the graph happens once, so it is timed apart from the replay
+    # (record_step takes one warm-up step, then records: both are counted).
     torch.cuda.synchronize()
     start = time.perf_counter()
     graph = record_step(warp_model, data)

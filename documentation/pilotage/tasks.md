@@ -4,16 +4,6 @@
 
 ## 🟡 In progress (En cours)
 
-- Lesson 00: MuJoCo, MuJoCo Warp and PyTorch basics on the pendulum — see `documentation/features/lecon-00.md`
-  - [x] Steps 1 to 6 — JAX version written and run (2026-12-15, commit `ff9172b`)
-  - [x] Step 8 — Sheet revised for the new stack: criteria, plan (approved 2026-12-16)
-  - [x] Step 9 — Code: folder `00-mujoco-warp-pytorch-basics`, `pendulum.py`, scripts `03` to `07`, requirements
-  - [x] Step 10 — Quick and heavy tests on the GPU (zero copy, MuJoCo Warp versus native)
-  - [x] Step 11 — Runs on the Jetson, MJX measured side by side, outputs in the sheet
-  - [x] Step 12 — Lesson text, glossary, README step 3, pointers
-  - [x] Then: the install guide task (done 2026-12-16; its tests and heavy tests passed in Antoine's guide venv)
-  - [ ] Step 7 — Antoine: the 7 scripts in the venv of the new `INSTALL.md` (criterion 8), review, links (also the GitHub links of the install guide, its criterion 13), approval
-
 <!-- One task at a time. Format:
 - <Title> — see `documentation/features/<name>.md`
   - [ ] Step 1 — …
@@ -65,7 +55,6 @@
 
 | Date | Task |
 |---|---|
-| 2026-12-13 | Biped training converted to MJX |
 | 2026-12-13 | Project management set up (kit-projet) |
 | 2026-12-13 | Project scoping (10 phases) |
 | 2026-12-13 | Checking JAX and MJX on the GPU (`check_setup.py`, tests, README step 1, documentation in English) |
@@ -75,3 +64,4 @@
 | 2026-12-15 | Choice of the simulation and learning stack: MuJoCo Warp + PyTorch + RSL-RL, measured against all JAX on the biped (D-021 to D-023) |
 | 2026-12-16 | Scoping revision for the new stack (MuJoCo Warp + PyTorch; RSL-RL in lesson 03; D-024, D-025) |
 | 2026-12-16 | Install guide and `check_setup.py` for MuJoCo Warp + PyTorch (torch from its own index, JAX check kept in `jax-examples/`, D-026) |
+| 2026-12-16 | Lesson 00: MuJoCo, MuJoCo Warp and PyTorch basics on the pendulum (approved, content final) |

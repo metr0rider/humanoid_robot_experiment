@@ -152,10 +152,11 @@ def pendulum_dimensions(model: mujoco.MjModel) -> dict[str, float]:
 def start_gpu() -> str:
     """Check the GPU, and make PyTorch and Warp share one CUDA stream.
 
-    A CUDA stream is the queue in which the GPU receives its work. PyTorch and
-    Warp each have their own default one; putting both on the same dedicated
-    stream keeps their work in order, and a CUDA graph can only be recorded on
-    a stream other than the default one. Returns the name of the GPU.
+    A CUDA stream is the queue in which the GPU receives its work, done in
+    order. PyTorch and Warp must share one stream, so that their work stays in
+    order. PyTorch's default stream is the GPU's "null stream", on which a CUDA
+    graph cannot be recorded: hence one new, dedicated stream for both.
+    Returns the name of the GPU.
 
     Every script that uses the GPU calls this function first, once.
     """
@@ -164,7 +165,7 @@ def start_gpu() -> str:
     # Without a CUDA GPU nothing below can work: stop now with a message that
     # says what to do, rather than with an obscure error later.
     if not torch.cuda.is_available():
-        sys.exit("PyTorch does not see any CUDA GPU. Run: python check_setup.py")
+        sys.exit("PyTorch does not see any CUDA GPU. From the root of the repository, run: python check_setup.py")
     import warp as wp
 
     wp.config.log_level = wp.LOG_WARNING  # keep warnings, hide Warp's banner and loading messages
