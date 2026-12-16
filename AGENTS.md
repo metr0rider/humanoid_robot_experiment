@@ -35,7 +35,7 @@ Les modèles MJCF de `models/` (le robot simulé) et les constantes de `scripts/
 
 ## Technologies
 
-Python 3, MuJoCo 3 (natif et MJX), JAX avec CUDA, NumPy ; Pillow et matplotlib pour les résultats des leçons. Cible : NVIDIA Jetson (aarch64, GPU CUDA).
+Python 3, MuJoCo 3 (natif et MuJoCo Warp), NVIDIA Warp, PyTorch avec CUDA (PPO à la main, puis RSL-RL), NumPy ; Pillow et matplotlib pour les résultats des leçons. Cible : NVIDIA Jetson (aarch64, GPU CUDA). Pile choisie le 2026-12-15 (D-021) : `scripts/train_biped.py`, `check_setup.py` et la leçon 00 sont encore en JAX + MJX, en cours de portage.
 
 ## Où trouver quoi
 

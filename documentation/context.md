@@ -2,15 +2,14 @@
 
 ## Description
 
-Personal experimentation repository to learn physics simulation with MuJoCo and reinforcement learning with JAX, with the aim of making humanoid robots walk. It moves forward in steps: a pendulum simulated on CPU, batched simulation on GPU, then a planar biped trained by PPO entirely on GPU (MJX). Each experiment must document its goal, method, implementation and results (`features/`).
+Personal experimentation repository to learn physics simulation with MuJoCo and GPU reinforcement learning, with the aim of making humanoid robots walk. It moves forward in steps: a pendulum simulated on CPU, batched simulation on GPU, then a planar biped trained by PPO entirely on GPU. The stack moves from JAX + MJX to MuJoCo Warp + PyTorch (D-021, 2026-12-15): the code below still describes the JAX version until each part is ported (backlog of `pilotage/tasks.md`). Each experiment must document its goal, method, implementation and results (`features/`).
 
 ## Technologies
 
 - Python 3 (standalone scripts, no package; tests in `tests/`).
 - Native MuJoCo 3.x (`mujoco`): model loading, CPU simulation, viewer.
-- MJX (`mujoco.mjx`): the same physics written in JAX, vectorized on GPU, used for training.
-- JAX with CUDA: neural network, PPO, XLA compilation.
-- MuJoCo Warp (`mujoco_warp`, `warp`): a trial of batched GPU simulation (pendulum only), to be replaced by MJX (D-008).
+- Target stack (D-021, D-022): MuJoCo Warp (`mujoco_warp`) and NVIDIA Warp (`warp`) for the batched GPU physics; PyTorch with CUDA for networks, PPO by hand, then RSL-RL; arrays shared without copy (`wp.to_torch`, one CUDA stream, CUDA graphs). Prototype on the biped: `features/choix-pile/b/biped_warp.py`; versions in `features/choix-pile.md`.
+- Current code, to be ported: MJX (`mujoco.mjx`, the physics in JAX) and JAX with CUDA (network, PPO, XLA compilation) in `scripts/train_biped.py`, `check_setup.py` and lesson 00.
 - Planned (D-012): Pillow (GIF), matplotlib (curves), ruff (style). pytest is in use.
 - NumPy: saving the policy (`.npz`).
 - Hardware: NVIDIA Jetson AGX Thor (Linux aarch64, JetPack 7.2.2, CUDA 13.2, NVIDIA Thor GPU); checks on an x86_64 PC with an NVIDIA GPU later (EQ-11, D-018).
@@ -46,7 +45,7 @@ No personal data.
 - Changing the joints, actuators or observation changes `OBS_DIM`/`ACTION_DIM`: the old `biped_policy.npz` becomes incompatible.
 - The first update includes the XLA compilation (about one minute): the throughput shown at the start is not representative.
 - Offscreen rendering (images, GIFs, no window) uses EGL: `MUJOCO_GL=egl` must be set **before** `import mujoco`, because importing MuJoCo already loads the OpenGL backend; an unusable backend makes the import itself fail. Always open `mujoco.Renderer` with `with` (or call `close()`): otherwise EGL prints an `EGLError` traceback when Python exits. On the Jetson, EGL draws on the GPU (`NVIDIA Thor/PCIe`); OSMesa is not installed.
-- Brax 0.14.2 (installed in the old `jax_thor_test` venv with MuJoCo Playground) fails with JAX 0.12.0.1: `ppo.train` calls `jax.device_put_replicated`, removed from JAX (observed 2026-12-15). To keep in mind for D-014 (Brax PPO versus Stable-Baselines3).
+- Brax 0.14.2 (installed in the old `jax_thor_test` venv with MuJoCo Playground) fails with JAX 0.12.0.1: `ppo.train` calls `jax.device_put_replicated`, removed from JAX (observed 2026-12-15). One of the reasons for D-021 (the JAX ecosystem lags behind JAX itself).
 - MuJoCo Warp with PyTorch: a CUDA graph cannot be captured on the default CUDA stream ("Warp error: unknown stream"). Create one stream for both (`torch.cuda.set_stream(torch.cuda.Stream())`, then `wp.stream_from_torch(...)`), run Warp's kernels inside `wp.ScopedStream` on it, capture with `wp.ScopedCapture`, replay with `wp.capture_launch` (seen 2026-12-15, `features/choix-pile/b/biped_warp.py`).
 - MJX with `impl="warp"` in a `vmap`ped environment with automatic reset inside `step` (the structure of `scripts/train_biped.py`) fails with `jax.errors.UnexpectedTracerError` (a contact-sized array escapes the transformation); building the data outside, reusing it at reset and unrolling the physics loop did not help (2026-12-15, `features/choix-pile/results/a_mjx_warp_error.txt`). MuJoCo Playground runs MJX `warp` with a different structure (Brax wrappers).
 - The He-like initialization of `scripts/train_biped.py` (Gaussian √(2/fan_in), also on the output layers) makes the biped learn slowly and very differently from one seed to the next; PyTorch's default initialization (uniform ±1/√fan_in) reached the same reward in 2 to 5 times fewer steps, steadily over 3 seeds (`features/choix-pile.md`, initialization test).

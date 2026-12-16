@@ -24,7 +24,7 @@ Size: medium — Depth: full — Type: data or AI (reinforcement learning in sim
 
 ## Why this project
 
-A personal learning project: discover MuJoCo and JAX by training humanoid robots and other kinds of robots in simulation, with reinforcement learning. The owner already knows reinforcement learning, PyTorch and Stable-Baselines3 well, but not MuJoCo or JAX.
+A personal learning project: discover MuJoCo and GPU simulation with MuJoCo Warp by training humanoid robots and other kinds of robots in simulation, with reinforcement learning in PyTorch. The owner already knows reinforcement learning, PyTorch and Stable-Baselines3 well, but not MuJoCo. The project started with JAX and MJX; after a measured comparison on the biped, it moved to MuJoCo Warp + PyTorch (D-021, 2026-12-15).
 
 There is no clear, step-by-step tutorial today to learn MuJoCo and how to train robots (humanoid or not) with reinforcement learning. The repository must therefore also be an **English tutorial**: each step is explained precisely, so that anyone who picks up the repository sees what was done, understands it, and can learn in turn.
 
@@ -35,15 +35,15 @@ Trigger: available time and the wish to explore this field. No imposed date.
 | Who | Role in the project |
 |---|---|
 | Antoine | Only developer; decides, writes the code and the explanations, approves the scoping |
-| Readers of the public repository | Complete beginners (no reinforcement learning, no MuJoCo, no JAX) who want to discover robot training; they read, and run the lessons again if they have an NVIDIA GPU |
+| Readers of the public repository | Complete beginners (no reinforcement learning, no MuJoCo, no PyTorch) who want to discover robot training; they read, and run the lessons again if they have an NVIDIA GPU |
 
 ## Users
 
 | User type | What they want to achieve | Frequency and context |
 |---|---|---|
-| Beginner reader | Understand how a robot is trained in simulation, **without knowing** reinforcement learning, MuJoCo or JAX | Reads on GitHub, at their own pace; without an NVIDIA GPU, they must understand everything and see the results just by reading |
+| Beginner reader | Understand how a robot is trained in simulation, **without knowing** reinforcement learning, MuJoCo or PyTorch | Reads on GitHub, at their own pace; without an NVIDIA GPU, they must understand everything and see the results just by reading |
 | Hands-on reader | Install the environment and run the lessons again | Machine with an NVIDIA GPU (CUDA) |
-| Author (Antoine) | Explore MuJoCo and JAX, then write a lesson about what worked | Alone, on a Jetson, in their free time |
+| Author (Antoine) | Explore MuJoCo and MuJoCo Warp, then write a lesson about what worked | Alone, on a Jetson, in their free time |
 
 ## Journeys
 
@@ -52,7 +52,7 @@ Trigger: available time and the wish to explore this field. No imposed date.
 2. If they wish, they follow the installation guide (an NVIDIA GPU is required to run the code); otherwise, they continue as read-only.
 3. They follow the lessons. Each lesson is an exercise for the robot: the first one is walking, the next ones are more complex tasks. The robot model can become more complex from one lesson to the next.
 4. Each lesson can be understood without running anything: explanations, commented code, results shown.
-5. At the end, they roughly understand how training a robot with reinforcement learning, MuJoCo and JAX works.
+5. At the end, they roughly understand how training a robot with reinforcement learning, MuJoCo, MuJoCo Warp and PyTorch works.
 
 ### Author journey
 1. They explore an idea (new robot, new task, new technique).
@@ -64,8 +64,8 @@ Trigger: available time and the wish to explore this field. No imposed date.
 
 ## Success
 
-- **The author's learning**: with Claude's help, they have built a MuJoCo robot model, an MJX environment and a complete reinforcement learning training (neural network, reward, algorithm), and can explain each part when reviewing the lessons (personal goal, not measured).
-- **Readable lessons**: a beginner (no reinforcement learning, no MuJoCo, no JAX) roughly understands everything in a lesson by reading it, without running anything. Check: a checklist at review time (each term defined at first use and in `GLOSSARY.md`, no notion used before it is explained); Antoine reviews everything before publication.
+- **The author's learning**: with Claude's help, they have built a MuJoCo robot model, a MuJoCo Warp environment and a complete reinforcement learning training (neural network, reward, algorithm), and can explain each part when reviewing the lessons (personal goal, not measured).
+- **Readable lessons**: a beginner (no reinforcement learning, no MuJoCo, no PyTorch) roughly understands everything in a lesson by reading it, without running anything. Check: a checklist at review time (each term defined at first use and in `GLOSSARY.md`, no notion used before it is explained); Antoine reviews everything before publication.
 - **Lesson 02, walking**: the biped moves forward at 0.5 m/s or more on average during a full 16 s episode, without falling, alternating its feet (near-human walk). Proposed measure: evaluation over 10 episodes with different seeds, at least 9 successful; alternation checked through foot–ground contacts (each foot leaves the ground in turn); the video is an illustration. This criterion can still be gamed (stepping in place, crouched walk): it will be refined later (Q4).
 
 ## Functional requirements
@@ -74,9 +74,9 @@ Trigger: available time and the wish to explore this field. No imposed date.
 |---|---|---|
 | EF-01 | A reader can learn from the README what the project is and what has been done, and find the table of contents of the lessons | 1 |
 | EF-02 | A reader with an NVIDIA GPU can install the environment by following a step-by-step guide | 1 |
-| EF-03 | A reader can learn the basics of MuJoCo and JAX (MJCF model, simulation, `jit`, `vmap`, batched GPU simulation with MJX), the working environment and the methods of the tutorial with lesson 00, on the pendulum example | 1 |
-| EF-04 | A reader who does not know reinforcement learning can understand its notions (agent, observation, action, reward, policy, PPO) with lesson 01, where a motorized pendulum learns with PPO (`pendule_motorise.xml`) | 3 |
-| EF-05 | A reader can understand, with lesson 02, how the 2D biped learns to walk: robot model, MJX environment, reward, network, training | 3 |
+| EF-03 | A reader can learn the basics of MuJoCo, MuJoCo Warp and PyTorch (MJCF model, simulation on CPU, batched GPU simulation with MuJoCo Warp, PyTorch tensors on the GPU, arrays shared with PyTorch without copy, CUDA graph), the working environment and the methods of the tutorial with lesson 00, on the pendulum example; JAX and MJX are presented as the alternative, with the reasons of the choice (D-021). Revised 2026-12-16: was MuJoCo and JAX (`jit`, `vmap`, MJX) | 1 |
+| EF-04 | A reader who does not know reinforcement learning can understand its notions (agent, observation, action, reward, policy, PPO) with lesson 01, where a motorized pendulum learns with PPO written by hand in PyTorch on MuJoCo Warp (`pendule_motorise.xml`, D-022); the PyTorch tools it needs (network, autograd, optimizer) are taught there | 3 |
+| EF-05 | A reader can understand, with lesson 02, how the 2D biped learns to walk: robot model, MuJoCo Warp environment, reward, network, PPO written by hand in PyTorch, training (D-022) | 3 |
 | EF-06 | A reader can see the results of each lesson without running anything: numbers, learning curves, video or GIF of the robot | 1 (lesson 00), 3 (lessons 01 and 02) |
 | EF-07 | A reader with an NVIDIA GPU can run the training and the evaluation of each lesson again and get comparable results; an option reduces the number of parallel environments for GPUs with limited memory | 3 |
 | EF-08 | The author can evaluate a policy over several episodes and check the success criteria (speed, fall, alternating feet) | 2 |
@@ -88,8 +88,8 @@ Trigger: available time and the wish to explore this field. No imposed date.
 |---|---|---|
 | RM-01 | Every lesson follows the same structure. Mandatory sections: *Goal*, *Concepts*, *Results*, *Going further*. Sections if applicable: *The robot*, *The environment*, *Training*, *What went wrong* | Lesson 02 explains the reward in *The environment* and shows the GIF in *Results* |
 | RM-02 | A lesson is frozen from v1.0 (first version) on, then as soon as it is published for the following lessons: its code, model and policy no longer change. Only exceptions: a bug found later, missing information, or a security update of a dependency; the fix is reported in the lesson | The biped becomes more complex for lesson 04: lesson 02 keeps its own model and policy |
-| RM-03 | Published results follow the evaluation protocol: 10 episodes, seeds 0 to 9, deterministic policy (mean action, no exploration noise), in the MJX environment used for training; the GIF is rendered with native MuJoCo (D-015) | "9/10 episodes without falling, mean speed 0.62 m/s" |
-| RM-04 | Every published result is approximately reproducible (not identically: parallel GPU computation and the variability of learning do not guarantee it): the lesson gives the exact command, the seed, the MuJoCo and JAX versions, the hardware and the training duration | `python lessons/02-biped-walking/train.py --seed 1 --steps 20000000` on a Jetson AGX Thor, MuJoCo and JAX versions from the lesson's `requirements`, 25 min |
+| RM-03 | Published results follow the evaluation protocol: 10 episodes, seeds 0 to 9, deterministic policy (mean action, no exploration noise), in the MuJoCo Warp environment used for training; the GIF is rendered with native MuJoCo; a common evaluator in native MuJoCo may compare policies across engines (D-023, which replaced D-015 on 2026-12-15) | "9/10 episodes without falling, mean speed 0.62 m/s" |
+| RM-04 | Every published result is approximately reproducible (not identically: parallel GPU computation and the variability of learning do not guarantee it): the lesson gives the exact command, the seed, the versions of MuJoCo, MuJoCo Warp, Warp and PyTorch, the hardware and the training duration | `python lessons/02-biped-walking/train.py --seed 1 --steps 20000000` on a Jetson AGX Thor, versions from the lesson's `requirements`, 25 min |
 | RM-05 | The success criterion of a lesson is set before writing it and checked with the evaluation protocol (RM-03) | Lesson 02: ≥ 0.5 m/s, no fall over 16 s, alternating feet, at least 9 episodes out of 10 |
 | RM-06 | Every technical term is defined when it first appears in a lesson and is listed in the tutorial glossary (`GLOSSARY.md`) | "*Policy*: the neural network that turns an observation into motor commands" |
 | RM-07 | The author's personal metrics (to be specified, Q3) can be computed in addition, but are not needed by the lessons | — |
@@ -101,7 +101,7 @@ Default requirements of the kit types "all projects", "data or AI" and "script o
 
 | No. | Requirement | How it is checked |
 |---|---|---|
-| EQ-01 | The environment functions (reward, fall, observation, reset) and the PPO functions (GAE, loss) are covered by automated tests | Quick tests (small sizes) before each commit; heavy tests (MJX compilation, short training) at the end of a milestone. Tests live in each lesson (`lessons/NN/tests/`) |
+| EQ-01 | The environment functions (reward, fall, observation, reset) and the PPO functions (GAE, loss) are covered by automated tests | On the NVIDIA GPU (D-024). Quick tests (small sizes) before each commit; heavy tests (CUDA graph capture, short training) at the end of a milestone. Tests live in each lesson (`lessons/NN/tests/`) |
 | EQ-02 | No secret in the code, the versioned configuration, the logs or the documentation | Review before commit |
 | EQ-03 | Dependencies are known (versions written down) and have no known vulnerability when the lesson is published | Versioned dependency file; `pip-audit` before publication |
 | EQ-04 | The results of an experiment are measured and can be replayed: full command, seed, versions, duration, mean reward and episode length written in its sheet | Review of the sheet; running the command again gives numbers of the same order |
@@ -135,7 +135,7 @@ Backup: the GitHub repository is enough.
 
 ## First version (Première version)
 
-**Contains (Contient)**: the README, the installation guide, lesson 00 (MuJoCo and JAX basics on the pendulum, all in MJX), lesson 01 (introduction to reinforcement learning), lesson 02 (walking of the 2D biped) with its results shown; the evaluation and video tools they need (EF-01 to EF-09).
+**Contains (Contient)**: the README, the installation guide, lesson 00 (MuJoCo, MuJoCo Warp and PyTorch basics on the pendulum), lesson 01 (introduction to reinforcement learning, PPO by hand in PyTorch), lesson 02 (walking of the 2D biped, PPO by hand) with its results shown; the evaluation and video tools they need (EF-01 to EF-09).
 
 **Does not contain (Ne contient pas)** (deliberately excluded, so as not to come back to it at every discussion):
 - the 3D humanoid and the other more complex robots (later lessons);
@@ -143,17 +143,18 @@ Backup: the GitHub repository is enough.
 - a Google Colab version or a run without a GPU (a reader without a GPU only reads);
 - an installable Python library (lessons stay scripts);
 - a French translation of the tutorial;
-- MuJoCo Warp (everything moves to MJX, decision D-008).
+- RSL-RL and mjlab: RSL-RL comes in lesson 03, after the first version and the hand-written examples; mjlab later (D-022; decided 2026-12-16);
+- JAX and MJX for the lessons (presented in lesson 00 as the alternative only, D-021). The former exclusion "MuJoCo Warp" (D-008) was lifted on 2026-12-15.
 
-**After the first version**: not defined yet; later lessons will be chosen over time, each one as a new exercise for the robot.
+**After the first version**: lesson 03 brings RSL-RL (the reference PPO library for thousands of GPU environments) on a known task; the other lessons will be chosen over time, each one as a new exercise for the robot (target: a humanoid on many different tasks).
 
 ## Constraints
 
 - **Deadline**: no imposed date. Irregular pace, a few hours a week on average; many hours at the start of the project, fewer afterwards.
 - **Budget**: zero. No paid service and no cloud GPU; free GitHub.
-- **Hardware**: NVIDIA Jetson AGX Thor (ARM + GPU) for the work and full training runs, a personal x86 PC + NVIDIA GPU for checks (EQ-11); PC GPU model and JetPack version to be written in `INSTALL.md`. Readers: Linux or WSL2 (JAX with CUDA does not run on native Windows).
-- **Imposed technologies**: Python, MuJoCo/MJX, JAX.
-- **Reinforcement learning libraries**: the first explanation of reinforcement learning is written by hand (PPO in JAX), so that the reader sees the whole algorithm. Later, libraries such as PyTorch or Stable-Baselines3 may be used (compatibility with MJX to be studied, see Risks).
+- **Hardware**: NVIDIA Jetson AGX Thor (ARM + GPU) for the work and full training runs, a personal x86 PC + NVIDIA GPU for checks (EQ-11); PC GPU model and JetPack version to be written in `INSTALL.md`. Readers: Linux or WSL2; native Windows is excluded by choice, even though PyTorch and Warp run on it: a single guide to write and test (D-025).
+- **Imposed technologies**: Python, MuJoCo (native and MuJoCo Warp), Warp, PyTorch (D-021, replaces MuJoCo/MJX and JAX).
+- **Reinforcement learning libraries**: the first explanation of reinforcement learning is written by hand (PPO in PyTorch, lessons 01 and 02), so that the reader sees the whole algorithm; then RSL-RL used directly with MuJoCo Warp (lesson 03), mjlab later (D-022). Stable-Baselines3 is presented in lesson 00 with its limits (CPU environments).
 - **Licenses**: MIT for the whole repository (code, snippets, MJCF models, policies, text, images, GIFs), to be confirmed (D-016); credits mentioning the use of Claude.
 - **Use of AI**: the README says that the project is made with the help of a Claude agent, to work more efficiently. Claude writes a first draft of the lessons; Antoine reviews and edits them before publication.
 - **Maintenance**: Antoine, alone.
@@ -165,7 +166,7 @@ Backup: the GitHub repository is enough.
 
 | No. | Milestone | What can be shown at the end | Requirements | Target / actual end | Status |
 |---|---|---|---|---|---|
-| 1 | Foundations + lesson 00 | JAX and MJX checked on the Jetson GPU (`check_setup.py`); README, installation guide tested on the Jetson, lesson 00 published (environment, methods, pendulum in MJX), tests and ruff in place: a first complete reader journey | EF-01, EF-02, EF-03 | 2027-01-17 | 🔵 To do |
+| 1 | Foundations + lesson 00 | PyTorch, Warp and MuJoCo Warp checked on the Jetson GPU (`check_setup.py`); README, installation guide tested on the Jetson, lesson 00 published (environment, methods, pendulum in MuJoCo Warp + PyTorch), tests and ruff in place: a first complete reader journey | EF-01, EF-02, EF-03 | 2027-01-17 (kept on 2026-12-16 after the stack change) | 🟡 In progress |
 | 2 | The biped walks | Evaluation (RM-03 protocol) and GIF tools, baseline measurement, then a biped that passes the lesson 02 criterion, with its GIF | EF-08, EF-09 | 2027-03-14 (uncertain) | 🔵 To do |
 | 3 | Lessons 01 and 02 published — first version | Introduction to reinforcement learning and walking lesson written, reviewed, checked on the Jetson | EF-04, EF-05, EF-06, EF-07 | 2027-04-25 | 🔵 To do |
 
@@ -180,21 +181,25 @@ Quality requirements (EQ-01 to EQ-13) apply to every milestone. The dates assume
 |---|---|
 | The biped does not reach the criterion, especially the alternating feet (the current reward does not favour it) | Milestone 2, first: baseline measurement, then work on the reward; if it gets stuck, revise the criterion with a recorded decision |
 | Headless rendering (EGL) does not work on the Jetson AGX Thor | **Lifted on 2026-12-14**: EGL renders on the Jetson GPU, checked by `check_setup.py` (`rendu-sans-ecran-egl.md`). OSMesa software rendering stays the fallback to try on the x86 PC (D-018) |
-| Installing JAX + CUDA differs between the Jetson (ARM) and the x86 PC | Postponed (D-018): `check_setup.py` will validate the PC when x86 compatibility is handled |
+| Installing PyTorch with CUDA differs between the Jetson (ARM) and the x86 PC; PyTorch comes from its own package index | Install guide restricted to the PyTorch index for `torch` only (backlog, milestone 1); x86 postponed (D-018): `check_setup.py` will validate the PC when x86 compatibility is handled |
 | Irregular available time | Short milestones, each one can be shown on its own; dates reviewed at the end of each milestone |
 | A lesson for complete beginners needs a lot of text | First draft by Claude, reviewed and edited by Antoine (RM-08) |
-| JAX and MuJoCo evolve fast, a frozen lesson may no longer install | Exact versions per lesson (D-011) |
-| Physics gap between MJX (training, evaluation) and native MuJoCo (GIF): a GIF that does not match the numbers | Compare a few episodes in both engines at milestone 2; say so in the lesson if the gap is visible (D-015) |
+| MuJoCo, MuJoCo Warp and PyTorch evolve fast, a frozen lesson may no longer install | Exact versions per lesson (D-011) |
+| Physics gap between MuJoCo Warp (training, evaluation) and native MuJoCo (GIF): a GIF that does not match the numbers | Measured on 2026-12-15 on the biped: about 1e-3 after 0.1 s, 2e-2 after 1 s (same order as MJX). Compare a few episodes in both engines at milestone 2; say so in the lesson if the gap is visible (D-023) |
 | The walking criterion can be gamed (stepping in place, crouched walk) | To be refined together at milestone 2 (Q4) |
-| MuJoCo Warp may become more important than MJX | Check the state of both before freezing the lessons at v1.0 (D-008) |
+| MuJoCo Warp is recent and its API still changes between versions; the zero-copy link with PyTorch relies on Warp details (one CUDA stream, CUDA graphs) | Exact versions (D-011); check the state of MuJoCo Warp, PyTorch and RSL-RL before freezing the lessons at v1.0 (backlog, milestone 3, D-021) |
 | Readers on Windows or with a small GPU | "Linux or WSL2" guide; option to reduce the number of parallel environments (EF-07) |
-| Reinforcement learning library for later (Brax PPO or SB3, compatibility with MJX) | Decision D-014, before the lesson that needs it (after the first version) |
+| The first version relies on PPO written by hand in PyTorch, never measured: the stack's measured gains (1.65 to 3.7 times faster, `features/choix-pile.md`) come from RSL-RL, and a hand-written PyTorch loop may lose part of them or learn less steadily | Accepted on 2026-12-16 (no dedicated trial): watched when the biped is ported (milestone 2), by comparing with the RSL-RL numbers of `choix-pile.md`; written in lesson 02 if the gap is large |
+| ~~Reinforcement learning library for later (Brax PPO or SB3, compatibility with MJX)~~ | **Lifted on 2026-12-15**: settled by D-022 (PPO by hand in PyTorch, then RSL-RL) after the measured comparison of `features/choix-pile.md` |
 
 ## Glossary
 
 | Term | Definition |
 |---|---|
-| MJX | A rewrite of MuJoCo in JAX, which simulates thousands of environments in parallel on a GPU |
+| MuJoCo Warp | A rewrite of MuJoCo with NVIDIA Warp, which simulates thousands of environments in parallel on a GPU; the tutorial's GPU engine (D-021) |
+| Warp | NVIDIA's Python library to write GPU code; its arrays can be shared with PyTorch without copy |
+| RSL-RL | A compact PPO library in PyTorch, made for thousands of GPU environments (lesson 03, D-022) |
+| MJX | A rewrite of MuJoCo in JAX, also batched on GPU; the alternative presented in lesson 00 |
 | PPO | Proximal Policy Optimization: a reinforcement learning algorithm that limits the gap between two successive policies |
 | GAE | Generalized Advantage Estimation: an estimate of the advantage of each action from the rewards and the critic |
 | Policy | The network that turns an observation into motor commands |
