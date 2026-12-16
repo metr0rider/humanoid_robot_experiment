@@ -144,7 +144,7 @@ Backup: the GitHub repository is enough.
 - an installable Python library (lessons stay scripts);
 - a French translation of the tutorial;
 - RSL-RL and mjlab: RSL-RL comes in lesson 03, after the first version and the hand-written examples; mjlab later (D-022; decided 2026-12-16);
-- JAX and MJX for the lessons (presented in lesson 00 as the alternative only, D-021). The former exclusion "MuJoCo Warp" (D-008) was lifted on 2026-12-15.
+- JAX and MJX for the lessons (presented in lesson 00 as the alternative only, D-021); the JAX code is kept as unmaintained examples in `jax-examples/` (D-026). The former exclusion "MuJoCo Warp" (D-008) was lifted on 2026-12-15.
 
 **After the first version**: lesson 03 brings RSL-RL (the reference PPO library for thousands of GPU environments) on a known task; the other lessons will be chosen over time, each one as a new exercise for the robot (target: a humanoid on many different tasks).
 

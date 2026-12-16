@@ -11,68 +11,72 @@ that behaviour, the test fails and tells you before a reader does.
 
 ## How to run them
 
-From the root of the repository, in the Python environment where JAX is
-installed:
+From the root of the repository, in the Python environment of the tutorial
+(the one of [`INSTALL.md`](../INSTALL.md)):
 
 ```bash
 python -m pytest
 ```
 
 This also runs the quick tests of every lesson (`lessons/NN-name/tests/`),
-each lesson in its own pytest process. Heavy tests (MJX compilation, short
-training) are skipped; run them with `python -m pytest -m heavy`. These settings
-are in [`pytest.ini`](../pytest.ini).
+each lesson in its own pytest process. Heavy tests (MuJoCo Warp on the GPU,
+short training) are skipped; run them with `python -m pytest -m heavy`. These
+settings are in [`pytest.ini`](../pytest.ini). The JAX examples of
+[`jax-examples/`](../jax-examples/) are not tested: they are not maintained.
 
-Expected output: a last line such as `51 passed, 1 deselected`, with no
-`failed` and no `error`; `deselected` counts the heavy tests, skipped on purpose
-(about 2 to 20 seconds, depending on whether JAX was already loaded once on
-the machine).
+Expected output: a last line such as `45 passed, 1 deselected in 15.22s`, with no `failed` and
+no `error`; `deselected` counts the heavy tests, skipped on purpose.
 
-If JAX is not installed, the tests of `test_check_setup.py` are **skipped**,
-not passed: without JAX, `check_setup.py` fails for another reason ("JAX is not
-installed"), and the tests would succeed without proving anything.
+If PyTorch is not installed, the tests of `test_check_setup.py` are
+**skipped**, not passed: without PyTorch, `check_setup.py` fails for another
+reason ("PyTorch is not installed"), and the tests would succeed without
+proving anything.
 
 ## `test_check_setup.py`
 
 These tests cover [`check_setup.py`](../check_setup.py), the script that checks
-your installation (JAX sees the GPU, a computation runs on it, MJX simulates
-on it, MuJoCo draws an image without a window). The script must say clearly what is wrong when the setup is broken,
-instead of printing a long Python error that a beginner cannot read.
+your installation (PyTorch computes on the GPU, Warp sees it, MuJoCo Warp
+simulates on it and PyTorch reads the result without copy, MuJoCo draws an
+image without a window). The script must say clearly what is wrong when the
+setup is broken, instead of printing a long Python error that a beginner
+cannot read.
 
 The tests do not need a broken machine: they **simulate** a broken setup with
-environment variables, and run the script in a separate process, exactly as a
-reader would type `python check_setup.py`.
+environment variables or a Python option, and run the script in a separate
+process, exactly as a reader would type `python check_setup.py`.
 
-All four tests then check the same four things (helper `assert_failed_cleanly`):
+All four tests then check the same five things (helper `assert_failed_cleanly`):
 
 1. the exit code is not 0, so another program can tell the check failed;
 2. the output contains `FAILED`;
 3. the output points to `INSTALL.md` for help;
 4. the output does not contain `OK:`, so a broken setup is never reported as
-   ready.
+   ready;
+5. no Python traceback is printed.
 
 ### `test_fails_clearly_without_gpu`
 
-- **What it simulates**: a machine where JAX has no GPU, for example a JAX
-  installed without CUDA support.
-- **How**: `JAX_PLATFORMS=cpu` tells JAX to use only the processor.
-- **What it checks**: the four points above, and the message
-  `JAX does not see any GPU`.
-- **Why it exists**: this is the most common installation mistake. Without the
-  check, the lessons would run very slowly on the processor and the reader
-  would not know why.
+- **What it simulates**: a machine where no GPU can be used, for example
+  because the NVIDIA driver is not loaded.
+- **How**: an empty `CUDA_VISIBLE_DEVICES` hides every GPU from PyTorch and
+  Warp.
+- **What it checks**: the five points above, and the message
+  `PyTorch does not see any GPU`.
+- **Why it exists**: without the check, the lessons would stop later with an
+  obscure CUDA error. The message also prints the CUDA version PyTorch was
+  built for, which shows at once a PyTorch installed from the wrong index
+  (`CPU-only build`).
 
-### `test_fails_clearly_when_gpu_backend_cannot_start`
+### `test_fails_clearly_when_packages_are_missing`
 
-- **What it simulates**: a GPU backend that cannot start, as with a CUDA plugin
-  that does not match the installed driver.
-- **How**: `JAX_PLATFORMS=cuda` forces JAX to use CUDA, while
-  `CUDA_VISIBLE_DEVICES=""` hides every GPU. JAX then fails while starting.
-- **What it checks**: the four points above, and the message
-  `JAX could not start its GPU backend`.
-- **Why it exists**: in this case JAX raises an error before the script can
-  look at the devices. An early version of `check_setup.py` printed a raw
-  Python traceback here; this test makes sure it never comes back.
+- **What it simulates**: a virtual environment that was not activated, so that
+  none of the tutorial's packages can be found.
+- **How**: `python -S` starts Python without its `site-packages` folder, where
+  the packages are installed.
+- **What it checks**: the five points above, and the message
+  `PyTorch is not installed`.
+- **Why it exists**: this is the most common mistake after a new terminal is
+  opened. The reader must get one clear line, not an `ImportError`.
 
 ### `test_fails_clearly_when_rendering_backend_cannot_load`
 
@@ -81,11 +85,11 @@ All four tests then check the same four things (helper `assert_failed_cleanly`):
 - **How**: `MUJOCO_GL=not-a-backend`, a name MuJoCo does not know. MuJoCo
   loads its backend when it is imported, so it fails right there. An invalid
   name is used on purpose: it fails on every machine, whatever is installed.
-- **What it checks**: the four points above, and the message
+- **What it checks**: the five points above, and the message
   `Offscreen rendering failed (MUJOCO_GL=not-a-backend)`.
 - **Why it exists**: since the failure happens while importing MuJoCo, it was
-  first reported as an "unexpected error" that talked about JAX. This test makes
-  sure the reader is told that rendering is the problem.
+  once reported as an "unexpected error". This test makes sure the reader is
+  told that rendering is the problem.
 
 ### `test_fails_clearly_when_rendering_cannot_draw`
 
@@ -93,35 +97,54 @@ All four tests then check the same four things (helper `assert_failed_cleanly`):
 - **How**: `MUJOCO_GL=glfw` with `DISPLAY` and `WAYLAND_DISPLAY` empty. GLFW
   draws through a window, so without a display MuJoCo imports fine but fails
   when the check starts drawing.
-- **What it checks**: the four points above, and the message
+- **What it checks**: the five points above, and the message
   `Offscreen rendering failed (MUJOCO_GL=glfw)`.
 - **Why it exists**: it exercises the rendering check itself, which the
   previous test never reaches.
 
 ## `test_install_guide.py`
 
-These tests cover [`INSTALL.md`](../INSTALL.md), the installation guide.
-When `check_setup.py` fails, it tells the reader to look at `INSTALL.md`, whose
-"Troubleshooting" section has one entry per failure cause. If someone changes a
-message in the script, or removes an entry from the guide, the reader would
-land on a guide that does not explain their error. These tests catch that.
+These tests cover [`INSTALL.md`](../INSTALL.md), the installation guide. They
+only read the two text files, so they need neither PyTorch nor a GPU.
 
-They only read the two text files, so they need neither JAX nor a GPU.
+**The troubleshooting entries.** When `check_setup.py` fails, it tells the
+reader to look at `INSTALL.md`, whose "Troubleshooting" section has one entry
+per failure cause. If someone adds or rewords a message in the script without
+updating the guide, the reader would land on a guide that does not explain
+their error.
 
-The list `FAILURE_CAUSES` at the top of the file holds the start of every
-`FAILED` message the script can print. For each cause:
+- The causes are **read from the code of the script** with Python's `ast`
+  module: every `CheckFailed(...)` message, and every message written
+  `FAILED: ...` directly. The cause is the start of the message, before its
+  details (`(`, `:`, `.` or `,`). Text in comments does not count. Nothing
+  has to be listed by hand, so a new message cannot be forgotten.
+- **`test_the_causes_are_found_in_the_script`** checks that this reading finds
+  at least ten causes, including two known ones. **Why**: if the reading broke
+  and found nothing, the next test would check nothing and still pass.
+- **`test_failure_cause_has_a_troubleshooting_entry`**, run once per cause,
+  checks that the cause appears, between backquotes, in the "Troubleshooting"
+  section of `INSTALL.md`. **Why**: every error the reader can see must have
+  its explanation and its fix. This was checked by sabotage: a new
+  `FAILED` message added to the script without an entry makes it fail and name
+  the message.
+- **`test_guide_exists_where_the_script_points`** checks that the script
+  mentions `INSTALL.md` and that the file exists.
 
-- **`test_failure_cause_is_still_printed_by_the_script`** checks that the
-  sentence is still in `check_setup.py`. **Why**: if a message is reworded, the
-  list must be updated, otherwise the guide would explain an error that no
-  longer exists.
-- **`test_failure_cause_has_a_troubleshooting_entry`** checks that the sentence
-  appears, between backquotes, in the "Troubleshooting" section of
-  `INSTALL.md`. **Why**: every error the reader can see must have its
-  explanation and its fix.
+**Where PyTorch comes from.** PyTorch built for CUDA comes from PyTorch's own
+package index; everything else comes from PyPI, the usual one.
 
-**`test_guide_exists_where_the_script_points`** checks that the script mentions
-`INSTALL.md` and that the file exists, so the pointer is never broken.
+- **`test_torch_comes_from_pytorch_index_only`**: every `pip install` command
+  of the guide that installs torch is exactly
+  `pip install --index-url https://download.pytorch.org/whl/cu132 torch==<version>`:
+  that index replaces PyPI for this command, and torch is the only package
+  asked for.
+- **`test_no_command_mixes_two_package_indexes`**: the guide never uses
+  `--extra-index-url` or `unsafe-best-match`. **Why**: with two indexes in one
+  command, a package of the same name could come from either one, which is a
+  known way to slip in a fake package (dependency confusion).
+- **`test_the_hint_of_the_script_gives_the_command_of_the_guide`**: the torch
+  command that `check_setup.py` suggests when it fails is the one written in
+  the guide, same version.
 
 ## `test_pytest_config.py`
 
@@ -193,8 +216,8 @@ the lesson or the term.
 
 ## What is not tested automatically
 
-The success case (`OK: JAX and MJX run on the GPU`) needs a real NVIDIA GPU
-with a working CUDA setup, so it is checked by hand by running
+The success case (`OK: PyTorch, Warp and MuJoCo Warp run on the GPU`) needs a
+real NVIDIA GPU with a working CUDA setup, so it is checked by hand by running
 `python check_setup.py` on the target machine. Likewise, the installation
-guide itself is checked by following it by hand in a new, empty virtual
-environment.
+guide itself is checked by following it by hand, word for word, in a new,
+empty virtual environment.

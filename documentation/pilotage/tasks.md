@@ -4,6 +4,15 @@
 
 ## 🟡 In progress (En cours)
 
+- Install guide and `check_setup.py` for the new stack (plan approved 2026-12-16, folder `jax-examples/`) — see `documentation/features/install-guide.md` (revision)
+  - [x] Step 1 — `jax-examples/`: JAX `check_setup.py`, README, requirements; D-026; cadrage line; backlog task for `train_biped.py`
+  - [x] Step 2 — New `check_setup.py` (PyTorch, Warp, MuJoCo Warp with zero copy and CUDA graph, rendering)
+  - [x] Step 3 — Tests: `test_check_setup.py`, `test_install_guide.py` (`ast`, torch index), sabotage check, `tests/README.md`
+  - [x] Step 4 — `INSTALL.md` rewritten
+  - [x] Step 5 — README (intro, Requirements, steps 1 and 2), `dev.md`, pointers, links, `grep` JAX
+  - [ ] Step 6 — Antoine: guide word for word, lesson 00 heavy tests, `pip-audit`
+  - [ ] Step 7 — `/kit:validate`, links clicked on GitHub
+
 - Lesson 00: MuJoCo, MuJoCo Warp and PyTorch basics on the pendulum — see `documentation/features/lecon-00.md`
   - [x] Steps 1 to 6 — JAX version written and run (2026-12-15, commit `ff9172b`)
   - [x] Step 8 — Sheet revised for the new stack: criteria, plan (approved 2026-12-16)
@@ -11,7 +20,7 @@
   - [x] Step 10 — Quick and heavy tests on the GPU (zero copy, MuJoCo Warp versus native)
   - [x] Step 11 — Runs on the Jetson, MJX measured side by side, outputs in the sheet
   - [x] Step 12 — Lesson text, glossary, README step 3, pointers
-  - [ ] Then: the install guide task (backlog), needed by criterion 8
+  - [ ] Then: the install guide task (in progress above), needed by criterion 8
   - [ ] Step 7 — Antoine: fresh venv with the new `INSTALL.md`, review, links, approval
 
 <!-- One task at a time. Format:
@@ -31,15 +40,14 @@
 ## 🔵 Backlog (prioritized)
 
 ### Milestone 1 — Foundations + lesson 00
-- [ ] Install guide and `check_setup.py` for the new stack: PyTorch from its CUDA index restricted to `torch` (no `unsafe-best-match` over PyPI), Warp and MuJoCo Warp checks, PyOpenGL pinned, `pip-audit`, README steps 1 and 2 and the expected `check_setup.py` output; Linux and WSL2 only (D-025) — milestone: 1 — EQ-03 — D-021 (review objection 8 of choix-pile.md)
 - [ ] README in English: presentation, status, table of contents, link to the latest version, credits (Claude), license (D-016) — milestone: 1 — EF-01
 - [ ] Lessons index (Antoine's idea, 2026-12-15): one entry per lesson saying in a few lines what it does (discovering a tool, an algorithm, an exercise…) with a link to the lesson; to place with the README table of contents (EF-01) or in `lessons/README.md` — milestone: 1 — depends on: lessons structure, lesson 00
-- [ ] Install guide follow-ups from `/kit:validate`: derive the `FAILED` causes from `check_setup.py` with `ast`, pin `INSTALL_HINT`, `pip-audit` on the guide's versions, minor wording fixes; click the README links on GitHub — milestone: 1 — see documentation/features/install-guide.md (Notes)
 - [ ] Dependency files per lesson and per platform, exact versions, `pip-audit` — milestone: 1 — D-011, EQ-03
 - [ ] pytest (quick tests) + ruff, then `avant_commit` sensors (to be added by hand in `capteurs.json`) — milestone: 1 — EQ-01
 
 ### Milestone 2 — The biped walks
 - [ ] Port the biped to MuJoCo Warp + PyTorch from the `choix-pile` prototype (`biped_warp.py`), with PyTorch's default initialization (the He-like initialization of `train_biped.py` was the cause of its slow, seed-dependent learning), tests that cross a reset and the 800-step limit, zero-copy check in the training setup (own stream + CUDA graph), full `.npz` export (actor, critic, `log_std`, D-005), update of `rules.md` and of the "Source de vérité" of `AGENTS.md` (they name `MjxBiped`, `NativeBiped` and the constants of `train_biped.py`) — milestone: 2 — priority: high — D-021, D-022
+- [ ] Move the JAX training of the biped (`scripts/train_biped.py`, its policy and its root test lines) to `jax-examples/` once the port is done, with its versions and a short README entry — milestone: 2 — depends on: port of the biped — D-026
 - [ ] Evaluation tool in MuJoCo Warp (D-023): RM-03 protocol, speed, falls, alternating feet (contacts) — milestone: 2 — EF-08
 - [ ] Headless GIF rendering (native MuJoCo, ≤ 2 MB) and curves (CSV + matplotlib); compare a few MuJoCo Warp / native episodes — milestone: 2 — EF-09, EQ-09 — D-023
 - [ ] Baseline measurement of the current policy — milestone: 2 — EQ-05

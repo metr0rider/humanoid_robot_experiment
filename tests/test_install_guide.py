@@ -1,11 +1,14 @@
 """Tests that INSTALL.md and check_setup.py stay in step.
 
 check_setup.py tells the reader to look at INSTALL.md when it fails. These
-tests make sure every failure cause it can print still exists in the script
-and has a troubleshooting entry in the guide. They only read text files, so
-they run without JAX or a GPU.
+tests read every failure cause from the code of the script, and check that
+each one has a troubleshooting entry in the guide. They also check that the
+guide installs PyTorch from PyTorch's own index only. They only read text
+files, so they run without PyTorch or a GPU.
 """
 
+import ast
+import re
 from pathlib import Path
 
 import pytest
@@ -13,24 +16,49 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 GUIDE = ROOT / "INSTALL.md"
 SCRIPT = ROOT / "check_setup.py"
+TORCH_INDEX = "https://download.pytorch.org/whl/cu132"
 
-# The start of each FAILED message of check_setup.py. If a message changes in
-# the script, update this list and the matching entry of INSTALL.md.
-FAILURE_CAUSES = [
-    "JAX is not installed",
-    "MuJoCo or MJX is not installed",
-    "MJX could not be imported",
-    "JAX does not see any GPU",
-    "JAX could not start its GPU backend",
-    "Wrong JAX result on the GPU",
-    "The JAX computation did not run on the GPU",
-    "The MJX simulation produced NaN or infinite values",
-    "The MJX simulation did not run on the GPU",
-    "Offscreen rendering failed",
-    "Offscreen rendering gave an image of the wrong size",
-    "Offscreen rendering gave an empty image",
-    "unexpected error",
-]
+
+def literal_start(node: ast.expr) -> str:
+    """The text a message starts with, up to its first {placeholder}."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.JoinedStr):  # an f-string
+        text = ""
+        for part in node.values:
+            if not isinstance(part, ast.Constant):
+                break
+            text += part.value
+        return text
+    return ""
+
+
+def cause_of(message: str) -> str:
+    """The cause is the start of the message, before its details: " (", ":", "." or ","."""
+    return re.split(r" \(|[:.,]", message, maxsplit=1)[0].strip()
+
+
+def failure_causes() -> list[str]:
+    """Every cause check_setup.py can print after "FAILED: ", read from its code.
+
+    - each CheckFailed(...) call gives one cause, from its message;
+    - each message written "FAILED: <text>" directly gives one too (the
+      safety net for unexpected errors).
+    Text in comments is ignored, since comments are not part of the code.
+    """
+    causes = []
+    for node in ast.walk(ast.parse(SCRIPT.read_text())):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "CheckFailed" and node.args:
+            causes.append(cause_of(literal_start(node.args[0])))
+        elif isinstance(node, (ast.Constant, ast.JoinedStr)):
+            start = literal_start(node)
+            if start.startswith("FAILED: ") and len(start) > len("FAILED: "):
+                causes.append(cause_of(start[len("FAILED: "):]))
+    return sorted(set(causes))
+
+
+def troubleshooting() -> str:
+    return GUIDE.read_text().split("## 7. Troubleshooting", 1)[1]
 
 
 def test_guide_exists_where_the_script_points():
@@ -38,12 +66,45 @@ def test_guide_exists_where_the_script_points():
     assert GUIDE.is_file()
 
 
-@pytest.mark.parametrize("cause", FAILURE_CAUSES)
-def test_failure_cause_is_still_printed_by_the_script(cause):
-    assert cause in SCRIPT.read_text()
+def test_the_causes_are_found_in_the_script():
+    # Guards the reading itself: if it found nothing, the test below would
+    # check nothing and pass.
+    causes = failure_causes()
+    assert len(causes) >= 10
+    assert "" not in causes, "a CheckFailed message starts with a {placeholder}: start it with words"
+    assert "PyTorch does not see any GPU" in causes
+    assert "unexpected error" in causes
 
 
-@pytest.mark.parametrize("cause", FAILURE_CAUSES)
+@pytest.mark.parametrize("cause", failure_causes())
 def test_failure_cause_has_a_troubleshooting_entry(cause):
-    troubleshooting = GUIDE.read_text().split("## 7. Troubleshooting", 1)[1]
-    assert f"`{cause}" in troubleshooting
+    assert f"`{cause}" in troubleshooting(), f"no troubleshooting entry in INSTALL.md for: {cause}"
+
+
+def install_commands() -> list[str]:
+    """Every `pip install ...` command of the guide, in code blocks or inline in the text."""
+    return [command.strip() for command in re.findall(r"pip install[^`\n]*", GUIDE.read_text())]
+
+
+def test_torch_comes_from_pytorch_index_only():
+    torch_commands = [c for c in install_commands() if any(word.startswith("torch==") for word in c.split())]
+    assert torch_commands, "the guide must install torch"
+    for command in torch_commands:
+        # The index of PyTorch replaces PyPI for this command, and the command
+        # installs torch alone: no other package can come from that index.
+        pattern = rf"pip install (--force-reinstall )?--index-url {re.escape(TORCH_INDEX)} torch==[\w.]+"
+        assert re.fullmatch(pattern, command), command
+
+
+def test_no_command_mixes_two_package_indexes():
+    # With an extra index (and above all with "unsafe-best-match"), a package of
+    # the same name could come from either index: a dependency confusion risk.
+    # The guide may explain these options; no command may use them.
+    for command in install_commands():
+        assert "--extra-index-url" not in command, command
+        assert "unsafe-best-match" not in command, command
+
+
+def test_the_hint_of_the_script_gives_the_command_of_the_guide():
+    command = re.search(r"pip install --index-url \S+ torch==[\w.]+", SCRIPT.read_text()).group()
+    assert command in GUIDE.read_text()

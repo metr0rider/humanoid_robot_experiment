@@ -1,8 +1,8 @@
 # Installation guide
 
-This guide takes you from a freshly set up NVIDIA Jetson to a Python environment where JAX and MuJoCo run on the GPU. Follow it from top to bottom; each step says what you should see.
+This guide takes you from a freshly set up NVIDIA Jetson to a Python environment where PyTorch, Warp and MuJoCo Warp run on the GPU. Follow it from top to bottom; each step says what you should see.
 
-**Machines covered**: NVIDIA Jetson with **JetPack 7.x** (CUDA 13), tested on a Jetson AGX Thor with JetPack 7.2.2. Regular x86 PCs with an NVIDIA GPU (Linux or WSL2 on Windows) will be covered later.
+**Machines covered**: NVIDIA Jetson with **JetPack 7.x** (CUDA 13), tested on a Jetson AGX Thor with JetPack 7.2.2. Regular x86 PCs with an NVIDIA GPU (Linux or WSL2 on Windows) will be covered later; native Windows is not covered (section 8).
 
 You do not need to install anything to *read* the tutorial: every lesson shows its explanations and results. This guide is only for running the code yourself.
 
@@ -12,7 +12,7 @@ You need:
 
 - an NVIDIA Jetson already flashed with **JetPack 7.x** (CUDA 13). Flashing is not covered here: follow [NVIDIA's JetPack documentation](https://developer.nvidia.com/embedded/jetpack);
 - internet access during the installation (the packages are downloaded; an offline install is not covered);
-- about 5 GB of free disk space (JAX ships its own CUDA libraries);
+- about 7 GB of free disk space: PyTorch ships its own CUDA libraries, and the environment takes about 6 GB;
 - a terminal on the Jetson (directly or over SSH).
 
 **JetPack 6 or older (CUDA 12)**: the commands below install packages built for CUDA 13 and will not work. Upgrade JetPack first.
@@ -54,26 +54,46 @@ sudo apt install python3-venv
 
 The environment can live anywhere; `~/venvs/humanoid` is only an example.
 
-## 4. Install JAX with CUDA support
+## 4. Install PyTorch with CUDA support
 
 ```bash
-pip install "jax[cuda13]==0.12.0.1"
+pip install --index-url https://download.pytorch.org/whl/cu132 torch==2.15.0
 ```
 
-The `[cuda13]` part matters: it also installs the CUDA plugin of JAX and NVIDIA's CUDA libraries as Python packages. Without it, plain `jax` installs and works, but **only on the CPU**, without any warning. This is the most common mistake, and the check in step 6 catches it.
+PyTorch publishes its builds for each CUDA version on **its own package index**, `download.pytorch.org`; the torch of PyPI, the usual index of `pip`, can be built for another CUDA version. `--index-url` tells `pip` to take torch and the packages it needs (NVIDIA's CUDA libraries, among others) from that index only, for this command. The download is large (a few GB).
 
-## 5. Install MuJoCo, MJX and the other packages
+Check that the CUDA build was installed:
 
 ```bash
-pip install mujoco==3.17.0 mujoco-mjx==3.17.0 numpy==2.5.4 pytest==9.2.0
+pip list | grep torch
 ```
 
-- `mujoco`: the physics engine and its viewer;
-- `mujoco-mjx`: the same physics written in JAX, which runs thousands of simulations in parallel on the GPU;
-- `numpy`: arrays on the CPU, used to save trained policies;
+Expected: `torch 2.15.0+cu132`. The `+cu132` part means "built for CUDA 13.2". Without it, you have a build of PyTorch that may not use the GPU at all, and the check of step 6 will say so.
+
+Why not one single command for everything? Mixing PyTorch's index and PyPI in one command (`--extra-index-url`) lets a package of the same name come from either index, which is a known way to slip in a fake package. Two commands keep each package's origin clear.
+
+## 5. Install MuJoCo, MuJoCo Warp and the other packages
+
+```bash
+pip install mujoco==3.17.0 mujoco-warp==3.17.0 warp-lang==1.18.0 numpy==2.5.4 pyopengl==3.1.10 pytest==9.2.0
+```
+
+- `mujoco`: the physics engine, on the CPU, and its viewer;
+- `mujoco-warp`: the same physics rewritten for NVIDIA GPUs, which simulates thousands of robots at once;
+- `warp-lang`: NVIDIA Warp, the GPU library MuJoCo Warp is written with;
+- `numpy`: arrays on the CPU;
+- `pyopengl`: draws images; pinned because offscreen rendering was checked with this version;
 - `pytest`: runs the automatic tests of the repository.
 
-The versions are pinned (`==`): they are the ones this guide was tested with. Newer versions may work, but JAX and MuJoCo change fast, so results could differ.
+These packages come from PyPI. Check that torch was kept as it was:
+
+```bash
+pip list | grep torch
+```
+
+Expected: still `torch 2.15.0+cu132`.
+
+The versions are pinned (`==`): they are the ones this guide was tested with. Newer versions may work, but MuJoCo Warp, Warp and PyTorch change fast, so results could differ.
 
 **Packages of a lesson**: a lesson can need a few more packages (for example Pillow for GIFs and matplotlib for curves in lesson 00). Each lesson lists the exact versions it was run with in its `requirements-jetson.txt`. Before running a lesson, install them, for example:
 
@@ -81,7 +101,9 @@ The versions are pinned (`==`): they are the ones this guide was tested with. Ne
 pip install -r lessons/00-mujoco-warp-pytorch-basics/requirements-jetson.txt
 ```
 
-**Alternative**: if you use [uv](https://docs.astral.sh/uv/), `uv venv` and `uv pip install …` with the same package names and versions do the same job, faster.
+Its `torch==2.15.0` line is already satisfied by the build of step 4 and changes nothing.
+
+**Alternative**: if you use [uv](https://docs.astral.sh/uv/), `uv venv` and `uv pip install …` with the same options, package names and versions do the same job, faster.
 
 ## 6. Check the setup
 
@@ -91,22 +113,13 @@ From the root of the repository, with the environment activated:
 python check_setup.py
 ```
 
-The first run takes a few seconds (JAX compiles for the GPU). It must end with:
+The very first run takes about 30 seconds: Warp compiles the GPU code of MuJoCo Warp and keeps it in a cache, so the next runs take a few seconds. It must end with:
 
 ```
-OK: JAX and MJX run on the GPU (NVIDIA Thor) and MuJoCo renders offscreen. Your setup is ready.
+OK: PyTorch, Warp and MuJoCo Warp run on the GPU (NVIDIA Thor) and MuJoCo renders offscreen. Your setup is ready.
 ```
 
-The name in parentheses is your GPU.
-
-Just before the MJX simulation, you may also see these two lines:
-
-```
-Failed to import warp: No module named 'warp'
-Failed to import mujoco_warp: No module named 'warp'
-```
-
-They are harmless. MJX can optionally use another GPU backend, MuJoCo Warp, and only says that it is not installed. This tutorial does not use it. What counts is the last line, `OK` or `FAILED`.
+The name in parentheses is your GPU. Above it, the check prints the versions of the packages; they must be those of steps 4 and 5.
 
 Then run the tests:
 
@@ -114,7 +127,7 @@ Then run the tests:
 python -m pytest
 ```
 
-Expected: a last line such as `51 passed, 1 deselected in 19.73s`, with no `failed` and no `error`. The `deselected` tests are the heavy ones, skipped on purpose (they take minutes).
+Expected: a last line such as `45 passed, 1 deselected in 15.22s`, with no `failed` and no `error`. The `deselected` test is the heavy one, skipped on purpose; run it with `python -m pytest -m heavy`: it runs the heavy tests of every lesson on the GPU.
 
 If the check prints a line starting with `FAILED`, see the next section.
 
@@ -122,40 +135,36 @@ If the check prints a line starting with `FAILED`, see the next section.
 
 `check_setup.py` always ends with one `FAILED: …` line that gives the cause. Find it below.
 
-### `JAX is not installed`
+### `PyTorch is not installed`, `Warp is not installed`, `MuJoCo is not installed` or `MuJoCo Warp is not installed`
 
-Python cannot find JAX. Most often, the virtual environment is not activated: run `source ~/venvs/humanoid/bin/activate` (your prompt must start with `(humanoid)`), then try again. Otherwise, redo step 4.
+Python cannot find the package. Most often, the virtual environment is not activated: run `source ~/venvs/humanoid/bin/activate` (your prompt must start with `(humanoid)`), then try again. Otherwise, redo step 4 for PyTorch, step 5 for the others.
 
-### `MuJoCo or MJX is not installed`
+### `PyTorch does not see any GPU`
 
-Same cause as above if the environment is not activated. Otherwise, redo step 5.
+PyTorch works, but cannot use the GPU. The message says which CUDA version PyTorch was built for.
 
-### `MJX could not be imported`
+1. If it says `CPU-only build`, or a version other than 13.2, torch did not come from PyTorch's index. Reinstall it as in step 4, replacing the installed one: `pip install --force-reinstall --index-url https://download.pytorch.org/whl/cu132 torch==2.15.0` (a large download).
+2. If it says `13.2`, the GPU is hidden or not ready: check that `echo $CUDA_VISIBLE_DEVICES` prints nothing or `0`, and that `nvidia-smi` works (step 2). A reboot often helps after a JetPack update.
 
-MuJoCo works but its JAX version, MJX, fails to load. Most often `mujoco` and `mujoco-mjx` have different versions, or JAX is not the version of step 4. Check with `pip list | grep -E "mujoco|jax"`, then redo steps 4 and 5 with the exact versions of this guide.
+### `Wrong PyTorch result on the GPU`
 
-### `JAX does not see any GPU`
+PyTorch runs on the GPU but computed a wrong result. This points to a broken installation: delete the environment (`rm -rf ~/venvs/humanoid`) and follow steps 3 to 6 again.
 
-JAX works, but only on the CPU. Either JAX was installed without CUDA support, or the environment variable `JAX_PLATFORMS` is set to `cpu`.
+### `Warp does not see any GPU`
 
-1. Check `echo $JAX_PLATFORMS`: if it prints `cpu`, run `unset JAX_PLATFORMS`.
-2. Otherwise, reinstall with CUDA support: `pip install --force-reinstall "jax[cuda13]==0.12.0.1"`.
+PyTorch sees the GPU, but Warp does not. Warp prints its own error just above the check's output (a line starting with `Warp`). Check the version with `pip list | grep warp`: `warp-lang` must be 1.18.0. Redo step 5; if it persists, recreate the environment as above.
 
-### `JAX could not start its GPU backend`
+### `MuJoCo Warp could not be imported`
 
-The CUDA plugin of JAX is installed but cannot start. Usual causes:
+MuJoCo works but MuJoCo Warp fails to load. Most often `mujoco` and `mujoco-warp` have different versions, or `warp-lang` is not the one of step 5. Check with `pip list | grep -E "mujoco|warp"`, then redo step 5 with the exact versions of this guide.
 
-- the plugin was built for another CUDA version than the system: check that `pip list | grep jax` shows `jax-cuda13-plugin` with the same version as `jax`, and redo step 4;
-- the GPU is hidden: check that `echo $CUDA_VISIBLE_DEVICES` is empty or `0`;
-- the NVIDIA driver is not loaded: `nvidia-smi` must work (step 2); a reboot often helps after a JetPack update.
+### `PyTorch does not share MuJoCo Warp's memory`, `Recording a CUDA graph of MuJoCo Warp failed`
 
-### `Wrong JAX result on the GPU` or `The JAX computation did not run on the GPU`
+These are the two links between MuJoCo Warp and PyTorch that the lessons rely on: PyTorch reads the simulation's memory without copying it, and a physics step is recorded once as a CUDA graph, then replayed. They depend on the exact versions of `torch` and `warp-lang`. Check them with `pip list | grep -E "torch|warp"`, then redo steps 4 and 5 with the versions of this guide.
 
-JAX started on the GPU but the computation failed or moved elsewhere. This points to a broken installation: delete the environment (`rm -rf ~/venvs/humanoid`) and follow steps 3 to 6 again.
+### `The MuJoCo Warp simulation produced NaN or infinite values` or `The MuJoCo Warp simulation did not move the pendulums`
 
-### `The MJX simulation produced NaN or infinite values` or `The MJX simulation did not run on the GPU`
-
-MJX installed but the simulation failed on the GPU. Check that `mujoco` and `mujoco-mjx` have the same version (`pip list | grep mujoco`), then redo step 5. If it persists, recreate the environment as above.
+MuJoCo Warp ran on the GPU but its result is wrong. Check that `mujoco` and `mujoco-warp` have the same version (`pip list | grep mujoco`), then redo step 5. If it persists, recreate the environment as above.
 
 ### `Offscreen rendering failed`
 
@@ -174,6 +183,7 @@ Something the check did not foresee. The full Python error is printed just above
 
 ## 8. Other machines
 
-- **x86 PC with an NVIDIA GPU (Linux)**: not covered yet. The steps will be very close (`jax[cuda13]` or `jax[cuda12]` depending on the driver), and `check_setup.py` already works there to tell you whether the setup is right.
-- **Windows**: JAX with CUDA does not run on native Windows; use WSL2. Not covered yet.
-- **macOS, or no NVIDIA GPU**: the lessons cannot run on the GPU; you can still read them.
+- **x86 PC with an NVIDIA GPU, Linux or WSL2 on Windows**: not covered yet. The steps will be close (the PyTorch command depends on the CUDA version of the driver), and `check_setup.py` already tells you whether the setup is right.
+- **Native Windows**: not covered, by choice, even though PyTorch and Warp run there: one guide is easier to write and to test. Use WSL2.
+- **macOS, or no NVIDIA GPU**: MuJoCo Warp needs an NVIDIA GPU, so the lessons cannot run; you can still read them.
+- **JAX**: the tutorial used JAX and MJX until 2026-12-16. That code is kept as unmaintained examples in [`jax-examples/`](jax-examples/README.md), with their own installation.

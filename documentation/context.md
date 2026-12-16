@@ -9,7 +9,7 @@ Personal experimentation repository to learn physics simulation with MuJoCo and 
 - Python 3 (standalone scripts, no package; tests in `tests/`).
 - Native MuJoCo 3.x (`mujoco`): model loading, CPU simulation, viewer.
 - Target stack (D-021, D-022): MuJoCo Warp (`mujoco_warp`) and NVIDIA Warp (`warp`) for the batched GPU physics; PyTorch with CUDA for networks, PPO by hand, then RSL-RL; arrays shared without copy (`wp.to_torch`, one CUDA stream, CUDA graphs). Prototype on the biped: `features/choix-pile/b/biped_warp.py`; versions in `features/choix-pile.md`.
-- Current code, to be ported: MJX (`mujoco.mjx`, the physics in JAX) and JAX with CUDA (network, PPO, XLA compilation) in `scripts/train_biped.py` and `check_setup.py`; lesson 00 moved to the new stack on 2026-12-16 and presents JAX and MJX as the alternative.
+- Current code, to be ported: MJX (`mujoco.mjx`, the physics in JAX) and JAX with CUDA (network, PPO, XLA compilation) in `scripts/train_biped.py` (runs in a JAX environment); lesson 00 and `check_setup.py` moved to the new stack on 2026-12-16; the JAX check is kept in `jax-examples/` (D-026).
 - Planned (D-012): Pillow (GIF), matplotlib (curves), ruff (style). pytest is in use.
 - NumPy: saving the policy (`.npz`).
 - Hardware: NVIDIA Jetson AGX Thor (Linux aarch64, JetPack 7.2.2, CUDA 13.2, NVIDIA Thor GPU); checks on an x86_64 PC with an NVIDIA GPU later (EQ-11, D-018).
@@ -38,7 +38,7 @@ No personal data.
 
 ## Critical points / pitfalls
 
-- First of all, `python check_setup.py` tells whether JAX and MJX really run on the GPU: without the CUDA plugin, JAX falls back to the CPU **without any error**, and everything becomes very slow.
+- First of all, `python check_setup.py` tells whether PyTorch, Warp and MuJoCo Warp really run on the GPU: a torch installed from PyPI instead of PyTorch's index can be built for another CUDA version or for the CPU only; the check prints the CUDA version torch was built for. Its very first run takes about 30 s (Warp compiles and caches its kernels in `~/.cache/warp`).
 - Scripts `01_` to `03_` build the model path from the current folder (`os.getcwd()`): run them **from the root of the repository**. `train_biped.py` finds the models from its own location.
 - `bipede.xml` declares the RK4 integrator, but `load_model()` replaces it with `implicitfast` and 10 solver iterations: the simulated behaviour is the one of `load_model()`, not of the XML alone.
 - The biped is constrained to the sagittal plane (x and z slides, pitch rotation): it cannot fall sideways.

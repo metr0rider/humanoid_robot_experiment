@@ -35,7 +35,7 @@ Les modèles MJCF de `models/` (le robot simulé) et les constantes de `scripts/
 
 ## Technologies
 
-Python 3, MuJoCo 3 (natif et MuJoCo Warp), NVIDIA Warp, PyTorch avec CUDA (PPO à la main, puis RSL-RL), NumPy ; Pillow et matplotlib pour les résultats des leçons. Cible : NVIDIA Jetson (aarch64, GPU CUDA). Pile choisie le 2026-12-15 (D-021) : `scripts/train_biped.py` et `check_setup.py` sont encore en JAX + MJX, en cours de portage ; la leçon 00 est passée à la nouvelle pile.
+Python 3, MuJoCo 3 (natif et MuJoCo Warp), NVIDIA Warp, PyTorch avec CUDA (PPO à la main, puis RSL-RL), NumPy ; Pillow et matplotlib pour les résultats des leçons. Cible : NVIDIA Jetson (aarch64, GPU CUDA). Pile choisie le 2026-12-15 (D-021) : `scripts/train_biped.py` est encore en JAX + MJX, en cours de portage ; la leçon 00 et `check_setup.py` sont passés à la nouvelle pile ; l'ancien code JAX est gardé comme exemples dans `jax-examples/` (D-026).
 
 ## Où trouver quoi
 
@@ -44,6 +44,8 @@ Python 3, MuJoCo 3 (natif et MuJoCo Warp), NVIDIA Warp, PyTorch avec CUDA (PPO �
 | Modèles physiques hors leçons (pendule motorisé, bipède) | `models/*.xml` |
 | Leçons du tutoriel (texte, code, résultats, tests) | `lessons/NN-nom/` (leçon 00 : bases MuJoCo, MuJoCo Warp et PyTorch) |
 | Entraînement PPO du bipède et visualisation | `scripts/train_biped.py` |
+| Vérifier l'installation ; guide d'installation | `check_setup.py`, `INSTALL.md` |
+| Ancien code JAX, gardé comme exemples (non maintenu) | `jax-examples/` |
 | Pourquoi, pour qui, jalons | `documentation/cadrage.md` |
 | Règles et interdits | `documentation/rules.md` |
 | Installer, lancer, tester | `documentation/dev.md` |

@@ -1,0 +1,9 @@
+# Versions the JAX examples of this folder last ran with, on an NVIDIA Jetson
+# AGX Thor (JetPack 7.2.2, CUDA 13), on 2026-12-16. Not maintained: newer
+# versions may need changes. Install in a separate virtual environment:
+#   pip install -r jax-examples/requirements-jetson.txt
+jax[cuda13]==0.12.0.1
+mujoco==3.17.0
+mujoco-mjx==3.17.0
+numpy==2.5.4
+pyopengl==3.1.10

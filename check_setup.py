@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
 """Check that your installation is ready for the tutorial.
 
-Run it from anywhere, with the Python of your virtual environment:
+Run it from the root of the repository, with the Python of your virtual
+environment:
 
     python check_setup.py
 
 It checks, in order:
   1. the platform and the versions of the main packages;
-  2. that JAX sees a GPU;
-  3. that a small compiled JAX computation runs on that GPU;
-  4. that MJX (MuJoCo written in JAX) simulates a small model on that GPU,
-     many copies at once;
+  2. that PyTorch sees a CUDA GPU and computes correctly on it;
+  3. that Warp, NVIDIA's GPU library under MuJoCo Warp, sees that GPU;
+  4. that MuJoCo Warp simulates many small pendulums at once on the GPU,
+     that PyTorch reads their state without any copy, and that a physics
+     step can be recorded and replayed as a CUDA graph: the two ways the
+     lessons connect MuJoCo Warp and PyTorch;
   5. that MuJoCo can draw the model into an image without a window
      (offscreen rendering, used by the lessons to make images and GIFs).
 
 It ends with a line starting with "OK" (exit code 0) or "FAILED" (exit
-code 1). With the default rendering backend (EGL), nothing is written to disk
-and no window is opened.
+code 1), and the FAILED line names the cause: INSTALL.md has one
+troubleshooting entry for each cause. With the default rendering backend
+(EGL), nothing is written to disk and no window is opened.
 """
 
 from __future__ import annotations
@@ -27,14 +31,15 @@ import sys
 import traceback
 from importlib import metadata
 
-# MuJoCo picks its OpenGL backend when it first draws something, from the
-# MUJOCO_GL variable. EGL draws on the GPU without any window or display, so it
-# also works over SSH. A value set by the reader is kept.
+# MuJoCo picks its OpenGL backend when it is imported, from the MUJOCO_GL
+# variable. EGL draws on the GPU without any window or display, so it also
+# works over SSH. A value set by the reader is kept.
 os.environ.setdefault("MUJOCO_GL", "egl")
 
 INSTALL_HINT = (
-    "See INSTALL.md, or install a JAX build with CUDA support that matches your"
-    " CUDA version (for example: pip install \"jax[cuda13]\")."
+    "See INSTALL.md: PyTorch comes from PyTorch's own index"
+    " (pip install --index-url https://download.pytorch.org/whl/cu132 torch==2.15.0),"
+    " the other packages from PyPI with the versions of the guide."
 )
 
 # A tiny pendulum, written here so that this script does not depend on any
@@ -58,6 +63,9 @@ NUM_WORLDS = 64  # how many pendulums are simulated in parallel
 NUM_STEPS = 100  # how many physics steps each one takes
 IMAGE_WIDTH, IMAGE_HEIGHT = 160, 120  # size of the offscreen test image, in pixels
 
+# Printed with their versions: the first thing to compare when asking for help.
+PACKAGES = ("torch", "warp-lang", "mujoco", "mujoco-warp", "numpy", "pyopengl")
+
 
 class CheckFailed(Exception):
     """Raised by a check, with a message that tells the reader what to do."""
@@ -76,62 +84,56 @@ def print_platform() -> None:
     print(f"  architecture: {platform.machine()}")
     print(f"  python:       {platform.python_version()}")
     print("Packages")
-    # The CUDA plugin is what lets JAX use an NVIDIA GPU: a missing plugin, or
-    # one built for another CUDA version, is the most common install problem.
-    packages = (
-        "jax", "jaxlib", "jax-cuda13-plugin", "jax-cuda13-pjrt", "jax-cuda12-plugin",
-        "mujoco", "mujoco-mjx", "numpy",
-    )
-    for name in packages:
-        print(f"  {name + ':':19} {package_version(name)}")
+    for name in PACKAGES:
+        print(f"  {name + ':':13} {package_version(name)}")
 
 
-def check_gpu():
-    """Return the first GPU seen by JAX, or fail with a clear message."""
+def check_pytorch():
+    """Return PyTorch's CUDA device after a small computation on it, or fail clearly."""
     try:
-        import jax
+        import torch
     except ImportError as error:
-        raise CheckFailed(f"JAX is not installed ({error}). {INSTALL_HINT}") from error
+        raise CheckFailed(f"PyTorch is not installed ({error}). {INSTALL_HINT}") from error
 
-    # A broken or mismatched CUDA plugin makes jax.devices() raise an error.
+    # torch.version.cuda is the CUDA version this PyTorch was built for, or
+    # None for a build without CUDA (the usual result of a plain
+    # "pip install torch" from the wrong index).
+    built_for = torch.version.cuda or "none, CPU-only build"
+    print("PyTorch")
+    print(f"  built for CUDA: {built_for}")
+
+    if not torch.cuda.is_available():
+        raise CheckFailed(
+            f"PyTorch does not see any GPU (PyTorch {torch.__version__}, built for CUDA: {built_for})."
+            f" {INSTALL_HINT}"
+        )
+    device = torch.device("cuda")
+    print(f"  GPU: {torch.cuda.get_device_name(device)}")
+
+    # The sum of the squares of each row, for a batch of 3 rows at once.
+    batch = torch.arange(12.0, device=device).reshape(3, 4)
+    result = (batch * batch).sum(dim=1)
+    expected = torch.tensor([14.0, 126.0, 366.0], device=device)
+    if not torch.allclose(result, expected):
+        raise CheckFailed(f"Wrong PyTorch result on the GPU: {result.tolist()} instead of {expected.tolist()}.")
+    print(f"  ok, batch computed on {result.device}")
+    return device
+
+
+def check_warp() -> None:
+    """Start Warp and check that it sees a CUDA GPU."""
     try:
-        devices = jax.devices()
-    except RuntimeError as error:
-        message = f"JAX could not start its GPU backend ({error}). {INSTALL_HINT}"
-        raise CheckFailed(message) from error
+        import warp as wp
+    except ImportError as error:
+        raise CheckFailed(f"Warp is not installed ({error}). {INSTALL_HINT}") from error
 
-    print("JAX devices")
-    for device in devices:
-        print(f"  {device} (platform: {device.platform})")
-
-    # Without the CUDA plugin, JAX silently falls back to the CPU: check it.
-    gpus = [device for device in devices if device.platform == "gpu"]
-    if not gpus:
-        raise CheckFailed(f"JAX does not see any GPU, only: {devices}. {INSTALL_HINT}")
-    return gpus[0]
-
-
-def check_jax_computation(gpu) -> None:
-    """Compile a small batched computation and check its result."""
-    import jax
-    import jax.numpy as jnp
-
-    print("JAX computation (jit + vmap) ...", flush=True)
-
-    @jax.jit
-    def sum_of_squares(batch):
-        # vmap applies the function to every row of the batch in parallel.
-        return jax.vmap(lambda row: jnp.sum(row * row))(batch)
-
-    batch = jax.device_put(jnp.arange(12.0).reshape(3, 4), gpu)
-    result = sum_of_squares(batch)
-    expected = jnp.array([14.0, 126.0, 366.0])
-
-    if not jnp.allclose(result, expected):
-        raise CheckFailed(f"Wrong JAX result on the GPU: {result} instead of {expected}.")
-    if gpu not in result.devices():
-        raise CheckFailed(f"The JAX computation did not run on the GPU but on {result.devices()}.")
-    print(f"  ok, result computed on {gpu}")
+    wp.config.log_level = wp.LOG_WARNING  # keep warnings, hide Warp's banner
+    wp.init()
+    print("Warp")
+    if not wp.is_cuda_available():
+        raise CheckFailed(f"Warp does not see any GPU, although PyTorch does. {INSTALL_HINT}")
+    device = wp.get_device("cuda:0")
+    print(f"  ok, {device.alias}: {device.name}")
 
 
 def rendering_failed(error: Exception) -> CheckFailed:
@@ -139,70 +141,75 @@ def rendering_failed(error: Exception) -> CheckFailed:
     return CheckFailed(f"Offscreen rendering failed (MUJOCO_GL={backend}): {error!r}. See INSTALL.md.")
 
 
-def not_installed(error: Exception) -> CheckFailed:
-    return CheckFailed(
-        f"MuJoCo or MJX is not installed ({error}). Install the packages 'mujoco' and 'mujoco-mjx'."
-    )
-
-
-def check_mjx_simulation(gpu) -> None:
-    """Simulate NUM_WORLDS pendulums with MJX on the GPU."""
+def check_mujoco_warp() -> None:
+    """Simulate NUM_WORLDS pendulums with MuJoCo Warp, read them from PyTorch, replay a CUDA graph."""
     # Importing mujoco also loads the OpenGL backend chosen by MUJOCO_GL: an
     # unusable backend fails here, before any drawing.
     try:
         import mujoco
     except Exception as error:
         if package_version("mujoco") == "not installed":
-            raise not_installed(error) from error
+            raise CheckFailed(f"MuJoCo is not installed ({error}). {INSTALL_HINT}") from error
         raise rendering_failed(error) from error
 
-    # MJX is imported separately: its failures (for example mujoco and
-    # mujoco-mjx of different versions) have nothing to do with rendering.
+    # MuJoCo Warp is imported separately: its failures (for example mujoco
+    # and mujoco-warp of different versions) have nothing to do with rendering.
     try:
-        from mujoco import mjx
+        import mujoco_warp as mjw
     except Exception as error:
-        if package_version("mujoco-mjx") == "not installed":
-            raise not_installed(error) from error
+        if package_version("mujoco-warp") == "not installed":
+            raise CheckFailed(f"MuJoCo Warp is not installed ({error}). {INSTALL_HINT}") from error
         raise CheckFailed(
-            f"MJX could not be imported ({error!r}). Check that 'mujoco' and 'mujoco-mjx'"
+            f"MuJoCo Warp could not be imported ({error!r}). Check that 'mujoco' and 'mujoco-warp'"
             " have the same version. See INSTALL.md."
         ) from error
-    import jax
-    import jax.numpy as jnp
+    import torch
+    import warp as wp
 
     print(
-        f"MJX simulation ({NUM_WORLDS} worlds x {NUM_STEPS} steps;"
-        " the first compilation can take a few seconds) ...",
+        f"MuJoCo Warp ({NUM_WORLDS} worlds x {NUM_STEPS} steps; the very first run compiles"
+        " the GPU code, about 30 s on a Jetson AGX Thor) ...",
         flush=True,
     )
 
+    # PyTorch and Warp share one CUDA stream (the queue of work of the GPU),
+    # other than the default one: their work stays in order, and a CUDA graph
+    # cannot be recorded on the default stream.
+    torch.cuda.set_stream(torch.cuda.Stream())
+    wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
+
     model = mujoco.MjModel.from_xml_string(PENDULUM_XML)
-    mjx_model = mjx.put_model(model, device=gpu)
-    template = mjx.make_data(model, device=gpu)
+    warp_model = mjw.put_model(model)
+    data = mjw.make_data(model, nworld=NUM_WORLDS)  # one pendulum per "world"
 
-    # Every world starts at a different angle, so the worlds are not all identical.
-    start_angles = jnp.linspace(0.1, 1.0, NUM_WORLDS)
+    # PyTorch writes the start angles straight into MuJoCo Warp's memory.
+    qpos = wp.to_torch(data.qpos)
+    if qpos.data_ptr() != data.qpos.ptr:
+        raise CheckFailed("PyTorch does not share MuJoCo Warp's memory: wp.to_torch made a copy. See INSTALL.md.")
+    start_angles = torch.linspace(0.1, 1.0, NUM_WORLDS, device="cuda")
+    qpos[:, 0] = start_angles
 
-    def world_starting_at(angle):
-        return template.replace(qpos=template.qpos.at[0].set(angle))
+    # One step outside the recording loads the GPU code, then one step is
+    # recorded as a CUDA graph and replayed for the remaining steps.
+    mjw.step(warp_model, data)
+    try:
+        with wp.ScopedCapture() as capture:
+            mjw.step(warp_model, data)
+    except Exception as error:
+        raise CheckFailed(f"Recording a CUDA graph of MuJoCo Warp failed ({error!r}). See INSTALL.md.") from error
+    for _ in range(NUM_STEPS - 1):
+        wp.capture_launch(capture.graph)
+    torch.cuda.synchronize()
 
-    worlds = jax.vmap(world_starting_at)(start_angles)
-
-    @jax.jit
-    def simulate(worlds):
-        step_all = jax.vmap(lambda data: mjx.step(mjx_model, data))
-        return jax.lax.fori_loop(0, NUM_STEPS, lambda _, data: step_all(data), worlds)
-
-    worlds = simulate(worlds)
-    angles = worlds.qpos[:, 0]
-
-    if not bool(jnp.all(jnp.isfinite(angles))):
-        raise CheckFailed("The MJX simulation produced NaN or infinite values.")
-    if gpu not in angles.devices():
-        raise CheckFailed(f"The MJX simulation did not run on the GPU but on {angles.devices()}.")
+    angles = qpos[:, 0]  # read by PyTorch, still without copy
+    if not bool(torch.isfinite(angles).all()):
+        raise CheckFailed("The MuJoCo Warp simulation produced NaN or infinite values. See INSTALL.md.")
+    if torch.equal(angles, start_angles):
+        raise CheckFailed("The MuJoCo Warp simulation did not move the pendulums. See INSTALL.md.")
     print(
-        f"  ok, final angle of world 0: {float(angles[0]):.3f} rad,"
-        f" of world {NUM_WORLDS - 1}: {float(angles[-1]):.3f} rad"
+        f"  ok, final angle of world 0: {angles[0].item():.3f} rad,"
+        f" of world {NUM_WORLDS - 1}: {angles[-1].item():.3f} rad"
+        " (read by PyTorch without copy, CUDA graph replayed)"
     )
 
 
@@ -250,9 +257,9 @@ def check_offscreen_rendering() -> None:
 def main() -> int:
     print_platform()
     try:
-        gpu = check_gpu()
-        check_jax_computation(gpu)
-        check_mjx_simulation(gpu)
+        device = check_pytorch()
+        check_warp()
+        check_mujoco_warp()
         check_offscreen_rendering()
     except CheckFailed as failure:
         print(f"FAILED: {failure}")
@@ -261,9 +268,12 @@ def main() -> int:
         traceback.print_exc()  # full details on stderr, to help diagnose
         print(f"FAILED: unexpected error: {error!r}. {INSTALL_HINT}")
         return 1
+
+    import torch
+
     print(
-        f"OK: JAX and MJX run on the GPU ({gpu.device_kind}) and MuJoCo renders offscreen."
-        " Your setup is ready."
+        f"OK: PyTorch, Warp and MuJoCo Warp run on the GPU ({torch.cuda.get_device_name(device)})"
+        " and MuJoCo renders offscreen. Your setup is ready."
     )
     return 0
 

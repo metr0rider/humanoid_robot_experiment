@@ -18,8 +18,8 @@ lessons/NN-name/
 - **Name**: two digits, a dash, then a short name in lowercase words joined by dashes, for example `00-mujoco-warp-pytorch-basics`.
 - **Standalone**: a lesson uses only the files of its own folder. It never imports code or loads a model from another lesson, so changing a later lesson cannot break an earlier one. Some code is therefore copied from one lesson to the next, on purpose.
 - **Frozen once published**: after a lesson is published, its code, models and results no longer change. The only exceptions are a bug found later, missing information, or a security update of a package; the fix is then reported in the lesson.
-- **Exact versions**: each lesson lists the package versions it was run with, so it stays installable when JAX or MuJoCo change. `requirements-jetson.txt` holds the versions tested on the NVIDIA Jetson (JetPack 7, CUDA 13); `requirements-x86.txt`, for a PC with an NVIDIA GPU, will come later, since the packages and their versions can differ there.
-- **Real results only**: every number, curve or GIF in a lesson comes from a real run. The lesson gives what is needed to get a similar result again: the exact command, the seed, the MuJoCo and JAX versions, the hardware and the training duration. Results are close, not identical, because parallel GPU computation and learning itself vary.
+- **Exact versions**: each lesson lists the package versions it was run with, so it stays installable when PyTorch, Warp or MuJoCo change. `requirements-jetson.txt` holds the versions tested on the NVIDIA Jetson (JetPack 7, CUDA 13); `requirements-x86.txt`, for a PC with an NVIDIA GPU, will come later, since the packages and their versions can differ there.
+- **Real results only**: every number, curve or GIF in a lesson comes from a real run. The lesson gives what is needed to get a similar result again: the exact command, the seed, the MuJoCo, MuJoCo Warp and PyTorch versions, the hardware and the training duration. Results are close, not identical, because parallel GPU computation and learning itself vary.
 
 ## The text of a lesson
 
@@ -36,7 +36,7 @@ With the virtual environment activated (see [`INSTALL.md`](../INSTALL.md)):
 
 ```bash
 python -m pytest                             # from the root: root tests, then the quick tests of every lesson
-python -m pytest -m heavy                    # from the root: the heavy tests (MJX compilation, short training)
+python -m pytest -m heavy                    # from the root: the heavy tests (MuJoCo Warp on the GPU, short training)
 cd lessons/NN-name && python -m pytest       # the quick tests of one lesson only
 ```
 

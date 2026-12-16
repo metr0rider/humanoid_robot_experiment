@@ -1,0 +1,37 @@
+# JAX examples
+
+Until 2026-12-16 the tutorial used **JAX** and **MJX**, MuJoCo rewritten in JAX. It then moved to **MuJoCo Warp and PyTorch** (decision D-021 in [`documentation/architecture.md`](../documentation/architecture.md)). Lesson 00 explains why, in its section "Why the rest of the tutorial uses MuJoCo Warp and PyTorch": [`lessons/00-mujoco-warp-pytorch-basics/README.md`](../lessons/00-mujoco-warp-pytorch-basics/README.md).
+
+The JAX code is not thrown away: it is kept in this folder as **examples of JAX code**, for readers who want to compare or who work with JAX.
+
+- **Not maintained.** These files ran with the versions of [`requirements-jetson.txt`](requirements-jetson.txt). They are not updated when JAX or MuJoCo change, and the tests of the repository do not run them.
+- **A separate environment.** Install them in their own virtual environment, apart from the tutorial's one.
+
+## What is here
+
+| File | What it shows |
+|---|---|
+| [`check_setup.py`](check_setup.py) | The tutorial's setup check from the JAX period. It finds the GPU with JAX, compiles a batched computation (`jit` + `vmap`), simulates 64 pendulums with MJX in a single compiled loop (`fori_loop`), and draws an image without a window (EGL). |
+
+More will come here later: the JAX training of the biped (`scripts/train_biped.py`, after it is ported to PyTorch).
+
+Older JAX code also stays in the git history:
+- the JAX version of lesson 00 is in commit `ff9172b`, folder `lessons/00-mujoco-jax-basics/`;
+- the PPO written by hand in JAX, used to choose the stack, is in [`documentation/features/choix-pile/`](../documentation/features/choix-pile/).
+
+## Install and run
+
+On an NVIDIA Jetson with JetPack 7.x (CUDA 13), from the root of the repository:
+
+```bash
+python3 -m venv ~/venvs/jax-examples
+source ~/venvs/jax-examples/bin/activate
+pip install -r jax-examples/requirements-jetson.txt
+python jax-examples/check_setup.py
+```
+
+The check ends with a line starting with `OK`, or with `FAILED` and the cause. The installation guide of the JAX period, with one troubleshooting entry for each `FAILED` cause, is kept in the git history. To read it:
+
+```bash
+git show 5249554:INSTALL.md
+```

@@ -6,9 +6,10 @@ Target structure (D-009); moving `scripts/` into `lessons/` is in the backlog.
 
 ```
 README.md                    presentation, status, table of contents, link to the latest version
-INSTALL.md                   installation guide for JAX + CUDA, Jetson and x86, Linux or WSL2
+INSTALL.md                   installation guide for MuJoCo Warp + PyTorch with CUDA, Jetson (x86 Linux and WSL2 later, D-018, D-025)
 GLOSSARY.md                  tutorial glossary
-check_setup.py               checks that JAX and MJX run on the GPU
+check_setup.py               checks that PyTorch, Warp and MuJoCo Warp run on the GPU
+jax-examples/                JAX code kept as examples, not maintained (D-026)
 tests/                       tests of the root scripts (see tests/README.md)
 lessons/
   00-mujoco-warp-pytorch-basics/ README.md (the lesson), code, models, requirements-*.txt, tests/
@@ -22,7 +23,9 @@ checkpoints/, logs/, videos/ local, outside git
 Current structure:
 
 ```
-check_setup.py           checks that JAX and MJX run on the GPU
+check_setup.py           checks that PyTorch, Warp and MuJoCo Warp run on the GPU
+jax-examples/            JAX code kept as examples, not maintained (D-026): check_setup.py of the JAX period,
+                         README.md, requirements-jetson.txt
 GLOSSARY.md              tutorial glossary (RM-06)
 pytest.ini               root test settings: tests/ only, "heavy" marker skipped by default
 tests/                   tests of the root files and of the lesson rules (see tests/README.md)
@@ -49,7 +52,8 @@ documentation/           project management and documentation
 | `train_biped.py` — `MjxBiped` | Environment as pure JAX functions: reset, simulation step, reward, fall, automatic reset | Keeps no state outside `EnvState` |
 | `train_biped.py` — network and PPO | Actor/critic MLP, Adam, GAE, PPO loss, compiled collection | No external RL library |
 | `train_biped.py` — `NativeBiped` / `play` | Replays the policy in native MuJoCo with the viewer | Does not train; must stay identical to `MjxBiped` for the observation, the reset and the fall |
-| `check_setup.py` | Checks the setup: GPU seen by JAX, compiled computation and MJX simulation on the GPU, offscreen rendering with EGL; ends with `OK` or `FAILED` | Installs nothing; with the default EGL backend, writes no file and opens no window |
+| `check_setup.py` | Checks the setup: versions, PyTorch on the GPU, Warp sees the GPU, MuJoCo Warp simulates on the GPU (read by PyTorch without copy, replayed as a CUDA graph), offscreen rendering with EGL; ends with `OK` or `FAILED` | Installs nothing; with the default EGL backend, writes no file and opens no window |
+| `jax-examples/` | Keeps the JAX code of the tutorial's JAX period as examples, with the versions it last ran with (D-026) | Not maintained, not run by the root tests; nothing in the lessons imports it |
 
 ## Recurring procedures
 
@@ -93,3 +97,4 @@ documentation/           project management and documentation
 | D-023 | 2026-12-15 | Training and evaluation protocol in MuJoCo Warp; GIF and visualization with native MuJoCo; a common evaluator in native MuJoCo can compare policies across engines. Replaces D-015 | Same split as D-015 with the new GPU engine; the gap between MuJoCo Warp and native MuJoCo was measured of the same order as MJX's (about 1e-3 after 0.1 s, 2e-2 after 1 s on the biped, float32 contacts) | MJX for the protocol | Approved by Antoine |
 | D-024 | 2026-12-16 | Tests (quick before commit, heavy at the end of a milestone) run on the NVIDIA GPU; a GPU is required to run them, as for the lessons. Changes the test device of D-012 (JAX on CPU) | MuJoCo Warp and CUDA graphs need the GPU; the lessons already require an NVIDIA GPU, so a CPU-only path would be tested for nobody | Keep the tests without GPU physics (PPO, GAE, reward) on CPU | Approved by Antoine (scoping revision) |
 | D-025 | 2026-12-16 | The installation guide covers Linux and WSL2 only; native Windows is excluded by choice, even though PyTorch and Warp run on it | A single guide to write and test; WSL2 will be checked with the x86 PC (D-018) | Say that native Windows may work, without support | Approved by Antoine (scoping revision) |
+| D-026 | 2026-12-16 | JAX code leaves the tutorial but is kept, in a root folder `jax-examples/` of JAX code examples: the JAX `check_setup.py` now, `scripts/train_biped.py` after its port (backlog). Each file keeps the versions it last ran with (`jax-examples/requirements-jetson.txt`); not maintained, not collected by the root `pytest` (`testpaths = tests`) | Antoine's choice: readers who use JAX keep working examples, and the comparison of D-021 stays visible | Delete the JAX code (history only); keep it in place next to the new code | Approved by Antoine |
