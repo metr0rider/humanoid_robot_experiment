@@ -24,8 +24,8 @@ python check_setup.py
 # Enable the project git hook (once per clone)
 git config core.hooksPath .githooks
 
-# Lesson 00 (pendulum): six scripts, run in order, from any folder
-python lessons/00-mujoco-jax-basics/01_model.py   # ... to 06_render_gif.py
+# Lesson 00 (pendulum): seven scripts, run in order, from any folder
+python lessons/00-mujoco-warp-pytorch-basics/01_model.py   # ... to 07_render_gif.py
 
 # Train the biped (overwrites scripts/biped_policy.npz)
 python scripts/train_biped.py --train --steps 20000000

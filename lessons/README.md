@@ -15,7 +15,7 @@ lessons/NN-name/
   tests/                 tests of the lesson's code
 ```
 
-- **Name**: two digits, a dash, then a short name in lowercase words joined by dashes, for example `00-mujoco-jax-basics`.
+- **Name**: two digits, a dash, then a short name in lowercase words joined by dashes, for example `00-mujoco-warp-pytorch-basics`.
 - **Standalone**: a lesson uses only the files of its own folder. It never imports code or loads a model from another lesson, so changing a later lesson cannot break an earlier one. Some code is therefore copied from one lesson to the next, on purpose.
 - **Frozen once published**: after a lesson is published, its code, models and results no longer change. The only exceptions are a bug found later, missing information, or a security update of a package; the fix is then reported in the lesson.
 - **Exact versions**: each lesson lists the package versions it was run with, so it stays installable when JAX or MuJoCo change. `requirements-jetson.txt` holds the versions tested on the NVIDIA Jetson (JetPack 7, CUDA 13); `requirements-x86.txt`, for a PC with an NVIDIA GPU, will come later, since the packages and their versions can differ there.

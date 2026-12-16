@@ -4,15 +4,15 @@
 
 ## 🟡 In progress (En cours)
 
-- Lesson 00: MuJoCo and JAX basics on the pendulum — see `documentation/features/lecon-00.md`
-  - [x] Step 1 — Lesson folder: model, `pytest.ini`, requirements, README skeleton
-  - [x] Step 2 — Scripts `01` to `06`, curve
-  - [x] Step 3 — Quick and heavy tests
-  - [x] Step 4 — Run everything on the Jetson, outputs in the sheet
-  - [x] Step 5 — Lesson text and glossary
-  - [x] Step 6 — Remove old scripts, README step 3, docs
-  - [ ] Step 7 — Antoine: fresh venv, review, approval (paused 2026-12-15: the lesson is modified for the new stack, D-021)
-  - [ ] Step 8 — Modify the lesson for MuJoCo Warp + PyTorch: rename the folder (e.g. `00-mujoco-warp-pytorch-basics`), scripts 03 to 05 (zero copy, CUDA graph, batch speed), tools section (why this stack, with the measured comparison; JAX, MJX, Brax as the alternative; Stable-Baselines3 and its limits), glossary, tests, `requirements-jetson.txt`, README step 3 and its biped line; PyTorch tensors only (autograd in lesson 01). Revise the sheet first (`/kit:feature`: title, criteria such as the 10⁻⁵ rad agreement, plan) and have it approved; then step 7
+- Lesson 00: MuJoCo, MuJoCo Warp and PyTorch basics on the pendulum — see `documentation/features/lecon-00.md`
+  - [x] Steps 1 to 6 — JAX version written and run (2026-12-15, commit `ff9172b`)
+  - [x] Step 8 — Sheet revised for the new stack: criteria, plan (approved 2026-12-16)
+  - [x] Step 9 — Code: folder `00-mujoco-warp-pytorch-basics`, `pendulum.py`, scripts `03` to `07`, requirements
+  - [x] Step 10 — Quick and heavy tests on the GPU (zero copy, MuJoCo Warp versus native)
+  - [x] Step 11 — Runs on the Jetson, MJX measured side by side, outputs in the sheet
+  - [x] Step 12 — Lesson text, glossary, README step 3, pointers
+  - [ ] Then: the install guide task (backlog), needed by criterion 8
+  - [ ] Step 7 — Antoine: fresh venv with the new `INSTALL.md`, review, links, approval
 
 <!-- One task at a time. Format:
 - <Title> — see `documentation/features/<name>.md`

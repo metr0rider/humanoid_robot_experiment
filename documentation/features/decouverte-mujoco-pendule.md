@@ -2,7 +2,7 @@
 
 **Status**: ✅ Done
 
-> These scripts and `models/pendule.xml` were replaced by lesson 00 on 2026-12-15 (`lessons/00-mujoco-jax-basics/`, sheet `lecon-00.md`): the model is translated there, the MuJoCo Warp script became MJX (D-008). The text below describes them as they were.
+> These scripts and `models/pendule.xml` were replaced by lesson 00 on 2026-12-15 (`lessons/00-mujoco-warp-pytorch-basics/`, sheet `lecon-00.md`): the model is translated there, the MuJoCo Warp script became MJX (D-008), then MuJoCo Warp again on 2026-12-16 with the new stack (D-021). The text below describes them as they were.
 **Priority**: normal
 **Milestone**: outside milestones (before the scoping)
 **Requirements covered**: none (learning)

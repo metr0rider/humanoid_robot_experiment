@@ -78,7 +78,7 @@ The versions are pinned (`==`): they are the ones this guide was tested with. Ne
 **Packages of a lesson**: a lesson can need a few more packages (for example Pillow for GIFs and matplotlib for curves in lesson 00). Each lesson lists the exact versions it was run with in its `requirements-jetson.txt`. Before running a lesson, install them, for example:
 
 ```bash
-pip install -r lessons/00-mujoco-jax-basics/requirements-jetson.txt
+pip install -r lessons/00-mujoco-warp-pytorch-basics/requirements-jetson.txt
 ```
 
 **Alternative**: if you use [uv](https://docs.astral.sh/uv/), `uv venv` and `uv pip install …` with the same package names and versions do the same job, faster.

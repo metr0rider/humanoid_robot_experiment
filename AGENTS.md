@@ -35,14 +35,14 @@ Les modèles MJCF de `models/` (le robot simulé) et les constantes de `scripts/
 
 ## Technologies
 
-Python 3, MuJoCo 3 (natif et MuJoCo Warp), NVIDIA Warp, PyTorch avec CUDA (PPO à la main, puis RSL-RL), NumPy ; Pillow et matplotlib pour les résultats des leçons. Cible : NVIDIA Jetson (aarch64, GPU CUDA). Pile choisie le 2026-12-15 (D-021) : `scripts/train_biped.py`, `check_setup.py` et la leçon 00 sont encore en JAX + MJX, en cours de portage.
+Python 3, MuJoCo 3 (natif et MuJoCo Warp), NVIDIA Warp, PyTorch avec CUDA (PPO à la main, puis RSL-RL), NumPy ; Pillow et matplotlib pour les résultats des leçons. Cible : NVIDIA Jetson (aarch64, GPU CUDA). Pile choisie le 2026-12-15 (D-021) : `scripts/train_biped.py` et `check_setup.py` sont encore en JAX + MJX, en cours de portage ; la leçon 00 est passée à la nouvelle pile.
 
 ## Où trouver quoi
 
 | Besoin | Fichier |
 |---|---|
 | Modèles physiques hors leçons (pendule motorisé, bipède) | `models/*.xml` |
-| Leçons du tutoriel (texte, code, résultats, tests) | `lessons/NN-nom/` (leçon 00 : bases MuJoCo et JAX) |
+| Leçons du tutoriel (texte, code, résultats, tests) | `lessons/NN-nom/` (leçon 00 : bases MuJoCo, MuJoCo Warp et PyTorch) |
 | Entraînement PPO du bipède et visualisation | `scripts/train_biped.py` |
 | Pourquoi, pour qui, jalons | `documentation/cadrage.md` |
 | Règles et interdits | `documentation/rules.md` |

@@ -1,0 +1,15 @@
+# Exact versions this lesson was run with, on an NVIDIA Jetson AGX Thor
+# (JetPack 7.2.2, CUDA 13). PyTorch built for CUDA comes from PyTorch's own
+# package index: install it first as INSTALL.md shows, then the rest with:
+#   pip install -r requirements-jetson.txt
+torch==2.15.0
+mujoco==3.17.0
+mujoco-warp==3.17.0
+warp-lang==1.18.0
+numpy==2.5.4
+pillow==13.0.0
+matplotlib==3.11.2
+pytest==9.2.0
+# Pulled in by mujoco; pinned because image drawing (07_render_gif.py, EGL)
+# was checked with this version, and the resolver would otherwise pick 4.x.
+pyopengl==3.1.10

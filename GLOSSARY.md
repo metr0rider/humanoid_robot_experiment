@@ -8,43 +8,55 @@ Format of an entry (checked by `tests/test_lessons_structure.py`): a `### Term` 
 
 The most common optimizer: it changes each parameter of a neural network in the direction that reduces the error, with a step size adapted to each parameter.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### Autograd
+
+PyTorch's automatic computation of derivatives: it records the operations done on tensors, then computes how the result changes with each number. Learning uses it to know in which direction to change each parameter of a neural network.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Batch
 
 A group of many inputs processed together, for example the start angles of 4 096 pendulums. On a GPU, up to a point, a batch takes barely longer than a single input: in lesson 00, 1 024 pendulums take about as long as one.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Body
 
 In MuJoCo, a rigid part of a robot, such as the bar or the ball of the pendulum. Bodies are nested: a body attached to another one moves with it.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Brax
 
 A JAX library of ready-made reinforcement learning algorithms (PPO, SAC…), made by Google, which trains on MJX environments on the GPU. The JAX counterpart of Stable-Baselines3.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### CUDA
 
-NVIDIA's platform for running general computations on its GPUs. JAX uses it, through a plugin, to run its computations on the GPU. On a Jetson it comes with JetPack; on a PC, with the NVIDIA driver and the CUDA libraries installed by JAX.
+NVIDIA's platform for running general computations on its GPUs. PyTorch and Warp use it to run their computations on the GPU. On a Jetson it comes with JetPack; on a PC, with the NVIDIA driver and the CUDA libraries installed with PyTorch.
 
-First used in: [`INSTALL.md`](INSTALL.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### CUDA graph
+
+A recording of a sequence of GPU programs (kernels), replayed later with a single command. It removes the cost of sending the kernels one by one from Python: in lesson 00, it makes MuJoCo Warp up to 17 times faster.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### CUDA stream
+
+A queue in which the GPU receives its work, done in order. PyTorch and Warp share one dedicated stream in this tutorial, because a CUDA graph cannot be recorded on the default one.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Degree of freedom
 
 One number needed to describe the position of a robot. A pendulum has one (its angle); the 2D biped has nine.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
-
-### DLPack
-
-A common format to share an array between libraries without copying it, for example between JAX and PyTorch on the GPU.
-
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### EGL
 
@@ -56,13 +68,13 @@ First used in: [`README.md`](README.md), step 2
 
 A JAX library, made by Google, to build neural networks from layers. The JAX counterpart of PyTorch's `torch.nn`.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Geom
 
 In MuJoCo, a shape attached to a body (capsule, sphere, box…). It gives the body its look, its collisions and, through its density, its mass.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### GPU
 
@@ -74,19 +86,19 @@ First used in: [`README.md`](README.md)
 
 In JAX, `jax.grad` turns a function into the function that computes its derivative. Learning uses it to know in which direction to change each number of a neural network.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Gymnasium
 
 A Python library that defines a standard interface for reinforcement learning environments (an action in, an observation and a reward out), with classic examples such as a pendulum to swing up.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### JAX
 
-A Python library for numerical computing, similar to NumPy, that can compile computations and run them on the GPU. MJX and the learning code of the tutorial are written with it.
+A Python library for numerical computing, similar to NumPy, that can compile computations and run them on the GPU. MJX is written with it; lesson 00 presents it as the alternative to PyTorch.
 
-First used in: [`README.md`](README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### JetPack
 
@@ -104,37 +116,49 @@ First used in: [`README.md`](README.md), step 2
 
 In MuJoCo, how a body can move relative to its parent. A hinge joint is a rotation around one axis, like the pivot of the pendulum.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### Kernel
+
+A program that runs on the GPU, on many values at once. One step of MuJoCo Warp launches many small kernels, one for each stage of the physics.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### MJCF
 
 The XML file format in which MuJoCo models are written: bodies, joints, geoms, motors and simulation options.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### MjData
 
 The state of a MuJoCo simulation: everything that changes at each step, such as the time, the joint positions (`qpos`) and speeds (`qvel`).
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### mjlab
+
+A framework that builds robot learning tasks on MuJoCo Warp, with RSL-RL for the learning. The tutorial may use it after lesson 03.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### MjModel
 
 A MuJoCo model loaded in memory: everything that does not change during a simulation, such as masses, sizes and the timestep.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### MJX
 
-MuJoCo rewritten in JAX. It runs the same physics as MuJoCo, but on the GPU and for many copies of a model at once.
+MuJoCo rewritten in JAX, for many copies of a model at once on the GPU. Lesson 00 presents it as the alternative to MuJoCo Warp: faster on very small models, slower on robots with contacts.
 
-First used in: [`README.md`](README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Moment of inertia
 
 How hard a body is to turn around an axis: it grows with the mass and, even more, with its distance from the axis.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### MuJoCo
 
@@ -144,21 +168,27 @@ First used in: [`README.md`](README.md)
 
 ### MuJoCo Playground
 
-A collection of ready-made MJX environments from Google DeepMind (pendulums, walking robots, robot hands), made to be trained with Brax.
+A collection of ready-made training environments from Google DeepMind (pendulums, walking robots, robot hands). Up to version 0.2, written in JAX for MJX and trained with Brax; from version 1.0, written in PyTorch on MuJoCo Warp and trained with RSL-RL.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### MuJoCo Warp
+
+MuJoCo rewritten for NVIDIA GPUs by Google DeepMind and NVIDIA, with Warp: the same physics, from the same model files, for thousands of copies of a robot at once. The tutorial's physics engine on the GPU.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Neural network
 
 A function made of many adjustable numbers, organized in layers, that turns inputs (what the robot's sensors measure) into outputs (motor commands). Learning means adjusting those numbers.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Observation
 
 Everything a robot's sensors measure at a given instant, gathered into a list of numbers: it is the input of the neural network that controls the robot.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Offscreen rendering
 
@@ -170,61 +200,73 @@ First used in: [`README.md`](README.md), step 2
 
 A JAX library of optimizers (Adam and others), made by Google. The JAX counterpart of PyTorch's `torch.optim`.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Optimizer
 
 The part of learning that changes the parameters of a neural network, a small step at a time, in the direction given by the derivatives of the error.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Period
 
 The time a pendulum takes for one full swing, there and back. It can be computed by hand, which makes it a good check of a simulation.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### PPO
 
 Proximal Policy Optimization, a widely used reinforcement learning algorithm. Lessons 01 and 02 write it by hand in JAX.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### PyTorch
 
-The most widely used Python library for neural networks. The tutorial does not use it in lessons 00 to 02.
+The most widely used Python library for neural networks, made by Meta: tensors on the GPU, automatic derivatives, layers and optimizers. The tutorial computes and learns with it.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### qpos
 
 In MuJoCo, the array of joint positions in `MjData`. For the pendulum, `qpos[0]` is its angle in radians.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Reinforcement learning
 
 A way of learning by trial and error: an agent acts, receives a reward, and gradually learns which actions bring the most reward. Lessons 01 and 02 are about it.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### RSL-RL
+
+A compact PPO library in PyTorch, from ETH Zurich, made for thousands of environments on the GPU. It comes in lesson 03, after PPO has been written by hand.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Sensor
 
 A device that measures something on a robot: the angle or speed of a joint, a force, the tilt of the body (inertial unit), or an image (camera). In simulation, MuJoCo computes what each sensor would measure.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Stable-Baselines3
 
 A Python library of ready-made reinforcement learning algorithms, built on PyTorch. The tutorial does not use it in lessons 00 to 02.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### Tensor
+
+PyTorch's array of numbers, which can live in the GPU's memory; an operation on a tensor applies to all its elements at once.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Timestep
 
 The duration of one simulation step: 2 ms for the pendulum. A smaller timestep is more accurate but slower.
 
-First used in: [lesson 00](lessons/00-mujoco-jax-basics/README.md)
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Virtual environment
 
@@ -237,3 +279,21 @@ First used in: [`README.md`](README.md)
 Short for "vectorizing map". In JAX, `jax.vmap` turns a function written for one example into a function that handles a whole batch at once, in parallel.
 
 First used in: [`README.md`](README.md), step 2
+
+### Warp
+
+An NVIDIA library to write GPU programs (kernels) in Python. MuJoCo Warp is written with it; its arrays can be shared with PyTorch without copy.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### World
+
+In MuJoCo Warp, one copy of the simulated scene in a batch: 1 024 worlds are 1 024 pendulums simulated at once, each in its own state.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### Zero copy
+
+Sharing the same data in memory between two libraries instead of copying it. In this tutorial, PyTorch reads and writes the state of MuJoCo Warp directly in the GPU's memory.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)

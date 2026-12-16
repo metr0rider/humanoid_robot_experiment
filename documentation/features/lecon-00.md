@@ -1,6 +1,6 @@
-# Feature: Lesson 00 — MuJoCo and JAX basics on the pendulum
+# Feature: Lesson 00 — MuJoCo basics on the pendulum (being moved from JAX to MuJoCo Warp + PyTorch)
 
-**Status**: 🟡 In progress
+**Status**: 🟡 In progress — revised for the new stack (D-021), plan approved 2026-12-16
 **Priority**: high
 **Milestone**: 1 — Foundations + lesson 00
 **Requirements covered**: EF-03 (MJCF, simulation, `jit`, `vmap`, batched GPU simulation with MJX, environment and methods), EF-06 (results visible without running anything); RM-01, RM-02, RM-04, RM-06, RM-08; EQ-01, EQ-04, EQ-06, EQ-12, EQ-13; decisions D-007/D-019 (English), D-008 (MJX only), D-009, D-011, D-012, D-013, D-015, D-020
@@ -308,3 +308,160 @@ Antoine installed, himself, `stable-baselines3==2.9.2`, `gymnasium==1.4.0`, `far
 ### Stack change (2026-12-15)
 
 Step 7 (Antoine's approval) paused: Antoine chose MuJoCo Warp + PyTorch + RSL-RL for the rest of the tutorial (D-021, `choix-pile.md`). This task stays in progress: the lesson is modified, not replaced (step 8 in `tasks.md`): renamed folder, JAX / MJX parts (scripts 03 to 05, *Concepts*) rewritten for the new stack; the model, scripts 01, 02, 06, tests, results, tools presentation and glossary are kept and adapted. The modification waits for the scoping revision (EF-03).
+
+## Revision for the new stack (2026-12-16)
+
+The scoping revision (2026-12-16) rewrote EF-03: lesson 00 teaches MuJoCo, MuJoCo Warp and PyTorch (MJCF, CPU simulation, batched GPU simulation with MuJoCo Warp, PyTorch tensors on the GPU, arrays shared without copy, CUDA graph); JAX and MJX are presented as the alternative, with the reasons of the choice. Autograd, networks and the optimizer move to lesson 01. Tests run on the GPU (D-024); Linux and WSL2 only (D-025).
+
+### State observed (2026-12-16, `~/venvs/warp_torch`: MuJoCo 3.17.0, MuJoCo Warp 3.17.0, Warp 1.18.0, PyTorch 2.15.0+cu132)
+
+Probe from the scratchpad, read-only on the project, with the lesson's `pendulum.xml`:
+
+| Measure | Value |
+|---|---|
+| MuJoCo Warp (float32) versus native MuJoCo, 2 500 steps from 0.6 rad | largest difference 6.9 × 10⁻⁷ rad: criterion 4 (10⁻⁵ rad) still holds |
+| Zero copy | `wp.to_torch(d.qpos)` is the same GPU buffer as MuJoCo Warp's (same address before and after the steps) |
+| Python loop of `mjw.step`, 2 500 steps | about 8.2 to 9.2 s whatever the batch size (1 to 16 384): the cost is the kernel launches, 3.3 to 3.7 ms per step |
+| Same, replayed as a CUDA graph (one step per graph) | 1: 5 190 steps/s; 64: 0.32 M; 1 024: 3.6 M; 4 096: 8.6 M; 16 384: 11.9 M; 65 536: 12.5 M steps/s |
+| Several steps per graph (50 or 2 500) | no gain (2 500 steps per graph is slower): the GPU work per step dominates once the graph is used |
+| Earlier MJX measure (2026-12-15, `jax_thor_test`, a whole rollout compiled with `lax.scan`) | 4 096 pendulums × 2 500 steps in 0.36 s: about 29 M steps/s |
+
+So on this tiny model (one joint, no contact), MJX was faster than MuJoCo Warp; on the biped with contacts, MuJoCo Warp was 7 times faster than MJX (`choix-pile.md`, 1 024 environments). The two MJX and Warp numbers come from different venvs and runs: to measure again side by side before writing it in the lesson.
+
+### Open questions of the revision
+
+- [x] 10. Folder name: `00-mujoco-warp-pytorch-basics` (README and lesson links updated)?
+- [x] 11. Scripts: `03_pytorch_tensors.py` (tensors on the GPU, a batched computation instead of `jit`/`vmap`), `04_warp_one_pendulum.py` (MuJoCo Warp versus native, curve), `05_warp_many_pendulums.py` (speed table, Python loop versus CUDA graph), `06_zero_copy.py` (reading the batch's angles as a PyTorch tensor without copy), `07_render_gif.py` (renamed): seven scripts, or zero copy folded into `05`?
+- [x] 12. The pendulum speed comparison with MJX (MJX faster on this tiny model, MuJoCo Warp faster on the biped): measure both side by side and show it in the lesson?
+- [x] 13. *The tools*: keep the runnable JAX examples (Flax/Optax, Brax with its patch) as the alternative, or shorten them to a description and a link? "Why the rest of the tutorial uses JAX and MuJoCo" becomes "Why MuJoCo Warp and PyTorch", with the measured comparison of `choix-pile.md`; RSL-RL and mjlab added as what comes later.
+- [x] 14. Order with the install guide task: criterion 8 (fresh venv with `INSTALL.md`) needs the new guide. Code and text of the lesson first, then the install guide task, then step 7 of this lesson?
+- [x] 15. The JAX version of the lesson: kept in git history only, or in a tag before the change?
+
+Answers (Antoine, 2026-12-16): 10, `00-mujoco-warp-pytorch-basics`; 11, seven scripts, one idea each; 12, measure MJX and MuJoCo Warp side by side on the pendulum and explain it with the biped's number (the speed depends on the model); 13, shorten the JAX part (description, side-by-side table, links; the long Flax and Brax code examples go), keep the PyTorch example and Stable-Baselines3 with its limits; 14, lesson code and text first, then the install guide task, then step 7; 15, the JAX version stays in git history (`ff9172b`), no tag.
+
+Plan approved by Antoine on 2026-12-16, with the side-by-side measure kept, and one request for the text: say clearly that the tutorial goes with MuJoCo Warp because that is the direction MuJoCo seems to take, while MJX, even if maintained, no longer seems to have a maintained dedicated reinforcement learning library (criterion 10).
+
+### Revised acceptance criteria (new stack)
+
+They replace criteria 1 to 11 above, whose proofs were for the JAX version; criterion 12 is new.
+
+| No. | Criterion | Proof | Status |
+|---|---|---|---|
+| 1 | Each of the seven scripts runs from the root and from another folder, without display, and prints its result in English | Run on the Jetson in `~/venvs/warp_torch`, from the root and from another folder, `DISPLAY` unset; outputs in Notes | ✅ proven on 2026-12-16 (seven scripts, root and other folder, no display, exit 0) |
+| 2 | The lesson passes the structure test (RM-01 sections, `pytest.ini`) and contains *The robot* | `tests/test_lessons_structure.py` | ✅ proven on 2026-12-16 (root suite 47 passed) |
+| 3 | Quick tests: model sizes, period within 2 % of theory, clear message for a missing or invalid model; no GPU gives a clear message pointing to `check_setup.py` (EQ-06) | `lessons/00-…/tests/` (quick, on the GPU, D-024) | ✅ proven on 2026-12-16 (8 quick passed, including the no-GPU message) |
+| 4 | Heavy tests: MuJoCo Warp on the GPU follows native MuJoCo within 10⁻⁵ rad over 5 s; a batch gives one different result per start angle; a PyTorch tensor from `wp.to_torch` is the same memory as MuJoCo Warp's and sees the steps without copy | Same folder, marked `heavy` | ✅ proven on 2026-12-16 (3 heavy passed; gap 6.9 × 10⁻⁷ rad; they fail if the view is a copy) |
+| 5 | Every number, curve and GIF of the lesson comes from a run recorded in this sheet, with command, versions, hardware and duration | Review against Notes | ✅ 2026-12-16: every value of the lesson's text and *Results* taken from the Notes of this sheet |
+| 6 | The GIF shows the pendulum, every image has an alt text, important results are also written as text (EQ-13) | Review | ✅ 2026-12-16: GIF frame and curve looked at; alt texts on both; results also as text |
+| 7 | Every new term (for example MuJoCo Warp, Warp, tensor, kernel, CUDA graph, CUDA stream, zero copy) is defined where it first appears and is in `GLOSSARY.md`; terms no longer used by any lesson are checked | Review with the list of terms; glossary test | ✅ 2026-12-16: 11 terms added, 4 rewritten, DLPack removed; glossary tests pass |
+| 8 | `requirements-jetson.txt` lists the exact versions (PyTorch from its CUDA index only); in a fresh venv installed with the new `INSTALL.md`, every script and test runs | Manual check by Antoine, after the install guide task | ⬜ |
+| 9 | The old folder name and the JAX scripts are referenced nowhere outside history and finished sheets; README step 3 and its biped line describe the new stack | `grep`; review | ✅ 2026-12-16: `grep` clean outside history and finished sheets; README step 3 rewritten |
+| 10 | *The tools* presents MuJoCo, MuJoCo Warp and PyTorch (used), MJX and JAX as the alternative (shortened), Stable-Baselines3 with its limits, RSL-RL and mjlab as what comes later, and why this stack with the measured numbers of `choix-pile.md`; the text stresses the main reason asked by Antoine: MuJoCo itself seems to be heading towards MuJoCo Warp, while MJX, still maintained, no longer seems to have a maintained reinforcement learning library made for it (Brax lags behind JAX, seen 2026-12-15); each such claim backed by a source or an observation; every link opens | Review; links clicked by Antoine | 🟡 text written with sources (Notes, step 12); links to click by Antoine |
+| 11 | Antoine has read the lesson and approved it (RM-08) | Approval in this sheet, dated | ⬜ |
+| 12 | The lesson shows MJX and MuJoCo Warp measured side by side on the pendulum (same machine, same day, compilation and capture shown apart) and explains why the result differs on the biped | Measure in Notes (both venvs), review | ✅ 2026-12-16: measured side by side (Notes) and explained in the lesson |
+
+Not applicable: as above (no training, no policy, x86 later).
+
+### Revised plan
+
+- [x] Step 8 — Revise this sheet: state observed, questions 10 to 15, criteria, plan; approved by Antoine on 2026-12-16.
+- [x] Step 9 — Code: rename the folder to `00-mujoco-warp-pytorch-basics`; `pendulum.py` helpers for MuJoCo Warp (one pendulum, a batch, the CUDA-graph replay on a dedicated stream, a clear no-GPU message); scripts `03_pytorch_tensors.py`, `04_warp_one_pendulum.py` (curve native versus MuJoCo Warp), `05_warp_many_pendulums.py` (speed table, Python loop and CUDA graph, capture apart), `06_zero_copy.py`, `07_render_gif.py`; `requirements-jetson.txt` (criteria 1, 4).
+- [x] Step 10 — Tests: quick and heavy adapted (MuJoCo Warp versus native, batch, zero copy, no-GPU message); root suite and `-m heavy` in `warp_torch` (criteria 2, 3, 4).
+- [x] Step 11 — Runs on the Jetson: the seven scripts from the root and another folder, no display; MJX measured side by side in `jax_thor_test` with a scratchpad script on the same pendulum and sizes; outputs, versions, durations in Notes; look at the GIF and the curve (criteria 1, 5, 6, 12).
+- [x] Step 12 — Text: *Concepts* for the new stack (tensors, MuJoCo Warp, zero copy, CUDA graph, speed and why it depends on the model), *The tools* shortened and "Why MuJoCo Warp and PyTorch", *Results*, glossary; README step 3 and biped line; pointers in `architecture.md`, `dev.md`, `AGENTS.md`; `grep` for leftovers (criteria 5, 6, 7, 9, 10, 12).
+- [ ] Then: the install guide task (backlog, milestone 1), which this lesson's criterion 8 needs.
+- [ ] Step 7 — Antoine: fresh venv with the new `INSTALL.md`, review, links, approval (criteria 8, 10, 11).
+
+### Reference run for the new stack (steps 9 to 11), 2026-12-16
+
+Hardware: NVIDIA Jetson AGX Thor (JetPack 7.2.2, CUDA 13.2 driver, NVIDIA Thor GPU). Venv `~/venvs/warp_torch`: PyTorch 2.15.0+cu132, Warp 1.18.0, MuJoCo 3.17.0, MuJoCo Warp 3.17.0, NumPy 2.5.4, Pillow 13.0.0, matplotlib 3.11.2.
+
+Code (step 9): folder renamed `lessons/00-mujoco-warp-pytorch-basics/`; `pendulum.py` keeps the CPU part and replaces the MJX part with `start_gpu` (GPU check with a message pointing to `check_setup.py`, one CUDA stream shared by PyTorch and Warp, Warp's information messages hidden with `wp.config.log_level = wp.LOG_WARNING`), `warp_batch`, `warp_trajectory`, `record_step`, `replay`; scripts `03_pytorch_tensors.py`, `04_warp_one_pendulum.py`, `05_warp_many_pendulums.py`, `06_zero_copy.py`, `07_render_gif.py` (the former `06`, unchanged); `requirements-jetson.txt` without JAX. The template's `pytest.ini` and the examples of `tests/test_lessons_structure.py` no longer name MJX or the old folder.
+
+Tests (step 10), in `warp_torch`: lesson folder, 8 quick passed (new: no GPU gives a clear message) and 3 heavy passed (MuJoCo Warp versus native within 10⁻⁵ rad; batch of 8 with one result each, the first one equal to a lone CPU pendulum within 10⁻⁵ rad; zero copy: same address, the view changes after a step, a value written by PyTorch is read by Warp). Sabotage check: with `warp_batch` returning a copy (`.clone()`) instead of the view, the 3 heavy tests fail. Root suite: 47 passed, 1 skipped (`test_check_setup.py`, which still imports JAX: install guide task), 1 deselected.
+
+Runs (step 11): the seven scripts from the root (`python lessons/00-mujoco-warp-pytorch-basics/NN_….py`) and from `documentation/features/` (`python ../../lessons/…`), `DISPLAY` unset: all exit 0. Durations from the root: 01 0.3 s, 02 0.3 s, 03 3.0 s, 04 13.7 s, 05 56.5 s, 06 4.4 s, 07 1.3 s. `01` and `02` print the same as on 2026-12-15 (period 1.417 s simulated, 1.418 s by hand, 0.1 %).
+
+`03_pytorch_tensors.py`:
+```
+PyTorch runs on: NVIDIA Thor
+One angle: 0.0873 m
+5 angles at once:
+  angle 0.00 rad -> height 0.0000 m
+  angle 0.25 rad -> height 0.0155 m
+  angle 0.50 rad -> height 0.0612 m
+  angle 0.75 rad -> height 0.1342 m
+  angle 1.00 rad -> height 0.2298 m
+10 million angles, first call (loads the GPU code): 2.7 ms
+10 million angles, second call: 1.2 ms
+```
+
+`04_warp_one_pendulum.py`:
+```
+GPU: NVIDIA Thor
+MuJoCo Warp simulation of 2500 steps: 10.0 s (loading the GPU code included)
+Largest difference between MuJoCo (CPU) and MuJoCo Warp (GPU): 6.9e-07 rad
+Curve written to results/angle_mujoco_vs_warp.png
+```
+The curve was looked at: the two curves lie on each other over the 5 s.
+
+`05_warp_many_pendulums.py`, the run kept in `results/speed.csv` (from `documentation/features/`; the run from the root gave the same within 3 %):
+```
+GPU: NVIDIA Thor
+Each pendulum is simulated for 2500 steps (5 s)
+ pendulums  Python loop   record  CUDA graph   steps/s, loop  steps/s, graph
+         1       8.28 s   0.05 s      0.48 s             302           5,245
+        64       8.30 s   0.01 s      0.51 s          19,274         316,018
+      1024       8.39 s   0.01 s      0.72 s         305,088       3,546,825
+      4096       8.75 s   0.01 s      1.19 s       1,169,730       8,632,495
+     16384       9.17 s   0.01 s      3.48 s       4,467,258      11,779,282
+Final angle of the first pendulum: +0.060 rad, of the last one: +0.461 rad
+Table written to results/speed.csv
+```
+
+`06_zero_copy.py` (after a label alignment fix, rerun from the lesson folder):
+```
+GPU: NVIDIA Thor
+PyTorch tensor and MuJoCo Warp array at the same GPU address: True
+Angles at the start (rad):       [0.2, 0.4, 0.6, 0.8]
+Angles after 0.5 s (rad):        [-0.125, -0.245, -0.355, -0.45]
+Heights computed by PyTorch (m): [0.004, 0.015, 0.031, 0.05]
+Speeds before the push (rad/s):  [-0.69, -1.388, -2.101, -2.833]
+Speeds one step after the push:  [1.315, 0.622, -0.087, -0.815]
+```
+
+`07_render_gif.py`: 125 frames of 320×240 with EGL, `results/pendulum.gif` 271 KB; frame 10 looked at (blue bar, red ball, sky and floor).
+
+**MJX side by side (criterion 12)**, same day, same machine, same `pendulum.xml`, same sizes and 2 500 steps: the former script `05_mjx_many_pendulums.py` and MJX helpers of commit `ff9172b`, run from the scratchpad in `~/venvs/jax_thor_test` (JAX 0.12.0.1, MuJoCo/MJX 3.17.0), 23 s in all:
+```
+ pendulums  compile + run      run  steps per second
+         1         1.97 s   0.18 s            14,169
+        64         1.62 s   0.15 s         1,094,930
+      1024         1.91 s   0.22 s        11,431,932
+      4096         2.01 s   0.36 s        28,631,664
+     16384         2.78 s   1.08 s        37,879,216
+```
+On this pendulum (one joint, no contact), MJX with its whole rollout compiled is about 3 times faster than MuJoCo Warp replayed as a CUDA graph (37.9 M against 11.8 M steps/s at 16 384), and MuJoCo Warp needs no compilation wait (a few hundredths of a second to record the graph, against about 2 s). On the biped with contacts, 1 024 environments, MuJoCo Warp did 1.27 M physics steps/s against 0.18 M for MJX (`choix-pile.md`): 7 times faster. Several steps in one CUDA graph bring nothing on the pendulum (measured on 2026-12-16 with 50 and 2 500 steps per graph).
+
+### Text (step 12), 2026-12-16
+
+- Lesson `README.md` rewritten for the new stack: *Goal*; *The tools* with MuJoCo, MuJoCo Warp (with Warp, kernels, worlds), PyTorch (tensors, autograd for lesson 01, zero copy), networks and optimizers (PyTorch example kept, Flax/Optax code removed), Stable-Baselines3 (example and its limits kept) and RSL-RL / mjlab, "The other way: JAX, MJX and Brax" (description and links, no code), the two families table, and "Why the rest of the tutorial uses MuJoCo Warp and PyTorch"; *Concepts* sections for scripts 03 to 07; *Results* from the run of 2026-12-16; *Going further* pointing to lesson 01 in PyTorch.
+- Antoine's requested reason (criterion 10) is reason 1 and 2 of that part, backed by: the MuJoCo documentation (MuJoCo Warp developed by Google DeepMind and NVIDIA, in beta; MJX can run on MuJoCo Warp, whose backend removes MJX-JAX's bottlenecks on contacts and constraints, the JAX one staying good for small scenes: https://mujoco.readthedocs.io/en/stable/mjwarp/ and https://mujoco.readthedocs.io/en/stable/mjx.html); Brax's README (only `brax/training` actively maintained since 0.13.0; physics pointed to MJX or MuJoCo Warp, environments to MuJoCo Playground: https://github.com/google/brax); MuJoCo Playground's announcement that it works with MuJoCo Warp (https://github.com/google-deepmind/mujoco_playground/discussions/197); and our own observation of Brax 0.14.2 failing with JAX 0.12 (2026-12-15). Wording kept careful: Brax's training part *is* still maintained, so the text says "in maintenance mode, only its training part maintained" rather than "no maintained library".
+- The biped comparison is quoted at equal budget (rewards per step at 20 M steps, 2.19 to 2.31 for A with PyTorch's initialization and 2.20 to 2.22 for B, no fall), not as "1 960 against 1 924", which compared 20 M and 50 M steps (limit written in `choix-pile.md`).
+- `GLOSSARY.md`: new terms Autograd, CUDA graph, CUDA stream, Kernel, mjlab, MuJoCo Warp, RSL-RL, Tensor, Warp, World, Zero copy; JAX, MJX, PyTorch and CUDA rewritten for the new stack; DLPack removed (no lesson uses it any more); every "First used in" link points to the new folder. 49 entries; glossary tests pass.
+- Pointers: root `README.md` step 3 and the biped line; `architecture.md` (structure and roles), `dev.md`, `AGENTS.md`, `context.md`, `lessons/README.md`, `decouverte-mujoco-pendule.md`. `grep` for the old folder and script names: only in history, finished sheets and this sheet's notes. Left to the install guide task: the `check_setup.py` part of the root README (steps 1 and 2), `INSTALL.md`, `dev.md`'s environment line, `tests/test_check_setup.py`.
+- Local links of the root README, the lesson and the glossary checked by a script: all exist. New external links for Antoine to click: MuJoCo Warp documentation, Warp, PyTorch (docs.pytorch.org), RSL-RL, mjlab, JAX, MJX, Brax, MuJoCo Playground.
+- Root suite in `warp_torch`: 47 passed, 1 skipped (`test_check_setup.py`, JAX), 1 deselected.
+
+### Antoine's review, round 4 (2026-12-16)
+
+- **MuJoCo Playground moved to PyTorch** (Antoine's observation, checked by web search): the Playground site's "What's New in 1.0" compares 0.2 (JAX; MJX with JAX or Warp backends) with 1.0 (PyTorch; MuJoCo or MuJoCo Warp), and its training commands use RSL-RL (`mujoco_playground.rl.rsl_rl.train`); the old JAX code is kept apart. Sources: https://playground.mujoco.org/ and https://github.com/google-deepmind/mujoco_playground. The lesson (JAX part, families table, reason 1 of "Why the rest of the tutorial uses MuJoCo Warp and PyTorch") and the glossary entry now say so; the Brax example is tied to Playground 0.2, the version it ran with. Third-party pages also give release dates and later MuJoCo Warp versions (4.x), not checked on an official page, so not written in the lesson.
+- **Code commented extensively** for readers who open the files: every script has a docstring saying what it shows and how to run it, and comments explain each non-obvious line (Python syntax included, for beginners), in `pendulum.py`, scripts `01` to `07` and `tests/test_pendulum.py`. Behaviour unchanged: the 7 scripts rerun (same outputs: gap 6.9e-07 rad, 11.7 M steps/s with the graph at 16 384 pendulums, same address True, +2 rad/s push), lesson tests 8 quick + 3 heavy passed, root suite 47 passed, 1 skipped, 1 deselected. One fact checked while commenting: MuJoCo Warp stores the state in 32-bit floats (`data.qpos.dtype` is `float32`), native MuJoCo in 64-bit, which explains the gap of step 4.
+- **Rule exception approved by Antoine**: `rules.md` ("Comments explain why, not what") now says that lesson code also explains what it does, for learners.
+- **`requirements-jetson.txt`**: `pyopengl==3.1.10` added, for the fresh venv test. It was pinned in `warp_torch`, where the resolver had chosen 4.0.0 and EGL rendering had been checked with 3.1.10.
+- **Fresh venv by Antoine (2026-12-16)**, `~/venvs/lesson00_fresh` (53 packages), made in two installs, each run as a dry run first:
+  - torch from PyTorch's index alone: `--index-url https://download.pytorch.org/whl/cu132 torch==2.15.0`, with no extra index;
+  - then `requirements-jetson.txt` from PyPI. torch stayed `2.15.0+cu132`.
+  - Versions installed: mujoco 3.17.0, mujoco-warp 3.17.0, warp-lang 1.18.0, numpy 2.5.4, pillow 13.0.0, matplotlib 3.11.2, pytest 9.2.0, pyopengl 3.1.10.
+  - Antoine ran the 7 scripts: all ran correctly. Lesson tests: 8 quick passed, 3 heavy passed.
+  - This does not yet cover step 7, which needs the new `INSTALL.md` from the install guide task. It does show that the requirements file and the two-step install work.

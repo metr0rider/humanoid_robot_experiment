@@ -54,6 +54,7 @@ A developer who discovers the project must be able to find their way alone, with
 - **Simple over clever**: no tricks, no abstraction "for later", no dependency for ten lines.
 - **Follow the style of the existing code** (organization, naming, English comments) rather than introducing a new one.
 - **Comments explain why**, not what: a non-obvious physical or numerical choice, a workaround, a surprising choice.
+  Exception, lesson code (`lessons/`): it is written to be learned from, so its comments also explain what the code does, line by line where needed, including the Python syntax a beginner may not know (decided with Antoine, 2026-12-16).
 - **No dead code**, duplicated logic, or TODO without a matching task.
 - Final test: does someone who opens this file for the first time understand what it does in two minutes?
 

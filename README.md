@@ -91,35 +91,36 @@ OK: JAX and MJX run on the GPU (NVIDIA Thor) and MuJoCo renders offscreen. Your 
 | How the check was designed and proven | [`documentation/features/verification-gpu-jax.md`](documentation/features/verification-gpu-jax.md) |
 | What to do when it prints `FAILED` | [`INSTALL.md`, section 7](INSTALL.md#7-troubleshooting) |
 
-### Step 3 — Lesson 00: MuJoCo and JAX basics, on a pendulum
+### Step 3 — Lesson 00: MuJoCo, MuJoCo Warp and PyTorch basics, on a pendulum
 
-![A blue bar with a red ball at its end swings above a grey floor, on a light blue sky.](lessons/00-mujoco-jax-basics/results/pendulum.gif)
+![A blue bar with a red ball at its end swings above a grey floor, on a light blue sky.](lessons/00-mujoco-warp-pytorch-basics/results/pendulum.gif)
 
-**What it is.** The first lesson of the tutorial, on the simplest robot there is: a pendulum. It presents the tools of the field (MuJoCo, MJX, JAX, PyTorch, Stable-Baselines3) and which ones the tutorial uses, then shows step by step how a robot is described for MuJoCo (the MJCF format), how a simulation moves forward on the CPU, what JAX's `jit` and `vmap` do, and how MJX runs the same physics on the GPU for thousands of pendulums at once. It ends with the GIF above, drawn without a screen.
+**What it is.** The first lesson of the tutorial, on the simplest robot there is: a pendulum. It presents the tools of the field (MuJoCo, MuJoCo Warp, PyTorch, Stable-Baselines3, RSL-RL, and the JAX family: JAX, MJX, Brax) and why the tutorial uses MuJoCo Warp and PyTorch, then shows step by step how a robot is described for MuJoCo (the MJCF format), how a simulation moves forward on the CPU, what a PyTorch tensor is, how MuJoCo Warp runs the same physics on the GPU for thousands of pendulums at once, why a CUDA graph makes it fast, and how PyTorch reads and changes the simulation without copying it. It ends with the GIF above, drawn without a screen.
 
 **Why it is needed.** Lessons 01 and 02 train robots with these exact tools. Learning them on a pendulum, with no learning algorithm on top, makes each idea visible on its own. The lesson also shows how to trust a simulation: by checking it against a result computed by hand.
 
 **What it shows.** Real results from the Jetson AGX Thor:
 
 - the period of the pendulum measured in the simulation, 1.417 s, against 1.418 s computed by hand;
-- MJX on the GPU and MuJoCo on the CPU agree to about one millionth of a radian over 2 500 steps;
-- 16 384 pendulums simulated at about 38 million steps per second, once compiled.
+- MuJoCo Warp on the GPU and MuJoCo on the CPU agree to less than one millionth of a radian over 2 500 steps;
+- 16 384 pendulums simulated at about 12 million steps per second with a CUDA graph, against about 4.5 million with a plain Python loop;
+- MJX, measured the same way, is 3 times faster on this tiny pendulum, but 7 times slower on the biped of lesson 02, which touches the ground.
 
 **Where to look**
 
 | What | Where |
 |---|---|
-| The lesson | [`lessons/00-mujoco-jax-basics/README.md`](lessons/00-mujoco-jax-basics/README.md) |
-| Its six scripts and the pendulum model | [`lessons/00-mujoco-jax-basics/`](lessons/00-mujoco-jax-basics/) |
-| Its results (GIF, curve, speed table) | [`lessons/00-mujoco-jax-basics/results/`](lessons/00-mujoco-jax-basics/results/) |
-| Its tests | [`lessons/00-mujoco-jax-basics/tests/`](lessons/00-mujoco-jax-basics/tests/) |
+| The lesson | [`lessons/00-mujoco-warp-pytorch-basics/README.md`](lessons/00-mujoco-warp-pytorch-basics/README.md) |
+| Its seven scripts and the pendulum model | [`lessons/00-mujoco-warp-pytorch-basics/`](lessons/00-mujoco-warp-pytorch-basics/) |
+| Its results (GIF, curve, speed table) | [`lessons/00-mujoco-warp-pytorch-basics/results/`](lessons/00-mujoco-warp-pytorch-basics/results/) |
+| Its tests | [`lessons/00-mujoco-warp-pytorch-basics/tests/`](lessons/00-mujoco-warp-pytorch-basics/tests/) |
 | How the lesson was designed and every run recorded | [`documentation/features/lecon-00.md`](documentation/features/lecon-00.md) |
 
 ## Earlier experiments (to be turned into lessons)
 
 These first experiments predate the tutorial structure; they will be rewritten as lessons. (The first pendulum scripts became lesson 00.)
 
-- [`scripts/train_biped.py`](scripts/train_biped.py): a 2D biped trained to walk with PPO, written by hand in JAX, with the physics simulated on GPU by MJX. Models are in [`models/`](models/).
+- [`scripts/train_biped.py`](scripts/train_biped.py): a 2D biped trained to walk with PPO, written by hand in JAX, with the physics simulated on GPU by MJX. It will be ported to MuJoCo Warp and PyTorch, the tools chosen for the tutorial after a measured comparison ([`documentation/features/choix-pile.md`](documentation/features/choix-pile.md)). Models are in [`models/`](models/).
 
 ## Project documentation
 

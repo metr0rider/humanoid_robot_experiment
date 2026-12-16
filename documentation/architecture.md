@@ -11,7 +11,7 @@ GLOSSARY.md                  tutorial glossary
 check_setup.py               checks that JAX and MJX run on the GPU
 tests/                       tests of the root scripts (see tests/README.md)
 lessons/
-  00-mujoco-jax-basics/      README.md (the lesson), code, models, requirements-*.txt, tests/
+  00-mujoco-warp-pytorch-basics/ README.md (the lesson), code, models, requirements-*.txt, tests/
   01-reinforcement-learning/ README.md, motorized pendulum + PPO, requirements-*.txt, tests/
   02-biped-walking/          README.md, model, env, train.py, evaluate.py, policy.npz,
                              results/ (curve, GIF, CSV), requirements-*.txt, tests/
@@ -29,7 +29,7 @@ tests/                   tests of the root files and of the lesson rules (see te
 lessons/
   README.md              layout and rules of a lesson folder
   _template/             lesson template: README.md (RM-01 sections), pytest.ini
-  00-mujoco-jax-basics/  lesson 00: README.md, pendulum.xml, pendulum.py, 01_ to 06_ scripts,
+  00-mujoco-warp-pytorch-basics/  lesson 00: README.md, pendulum.xml, pendulum.py, 01_ to 07_ scripts,
                          results/, requirements-jetson.txt, pytest.ini, tests/
 models/                  MJCF physical models
   pendule_motorise.xml   pendulum with a motor (for lesson 01)
@@ -45,7 +45,7 @@ documentation/           project management and documentation
 | Part | Does | Does not |
 |---|---|---|
 | `models/` | Describes the bodies, joints, contacts, actuators and simulation options | No learning logic; the GPU solver settings are in `load_model()` |
-| `lessons/00-mujoco-jax-basics/` | Lesson 00: MuJoCo, JAX and MJX basics on the pendulum; `pendulum.py` holds the code shared by its scripts and tested by its tests | Depends on no other folder (D-009); no learning |
+| `lessons/00-mujoco-warp-pytorch-basics/` | Lesson 00: MuJoCo, MuJoCo Warp and PyTorch basics on the pendulum (JAX and MJX presented as the alternative); `pendulum.py` holds the code shared by its scripts and tested by its tests | Depends on no other folder (D-009); no learning |
 | `train_biped.py` — `MjxBiped` | Environment as pure JAX functions: reset, simulation step, reward, fall, automatic reset | Keeps no state outside `EnvState` |
 | `train_biped.py` — network and PPO | Actor/critic MLP, Adam, GAE, PPO loss, compiled collection | No external RL library |
 | `train_biped.py` — `NativeBiped` / `play` | Replays the policy in native MuJoCo with the viewer | Does not train; must stay identical to `MjxBiped` for the observation, the reset and the fall |

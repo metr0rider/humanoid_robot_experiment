@@ -49,7 +49,7 @@ def lesson_problems(lesson: Path) -> list[str]:
     """What breaks the rules in one lesson folder (empty list: all good)."""
     problems = []
     if not LESSON_NAME.fullmatch(lesson.name):
-        problems.append(f"{lesson.name}: folder name must be NN-name, for example 00-mujoco-jax-basics")
+        problems.append(f"{lesson.name}: folder name must be NN-name, for example 00-mujoco-warp-pytorch-basics")
     readme = lesson / "README.md"
     if not readme.is_file():
         return problems + [f"{lesson.name}: README.md is missing"]
@@ -103,7 +103,7 @@ def test_template_has_every_section():
     sections = sections_of(LESSONS / "_template" / "README.md")
     assert sorted(sections) == sorted(MANDATORY_SECTIONS + OPTIONAL_SECTIONS)
     assert lesson_problems(LESSONS / "_template") == [
-        "_template: folder name must be NN-name, for example 00-mujoco-jax-basics"
+        "_template: folder name must be NN-name, for example 00-mujoco-warp-pytorch-basics"
     ]  # only its name differs from a real lesson
 
 
@@ -155,7 +155,7 @@ def test_a_missing_section_is_reported_with_the_lesson_name(tmp_path):
 def test_a_badly_named_folder_is_reported(tmp_path):
     lesson = make_lesson(tmp_path, "lesson-two", MANDATORY_SECTIONS)
     assert lesson_problems(lesson) == [
-        "lesson-two: folder name must be NN-name, for example 00-mujoco-jax-basics"
+        "lesson-two: folder name must be NN-name, for example 00-mujoco-warp-pytorch-basics"
     ]
 
 

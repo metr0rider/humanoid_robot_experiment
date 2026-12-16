@@ -9,7 +9,7 @@ Personal experimentation repository to learn physics simulation with MuJoCo and 
 - Python 3 (standalone scripts, no package; tests in `tests/`).
 - Native MuJoCo 3.x (`mujoco`): model loading, CPU simulation, viewer.
 - Target stack (D-021, D-022): MuJoCo Warp (`mujoco_warp`) and NVIDIA Warp (`warp`) for the batched GPU physics; PyTorch with CUDA for networks, PPO by hand, then RSL-RL; arrays shared without copy (`wp.to_torch`, one CUDA stream, CUDA graphs). Prototype on the biped: `features/choix-pile/b/biped_warp.py`; versions in `features/choix-pile.md`.
-- Current code, to be ported: MJX (`mujoco.mjx`, the physics in JAX) and JAX with CUDA (network, PPO, XLA compilation) in `scripts/train_biped.py`, `check_setup.py` and lesson 00.
+- Current code, to be ported: MJX (`mujoco.mjx`, the physics in JAX) and JAX with CUDA (network, PPO, XLA compilation) in `scripts/train_biped.py` and `check_setup.py`; lesson 00 moved to the new stack on 2026-12-16 and presents JAX and MJX as the alternative.
 - Planned (D-012): Pillow (GIF), matplotlib (curves), ruff (style). pytest is in use.
 - NumPy: saving the policy (`.npz`).
 - Hardware: NVIDIA Jetson AGX Thor (Linux aarch64, JetPack 7.2.2, CUDA 13.2, NVIDIA Thor GPU); checks on an x86_64 PC with an NVIDIA GPU later (EQ-11, D-018).
