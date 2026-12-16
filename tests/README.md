@@ -24,7 +24,7 @@ short training) are skipped; run them with `python -m pytest -m heavy`. These
 settings are in [`pytest.ini`](../pytest.ini). The JAX examples of
 [`jax-examples/`](../jax-examples/) are not tested: they are not maintained.
 
-Expected output: a last line such as `45 passed, 1 deselected in 15.22s`, with no `failed` and
+Expected output: a last line such as `47 passed, 1 deselected in 15.33s`, with no `failed` and
 no `error`; `deselected` counts the heavy tests, skipped on purpose.
 
 If PyTorch is not installed, the tests of `test_check_setup.py` are
@@ -36,7 +36,7 @@ proving anything.
 
 These tests cover [`check_setup.py`](../check_setup.py), the script that checks
 your installation (PyTorch computes on the GPU, Warp sees it, MuJoCo Warp
-simulates on it and PyTorch reads the result without copy, MuJoCo draws an
+simulates on it like native MuJoCo and PyTorch reads the result without copy, MuJoCo draws an
 image without a window). The script must say clearly what is wrong when the
 setup is broken, instead of printing a long Python error that a beginner
 cannot read.
@@ -133,13 +133,21 @@ their error.
 **Where PyTorch comes from.** PyTorch built for CUDA comes from PyTorch's own
 package index; everything else comes from PyPI, the usual one.
 
-- **`test_torch_comes_from_pytorch_index_only`**: every `pip install` command
-  of the guide that installs torch is exactly
-  `pip install --index-url https://download.pytorch.org/whl/cu132 torch==<version>`:
-  that index replaces PyPI for this command, and torch is the only package
-  asked for.
-- **`test_no_command_mixes_two_package_indexes`**: the guide never uses
-  `--extra-index-url` or `unsafe-best-match`. **Why**: with two indexes in one
+The `pip install` commands are read from the guide, in code blocks and in
+the text; a command continued on the next line with `\` is read as one.
+
+- **`test_torch_comes_from_pytorch_index_only`**: every command that asks for
+  torch (`torch`, `torch==…`, `torch>=…`) is exactly
+  `pip install --index-url https://download.pytorch.org/whl/cu132 torch==<version>`
+  (with `--force-reinstall` in the troubleshooting): that index replaces PyPI
+  for this command, and torch is the only package asked for.
+- **`test_a_forced_reinstall_of_torch_is_followed_by_section_5`**: the
+  troubleshooting command with `--force-reinstall` says to run the command of
+  section 5 again. **Why**: `--force-reinstall` also reinstalls torch's
+  dependencies from PyTorch's index, among them an old `setuptools` with known
+  vulnerabilities, which section 5 replaces by a fixed version.
+- **`test_no_command_mixes_two_package_indexes`**: no command of the guide uses
+  `--extra-index-url` or `unsafe-best-match` (the text may explain them). **Why**: with two indexes in one
   command, a package of the same name could come from either one, which is a
   known way to slip in a fake package (dependency confusion).
 - **`test_the_hint_of_the_script_gives_the_command_of_the_guide`**: the torch

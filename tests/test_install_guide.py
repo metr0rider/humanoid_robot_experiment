@@ -82,18 +82,37 @@ def test_failure_cause_has_a_troubleshooting_entry(cause):
 
 
 def install_commands() -> list[str]:
-    """Every `pip install ...` command of the guide, in code blocks or inline in the text."""
-    return [command.strip() for command in re.findall(r"pip install[^`\n]*", GUIDE.read_text())]
+    """Every `pip install ...` command of the guide, in code blocks or inline in the text.
+
+    A command continued on the next line with a backslash is read as one line.
+    """
+    guide = re.sub(r"\\\n\s*", " ", GUIDE.read_text())
+    return [command.strip() for command in re.findall(r"pip install[^`\n]*", guide)]
+
+
+def installs_torch(command: str) -> bool:
+    """True if the command asks for the package torch (torch, torch==2.15.0, torch>=2...)."""
+    return any(re.fullmatch(r"torch([=<>!~].*)?", word) for word in command.split())
 
 
 def test_torch_comes_from_pytorch_index_only():
-    torch_commands = [c for c in install_commands() if any(word.startswith("torch==") for word in c.split())]
+    torch_commands = [command for command in install_commands() if installs_torch(command)]
     assert torch_commands, "the guide must install torch"
     for command in torch_commands:
         # The index of PyTorch replaces PyPI for this command, and the command
         # installs torch alone: no other package can come from that index.
         pattern = rf"pip install (--force-reinstall )?--index-url {re.escape(TORCH_INDEX)} torch==[\w.]+"
         assert re.fullmatch(pattern, command), command
+
+
+def test_a_forced_reinstall_of_torch_is_followed_by_section_5():
+    # --force-reinstall also reinstalls torch's dependencies from PyTorch's
+    # index, among them an old setuptools with known vulnerabilities, which the
+    # command of section 5 replaces: the guide must say to run it again.
+    lines = [line for line in GUIDE.read_text().splitlines() if "--force-reinstall" in line]
+    assert lines
+    for line in lines:
+        assert "section 5 again" in line, line
 
 
 def test_no_command_mixes_two_package_indexes():

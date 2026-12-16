@@ -75,7 +75,7 @@ Why not one single command for everything? Mixing PyTorch's index and PyPI in on
 ## 5. Install MuJoCo, MuJoCo Warp and the other packages
 
 ```bash
-pip install mujoco==3.17.0 mujoco-warp==3.17.0 warp-lang==1.18.0 numpy==2.5.4 pyopengl==3.1.10 pytest==9.2.0
+pip install mujoco==3.17.0 mujoco-warp==3.17.0 warp-lang==1.18.0 numpy==2.5.4 pyopengl==3.1.10 pytest==9.2.0 setuptools==84.2.1
 ```
 
 - `mujoco`: the physics engine, on the CPU, and its viewer;
@@ -83,7 +83,8 @@ pip install mujoco==3.17.0 mujoco-warp==3.17.0 warp-lang==1.18.0 numpy==2.5.4 py
 - `warp-lang`: NVIDIA Warp, the GPU library MuJoCo Warp is written with;
 - `numpy`: arrays on the CPU;
 - `pyopengl`: draws images; pinned because offscreen rendering was checked with this version;
-- `pytest`: runs the automatic tests of the repository.
+- `pytest`: runs the automatic tests of the repository;
+- `setuptools`: a packaging tool that torch needs. The version from PyTorch's index (78.1.0) has known vulnerabilities, so a fixed version from PyPI replaces it.
 
 These packages come from PyPI. Check that torch was kept as it was:
 
@@ -127,7 +128,7 @@ Then run the tests:
 python -m pytest
 ```
 
-Expected: a last line such as `45 passed, 1 deselected in 15.22s`, with no `failed` and no `error`. The `deselected` test is the heavy one, skipped on purpose; run it with `python -m pytest -m heavy`: it runs the heavy tests of every lesson on the GPU.
+Expected: a last line such as `47 passed, 1 deselected in 15.33s`, with no `failed` and no `error`. The `deselected` test is the heavy one, skipped on purpose; run it with `python -m pytest -m heavy`: it runs the heavy tests of every lesson on the GPU.
 
 If the check prints a line starting with `FAILED`, see the next section.
 
@@ -143,7 +144,7 @@ Python cannot find the package. Most often, the virtual environment is not activ
 
 PyTorch works, but cannot use the GPU. The message says which CUDA version PyTorch was built for.
 
-1. If it says `CPU-only build`, or a version other than 13.2, torch did not come from PyTorch's index. Reinstall it as in step 4, replacing the installed one: `pip install --force-reinstall --index-url https://download.pytorch.org/whl/cu132 torch==2.15.0` (a large download).
+1. If it says `CPU-only build`, or a version other than 13.2, torch did not come from PyTorch's index. Reinstall it as in step 4, replacing the installed one: `pip install --force-reinstall --index-url https://download.pytorch.org/whl/cu132 torch==2.15.0` (a large download). Then run the command of section 5 again: `--force-reinstall` also reinstalls torch's dependencies from PyTorch's index, among them the old `setuptools` that section 5 replaces.
 2. If it says `13.2`, the GPU is hidden or not ready: check that `echo $CUDA_VISIBLE_DEVICES` prints nothing or `0`, and that `nvidia-smi` works (step 2). A reboot often helps after a JetPack update.
 
 ### `Wrong PyTorch result on the GPU`
@@ -154,6 +155,10 @@ PyTorch runs on the GPU but computed a wrong result. This points to a broken ins
 
 PyTorch sees the GPU, but Warp does not. Warp prints its own error just above the check's output (a line starting with `Warp`). Check the version with `pip list | grep warp`: `warp-lang` must be 1.18.0. Redo step 5; if it persists, recreate the environment as above.
 
+### `MuJoCo could not be imported`
+
+MuJoCo is installed but fails to load, for a reason other than drawing (the message would then name OpenGL or EGL). This points to a broken or incomplete installation: check `pip list | grep mujoco` (3.17.0), then reinstall it with the command of section 5. If it persists, delete the environment (`rm -rf ~/venvs/humanoid`) and follow steps 3 to 6 again.
+
 ### `MuJoCo Warp could not be imported`
 
 MuJoCo works but MuJoCo Warp fails to load. Most often `mujoco` and `mujoco-warp` have different versions, or `warp-lang` is not the one of step 5. Check with `pip list | grep -E "mujoco|warp"`, then redo step 5 with the exact versions of this guide.
@@ -162,9 +167,9 @@ MuJoCo works but MuJoCo Warp fails to load. Most often `mujoco` and `mujoco-warp
 
 These are the two links between MuJoCo Warp and PyTorch that the lessons rely on: PyTorch reads the simulation's memory without copying it, and a physics step is recorded once as a CUDA graph, then replayed. They depend on the exact versions of `torch` and `warp-lang`. Check them with `pip list | grep -E "torch|warp"`, then redo steps 4 and 5 with the versions of this guide.
 
-### `The MuJoCo Warp simulation produced NaN or infinite values` or `The MuJoCo Warp simulation did not move the pendulums`
+### `The MuJoCo Warp simulation produced NaN or infinite values` or `The MuJoCo Warp simulation differs from native MuJoCo`
 
-MuJoCo Warp ran on the GPU but its result is wrong. Check that `mujoco` and `mujoco-warp` have the same version (`pip list | grep mujoco`), then redo step 5. If it persists, recreate the environment as above.
+MuJoCo Warp ran on the GPU but its result is wrong: the check compares it with native MuJoCo on the CPU, which must give the same angles (to 0.00001 rad), and the message shows both. A CUDA graph that did not replay gives this error too. Check that `mujoco` and `mujoco-warp` have the same version (`pip list | grep mujoco`), then redo step 5. If it persists, recreate the environment as above.
 
 ### `Offscreen rendering failed`
 

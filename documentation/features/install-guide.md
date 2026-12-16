@@ -1,6 +1,6 @@
 # Feature: Installation guide (Jetson), revised for MuJoCo Warp + PyTorch
 
-**Status**: 🟡 In progress: revision for the new stack (2026-12-16); first version (JAX) ✅ done on 2026-12-14
+**Status**: ✅ Done: revision for the new stack on 2026-12-16 (first version, JAX, on 2026-12-14)
 **Priority**: high
 **Milestone**: 1 — Foundations + lesson 00
 **Requirements covered**: EF-02 (step-by-step installation guide), EQ-03 (versions known, `pip-audit`), EQ-04 (versions written down), EQ-06 (a clear way out of each failure), EQ-11 (postponed: Jetson only, D-018); D-021, D-024, D-025
@@ -199,22 +199,23 @@ Answered by Antoine on 2026-12-16 ("ok pour tout", with one change to question 2
 
 | No. | Criterion | Proof | Status |
 |---|---|---|---|
-| 1 | `INSTALL.md`, in English, has sections 1 to 8 of "Expected behaviour (revision)", each command followed by its expected result; JAX and MJX appear in no installation step | Review; `grep -n -i "jax\|mjx" INSTALL.md` only finds the pointer to the JAX examples folder | ⬜ |
-| 2 | torch is installed from PyTorch's index only: the guide uses `--index-url` for torch alone, and no `--extra-index-url` or `unsafe-best-match` anywhere | Automatic test in `tests/test_install_guide.py`; in Antoine's run (criterion 3), torch shows `2.15.0+cu132` after section 5 | ⬜ |
-| 3 | Followed word for word on the Jetson (`git clone` into a temporary folder, new venv, `pip`), the guide ends with the `OK: …` line of `check_setup.py`; `python -m pytest` passes; with lesson 00's requirements installed, lesson 00's heavy tests pass | Manual check by Antoine; full output pasted in this sheet | ⬜ |
-| 4 | The versions written in the guide match those printed by `check_setup.py` in that run (EQ-04) | Review against the output of criterion 3 | ⬜ |
-| 5 | `check_setup.py` runs checks 1 to 5 (versions, PyTorch on the GPU, Warp sees the GPU, MuJoCo Warp with zero copy and CUDA graph, offscreen rendering) and ends with one `OK: …` line and exit code 0 on a working setup | Run on the Jetson in `warp_torch` and in the guide's venv, output in this sheet | ⬜ |
-| 6 | With the GPU hidden (`CUDA_VISIBLE_DEVICES=`), the check ends with `FAILED: PyTorch does not see any GPU …`, points to `INSTALL.md`, exit code ≠ 0, no `OK:` | Automatic test `tests/test_check_setup.py` | ⬜ |
-| 7 | When the rendering backend cannot load (`MUJOCO_GL=not-a-backend`) or cannot draw (`glfw` without display), the check fails cleanly with `Offscreen rendering failed (MUJOCO_GL=…)` | Automatic tests (kept from the first version) | ⬜ |
-| 8 | When the packages are missing (Python started without its site-packages, `python -S`), the check fails cleanly with `PyTorch is not installed`, not with a Python traceback | Automatic test `tests/test_check_setup.py` | ⬜ |
-| 9 | Every `FAILED` cause of `check_setup.py` has an entry in the troubleshooting section. The causes are read from the script's code (with `ast`), not from a hand-written list | Automatic test `tests/test_install_guide.py`; sabotage check: a new message added to the script without an entry makes the test fail | ⬜ |
-| 10 | Without PyTorch, the tests of `check_setup.py` are skipped, never passed | Automatic (`pytest.importorskip("torch")`), seen in the output | ⬜ |
-| 11 | `pip-audit` finds no known vulnerability in the installed environment, or each one found is listed here with Antoine's decision (EQ-03) | Antoine runs it after the dry run; output in this sheet | ⬜ |
-| 12 | The guide states its machines: Jetson with JetPack 7.x tested; x86 Linux and WSL2 later (D-018); native Windows excluded (D-025); no NVIDIA GPU means read only | Review | ⬜ |
-| 13 | README (intro line, Requirements, steps 1 and 2 with the new expected output), `dev.md` and `tests/README.md` describe the new stack; `INSTALL_HINT` gives pinned versions; local links exist; the links are clicked on GitHub after the push | Review; link check script; `grep` for JAX outside the JAX folder, history and finished sheets; Antoine clicks the links | ⬜ |
-| 14 | The JAX `check_setup.py` is kept in the JAX examples folder, with a README (what it is, versions it ran with, not maintained, how to install) and its requirements; it still ends with `OK` in the old JAX venv; the root `python -m pytest` does not collect that folder | Run in `jax_thor_test`, output here; root pytest output | ⬜ |
+| 1 | `INSTALL.md`, in English, has sections 1 to 8 of "Expected behaviour (revision)", each command followed by its expected result; JAX and MJX appear in no installation step | Review; `grep -n -i "jax\|mjx" INSTALL.md` only finds the pointer to the JAX examples folder | ✅ proven on 2026-12-16 (reviewed; `grep` finds JAX only in the pointer of section 8) |
+| 2 | torch is installed from PyTorch's index only: the guide uses `--index-url` for torch alone, and no `--extra-index-url` or `unsafe-best-match` anywhere | Automatic test in `tests/test_install_guide.py`; in Antoine's run (criterion 3), torch shows `2.15.0+cu132` after section 5 | ✅ proven on 2026-12-16 (tests pass, sabotage caught; Antoine's run: `+cu132` after sections 4 and 5) |
+| 3 | Followed word for word on the Jetson (`git clone` into a temporary folder, new venv, `pip`), the guide ends with the `OK: …` line of `check_setup.py`; `python -m pytest` passes; with lesson 00's requirements installed, lesson 00's heavy tests pass | Manual check by Antoine; full output pasted in this sheet | ✅ proven on 2026-12-16 (Antoine: clone, sections 2 to 6, `OK`, `45 passed`, heavy `1 passed`) |
+| 4 | The versions written in the guide match those printed by `check_setup.py` in that run (EQ-04) | Review against the output of criterion 3 | ✅ proven on 2026-12-16 (versions printed = versions of the guide) |
+| 5 | `check_setup.py` runs checks 1 to 5 (versions, PyTorch on the GPU, Warp sees the GPU, MuJoCo Warp with zero copy and CUDA graph, offscreen rendering) and ends with one `OK: …` line and exit code 0 on a working setup | Run on the Jetson in `warp_torch` and in the guide's venv, output in this sheet | ✅ proven on 2026-12-16 (`OK` in `warp_torch`, `lesson00_fresh` and Antoine's `humanoid`; after the review, the CUDA graph is proven by comparison with native MuJoCo, sabotage caught) |
+| 6 | With the GPU hidden (`CUDA_VISIBLE_DEVICES=`), the check ends with `FAILED: PyTorch does not see any GPU …`, points to `INSTALL.md`, exit code ≠ 0, no `OK:` | Automatic test `tests/test_check_setup.py` | ✅ proven on 2026-12-16 (`test_fails_clearly_without_gpu`) |
+| 7 | When the rendering backend cannot load (`MUJOCO_GL=not-a-backend`) or cannot draw (`glfw` without display), the check fails cleanly with `Offscreen rendering failed (MUJOCO_GL=…)` | Automatic tests (kept from the first version) | ✅ proven on 2026-12-16 (two rendering tests) |
+| 8 | When the packages are missing (Python started without its site-packages, `python -S`), the check fails cleanly with `PyTorch is not installed`, not with a Python traceback | Automatic test `tests/test_check_setup.py` | ✅ proven on 2026-12-16 (`test_fails_clearly_when_packages_are_missing`) |
+| 9 | Every `FAILED` cause of `check_setup.py` has an entry in the troubleshooting section. The causes are read from the script's code (with `ast`), not from a hand-written list | Automatic test `tests/test_install_guide.py`; sabotage check: a new message added to the script without an entry makes the test fail | ✅ proven on 2026-12-16 (16 causes read by `ast`; 4 sabotage checks) |
+| 10 | Without PyTorch, the tests of `check_setup.py` are skipped, never passed | Automatic (`pytest.importorskip("torch")`), seen in the output | ✅ proven on 2026-12-16 (`1 skipped` with torch blocked) |
+| 11 | `pip-audit` finds no known vulnerability in the installed environment, or each one found is listed here with Antoine's decision (EQ-03) | Antoine runs it after the dry run; output in this sheet | ✅ proven on 2026-12-16 (setuptools fixed to 84.2.1, then no known vulnerability; torch 2.15.0 audited by name: none; `jax-examples/` excluded from EQ-03 by Antoine, D-026) |
+| 12 | The guide states its machines: Jetson with JetPack 7.x tested; x86 Linux and WSL2 later (D-018); native Windows excluded (D-025); no NVIDIA GPU means read only | Review | ✅ proven on 2026-12-16 (header and section 8 reviewed) |
+| 13 | README (intro line, Requirements, steps 1 and 2 with the new expected output), `dev.md` and `tests/README.md` describe the new stack; `INSTALL_HINT` gives pinned versions; local links exist; the links are clicked on GitHub after the push | Review; link check script; `grep` for JAX outside the JAX folder, history and finished sheets; Antoine clicks the links | 🟡 local part proven on 2026-12-16 (review, 0 missing local link, `grep`); GitHub links to click after the push |
+| 14 | The JAX `check_setup.py` is kept in the JAX examples folder, with a README (what it is, versions it ran with, not maintained, how to install) and its requirements; it still ends with `OK` in the old JAX venv; the root `python -m pytest` does not collect that folder | Run in `jax_thor_test`, output here; root pytest output | ✅ proven on 2026-12-16 (`OK` in `jax_thor_test`; `--collect-only` finds nothing in `jax-examples/`) |
 
 Not applicable: EQ-02 (no secret is involved), EQ-13 (no image).
+
 
 ## Revised plan (Plan d'implémentation, new stack)
 
@@ -230,8 +231,8 @@ Approved by Antoine on 2026-12-16, with the folder name `jax-examples/`.
   Run the whole root suite (criteria 2, 6 to 10).
 - [x] Step 4 — `INSTALL.md` rewritten: sections 1 to 8, troubleshooting for each cause, machines (criteria 1, 2, 4 first draft, 12).
 - [x] Step 5 — README (intro line, Requirements, steps 1 and 2), `dev.md`, pointers in `AGENTS.md` and `context.md`; check the links locally and `grep` for JAX (criterion 13 except the GitHub clicks).
-- [ ] Step 6 — Antoine follows the guide word for word (clone in a temporary folder, new venv, pip), installs lesson 00's requirements and runs its heavy tests, then runs `pip-audit` after a dry run; outputs in this sheet; fix the guide if needed (criteria 3, 4, 11).
-- [ ] Step 7 — `/kit:validate`; after the push, Antoine clicks the links (criterion 13). Then lesson 00's step 7.
+- [x] Step 6 — Antoine follows the guide word for word (clone in a temporary folder, new venv, pip), installs lesson 00's requirements and runs its heavy tests, then runs `pip-audit` after a dry run; outputs in this sheet; fix the guide if needed (criteria 3, 4, 11).
+- [x] Step 7 — `/kit:validate`; after the push, Antoine clicks the links (criterion 13). Then lesson 00's step 7.
 
 ### Step 1 — `jax-examples/` (2026-12-16)
 
@@ -331,3 +332,60 @@ The file is skipped without torch (`pytest.importorskip("torch")`). Seen with `i
   - legitimate mentions: lesson 00 and the glossary (JAX as the alternative), the architecture decisions, the cadrage, the biped still in JAX (`rules.md`, `architecture.md` roles, `dev.md`, README biped line), backlog and finished-task lines;
   - test samples using JAX words as glossary terms;
   - sheet names (`questions.md`, `third-party-notices.md`).
+
+### Step 6 — Antoine follows the guide word for word (2026-12-16)
+
+Clone from GitHub into `/tmp/clone/`, at `18b5513 (HEAD -> main, origin/main)`.
+
+Then Antoine ran sections 2 to 6 of the guide to the letter, in a new venv `~/venvs/humanoid`, with `pip`:
+
+- Section 2: `R39 (release), REVISION: 2.2`; `nvidia-smi` driver 595.113, `CUDA Version: 13.2`; `Python 3.12.3`.
+- Section 3: pip 24.0 upgraded to 26.3.1.
+- Section 4: `Looking in indexes: https://download.pytorch.org/whl/cu132`. All dependencies came from that index (torch 483.7 MB, cuDNN 595.3 MB, cuBLAS 513.0 MB, triton 263.3 MB…), with no error. `pip list | grep torch` → `torch 2.15.0+cu132`.
+- Section 5: 15 packages from PyPI. `torch 2.15.0+cu132` was kept.
+- Lesson 00 requirements: `Requirement already satisfied: torch==2.15.0 … (2.15.0+cu132)`. Pillow 13.0.0, matplotlib 3.11.2 and their dependencies were added.
+- `python check_setup.py`: versions torch 2.15.0+cu132, warp-lang 1.18.0, mujoco 3.17.0, mujoco-warp 3.17.0, numpy 2.5.4, pyopengl 3.1.10 (the guide's, criterion 4). `built for CUDA: 13.2`. Final angles 0.050 and 0.565 rad. `OK: PyTorch, Warp and MuJoCo Warp run on the GPU (NVIDIA Thor) and MuJoCo renders offscreen. Your setup is ready.`
+- `python -m pytest`: `45 passed, 1 deselected in 13.70s`. `python -m pytest -m heavy`: `1 passed, 45 deselected in 15.71s`. That test runs the heavy tests of lesson 00, so it also covers lesson 00's criterion 8.
+
+**`uvx pip-audit --path ~/venvs/humanoid/lib/python3.12/site-packages`**:
+- `Found 5 known vulnerabilities in 1 package`. All are in **setuptools 78.1.0**, which came from PyTorch's index as a dependency of torch (`Requires-Dist: setuptools>=77.0.3`): PYSEC-2025-49 (fixed in 78.1.1), PYSEC-2026-3447 (fixed in 83.0.0) and GHSA-xmj3-9gf7-h52w (fixed in 84.1.0). Each PYSEC line is printed twice.
+- `torch` was skipped: `Dependency not found on PyPI and could not be audited: torch (2.15.0+cu132)`. The `+cu132` build is not on PyPI, so its vulnerabilities are not checked by this command.
+- pip-audit also printed a warning that it ran pip with uv's own Python. The listed packages (setuptools 78.1.0, torch +cu132) are those of `~/venvs/humanoid`, so `--path` did audit the venv.
+- Decided by Antoine (2026-12-16):
+  - `setuptools==84.2.1` (PyPI; the version of `warp_torch`, where everything runs; torch asks for `>=77.0.3`) is added to the command of section 5, with one line saying why;
+  - torch is audited by name and version (`torch==2.15.0`, `--no-deps`), run by Antoine.
+- Audits after the decisions (Antoine, 2026-12-16):
+  - `uvx pip-audit --no-deps -r` on `torch==2.15.0`: `No known vulnerabilities found`. pip-audit only warned that hashes are advised with `--no-deps`.
+  - `pip install setuptools==84.2.1` in `~/venvs/humanoid`, which replaced 78.1.0, then `uvx pip-audit --path …/site-packages`: `No known vulnerabilities found`. torch was still skipped, being covered by the audit above.
+  - Criterion 11 is proven.
+
+### `/kit:validate` (2026-12-16)
+
+My own checks:
+- `avant_commit` is empty; `py_compile` passes on the 4 Python files;
+- `check_setup.py` gives `OK`, and exit code 1 without a GPU;
+- `47 passed, 1 deselected`, and `-m heavy`: `1 passed`.
+
+Critical reviewer (`kit:critique`), objections and answers:
+
+| No. | Objection | Answer |
+|---|---|---|
+| 1 | ❌ Security, medium: the troubleshooting command `pip install --force-reinstall --index-url …cu132 torch==2.15.0` also reinstalls torch's dependencies from PyTorch's index, so setuptools goes back to the vulnerable 78.1.0 | **Fixed**: the entry now says to run the command of section 5 again, and the new test `test_a_forced_reinstall_of_torch_is_followed_by_section_5` checks it (sabotage: sentence removed → fails). `--no-deps` was not used: it would leave out the CUDA libraries when torch came from the wrong index |
+| 2 | ❌ The CUDA graph replay was not really checked: the warm-up step already moves the angles, so 99 replays doing nothing would still pass | **Fixed**: worlds 0 and 63 are compared with native MuJoCo after the same 100 steps (`ANGLE_TOLERANCE = 1e-5` rad; gaps measured: 1.2e-8 and 1.4e-7). The message is `The MuJoCo Warp simulation differs from native MuJoCo`, with a troubleshooting entry. It replaces `did not move the pendulums`. Sabotage: replays removed → `FAILED: … world 0 ends at 0.1000 rad instead of 0.0503 rad`, exit code 1 |
+| 3 | ⚠️ "Writes nothing to disk" is false: Warp caches its kernels in `~/.cache/warp` | **Fixed** in the docstring and `architecture.md` ("writes only Warp's cache of compiled GPU code") |
+| 4 | ⚠️ Criterion 3 was run before `setuptools==84.2.1` was added to section 5. Antoine installed it apart, with the same version and from the same index (PyPI) | **Noted here**, as Antoine accepted. The command differs by this one package; the audit afterwards is clean |
+| 5 | ⚠️ The guide on GitHub (`18b5513`) installs the vulnerable setuptools | To push as soon as the fixes are committed (`/kit:finish`) |
+| 6 | ⚠️ `jax-examples/` was never audited (EQ-03) | **Excluded from EQ-03 by Antoine** (2026-12-16): written in D-026 and in `jax-examples/README.md` ("not checked for known vulnerabilities … at your own risk") |
+| 7 | A broken `import mujoco` was reported as a rendering failure | **Fixed**: an `ImportError` that does not mention OpenGL/EGL now gives `MuJoCo could not be imported`, with its own troubleshooting entry (17 causes). No automatic test: a broken MuJoCo binary cannot be simulated simply |
+| 8 | Unchecked expected behaviour ("different from one world to the next"); the torch test ignores `pip install torch` with no version and commands split over two lines | **Fixed**: the native comparison covers two different worlds. The test now sees any `torch`, `torch==…` or `torch>=…`, and joins `\` continuations. Sabotage: bare `pip install torch` → 2 failed; `--extra-index-url` on a continuation line → 1 failed |
+| 9 | Test counts written in the docs will change | Kept: the guide and `tests/README.md` say "a line such as"; updated to `47 passed, 1 deselected` |
+
+After the fixes:
+- `OK` in `warp_torch` and `lesson00_fresh`;
+- `47 passed, 1 deselected`; `-m heavy`: `1 passed, 47 deselected`;
+- 0 missing local links;
+- every sabotage file restored (`cmp`).
+
+### Closing (2026-12-16)
+
+The task is closed while criterion 13 is still 🟡 (confirmed by Antoine on 2026-12-16): its GitHub links can only be clicked after the push of the closing commit. They are clicked together with the links of lesson 00, in its step 7 (`tasks.md`). The links to click are `INSTALL.md` (NVIDIA JetPack, uv), `README.md` steps 1 and 2, `jax-examples/README.md` and `tests/README.md` (pytest).

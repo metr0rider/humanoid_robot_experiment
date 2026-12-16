@@ -12,15 +12,17 @@ It checks, in order:
   3. that Warp, NVIDIA's GPU library under MuJoCo Warp, sees that GPU;
   4. that MuJoCo Warp simulates many small pendulums at once on the GPU,
      that PyTorch reads their state without any copy, and that a physics
-     step can be recorded and replayed as a CUDA graph: the two ways the
-     lessons connect MuJoCo Warp and PyTorch;
+     step can be recorded and replayed as a CUDA graph (the two ways the
+     lessons connect MuJoCo Warp and PyTorch); the result is compared with
+     native MuJoCo on the CPU;
   5. that MuJoCo can draw the model into an image without a window
      (offscreen rendering, used by the lessons to make images and GIFs).
 
 It ends with a line starting with "OK" (exit code 0) or "FAILED" (exit
 code 1), and the FAILED line names the cause: INSTALL.md has one
-troubleshooting entry for each cause. With the default rendering backend
-(EGL), nothing is written to disk and no window is opened.
+troubleshooting entry for each cause. No window is opened, and the only
+thing written to disk is Warp's cache of compiled GPU code (~/.cache/warp),
+which makes the next runs faster.
 """
 
 from __future__ import annotations
@@ -61,6 +63,7 @@ PENDULUM_XML = """
 
 NUM_WORLDS = 64  # how many pendulums are simulated in parallel
 NUM_STEPS = 100  # how many physics steps each one takes
+ANGLE_TOLERANCE = 1e-5  # rad, largest gap allowed between MuJoCo Warp and native MuJoCo
 IMAGE_WIDTH, IMAGE_HEIGHT = 160, 120  # size of the offscreen test image, in pixels
 
 # Printed with their versions: the first thing to compare when asking for help.
@@ -150,6 +153,10 @@ def check_mujoco_warp() -> None:
     except Exception as error:
         if package_version("mujoco") == "not installed":
             raise CheckFailed(f"MuJoCo is not installed ({error}). {INSTALL_HINT}") from error
+        # An import error that does not mention OpenGL or EGL comes from
+        # MuJoCo itself (a broken or mismatched install), not from rendering.
+        if isinstance(error, ImportError) and "GL" not in str(error):
+            raise CheckFailed(f"MuJoCo could not be imported ({error!r}). {INSTALL_HINT}") from error
         raise rendering_failed(error) from error
 
     # MuJoCo Warp is imported separately: its failures (for example mujoco
@@ -204,12 +211,27 @@ def check_mujoco_warp() -> None:
     angles = qpos[:, 0]  # read by PyTorch, still without copy
     if not bool(torch.isfinite(angles).all()):
         raise CheckFailed("The MuJoCo Warp simulation produced NaN or infinite values. See INSTALL.md.")
-    if torch.equal(angles, start_angles):
-        raise CheckFailed("The MuJoCo Warp simulation did not move the pendulums. See INSTALL.md.")
+
+    # The recording itself does not run the step: the angles moved by one
+    # warm-up step, then by NUM_STEPS - 1 replays. Native MuJoCo on the CPU,
+    # given the same NUM_STEPS steps, must land at the same place, so a graph
+    # that replays nothing (or wrong physics) is caught. MuJoCo Warp computes
+    # in 32-bit numbers, hence the tolerance.
+    for world in (0, NUM_WORLDS - 1):
+        native = mujoco.MjData(model)
+        native.qpos[0] = start_angles[world].item()
+        for _ in range(NUM_STEPS):
+            mujoco.mj_step(model, native)
+        gap = abs(angles[world].item() - native.qpos[0])
+        if gap > ANGLE_TOLERANCE:
+            raise CheckFailed(
+                f"The MuJoCo Warp simulation differs from native MuJoCo: world {world} ends at"
+                f" {angles[world].item():.4f} rad instead of {native.qpos[0]:.4f} rad. See INSTALL.md."
+            )
     print(
         f"  ok, final angle of world 0: {angles[0].item():.3f} rad,"
         f" of world {NUM_WORLDS - 1}: {angles[-1].item():.3f} rad"
-        " (read by PyTorch without copy, CUDA graph replayed)"
+        " (read by PyTorch without copy, CUDA graph replayed, same as native MuJoCo)"
     )
 
 

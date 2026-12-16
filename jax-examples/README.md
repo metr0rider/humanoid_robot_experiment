@@ -4,7 +4,7 @@ Until 2026-12-16 the tutorial used **JAX** and **MJX**, MuJoCo rewritten in JAX.
 
 The JAX code is not thrown away: it is kept in this folder as **examples of JAX code**, for readers who want to compare or who work with JAX.
 
-- **Not maintained.** These files ran with the versions of [`requirements-jetson.txt`](requirements-jetson.txt). They are not updated when JAX or MuJoCo change, and the tests of the repository do not run them.
+- **Not maintained.** These files ran with the versions of [`requirements-jetson.txt`](requirements-jetson.txt). They are not updated when JAX or MuJoCo change, the tests of the repository do not run them, and their versions are **not checked for known vulnerabilities** (the tutorial's own packages are, with `pip-audit`). Install them at your own risk.
 - **A separate environment.** Install them in their own virtual environment, apart from the tutorial's one.
 
 ## What is here
