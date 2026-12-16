@@ -23,7 +23,7 @@
 - A lesson lives in its own folder `lessons/NN-name/` and depends on no other lesson (D-009). A lesson is frozen from v1.0 on, then as soon as it is published: only a bug, missing information or a security update can change it, and the change is reported in the lesson (RM-02).
 - Each lesson has its dependency files with exact versions, per platform if needed (D-011), and its tests in `lessons/NN/tests/`: quick ones before each commit, heavy ones at the end of a milestone.
 - Each new technical term of a lesson is added to `GLOSSARY.md` (RM-06).
-- The root `README.md` is the GitHub landing page. Every new step or lesson adds its own subsection under "Steps": what it is, why it is needed, a real output or result, and a "Where to look" table with links to the files and folders to read.
+- The root `README.md` is the GitHub landing page. It stays short (decided on 2026-12-16): every lesson has one row in the table of its "Lessons" section (number, title with a link once the lesson exists, what the reader learns, state: Available, In progress or Planned). The details (why, real outputs and results, files to read) live in the page it links to: the lesson's `README.md`, `INSTALL.md` or `tests/README.md`. `tests/test_readme.py` checks the table and the links.
 - Keep `MjxBiped` and `NativeBiped` identical for the observation, the reset and the fall condition.
 
 ## Git workflow (Organisation git)

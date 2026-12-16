@@ -62,7 +62,7 @@ First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 An interface that lets a program draw with the GPU without any window or screen. MuJoCo uses it to render images of a simulation, also over SSH.
 
-First used in: [`README.md`](README.md), step 2
+First used in: [`INSTALL.md`](INSTALL.md), section 6
 
 ### Flax
 
@@ -110,7 +110,7 @@ First used in: [`INSTALL.md`](INSTALL.md)
 
 Short for "just-in-time compilation". In JAX, `jax.jit` turns a Python function into fast code for the GPU the first time it is called; later calls reuse that compiled code.
 
-First used in: [`README.md`](README.md), step 2
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Joint
 
@@ -194,7 +194,7 @@ First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 Drawing an image of a simulation in memory instead of in a window on screen. The lessons use it to produce their images and GIFs.
 
-First used in: [`README.md`](README.md), step 2
+First used in: [`INSTALL.md`](INSTALL.md), section 5
 
 ### Optax
 
@@ -216,7 +216,7 @@ First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### PPO
 
-Proximal Policy Optimization, a widely used reinforcement learning algorithm. Lessons 01 and 02 write it by hand in JAX.
+Proximal Policy Optimization, a widely used reinforcement learning algorithm. Lessons 01 and 02 will write it by hand in PyTorch.
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
@@ -272,13 +272,13 @@ First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 A private folder of Python packages for one project. It keeps the project's exact versions apart from the rest of the system, and can be deleted without breaking anything.
 
-First used in: [`README.md`](README.md)
+First used in: [`INSTALL.md`](INSTALL.md), section 3
 
 ### vmap
 
 Short for "vectorizing map". In JAX, `jax.vmap` turns a function written for one example into a function that handles a whole batch at once, in parallel.
 
-First used in: [`README.md`](README.md), step 2
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
 ### Warp
 

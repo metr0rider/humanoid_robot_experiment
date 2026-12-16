@@ -4,6 +4,15 @@
 
 ## 🟡 In progress (En cours)
 
+- README in English (front page: contents of the lessons, where to start, credits, MIT license) — see `documentation/features/readme.md`
+  - [x] Step 1 — Tests first (`tests/test_readme.py`; contents test fails as expected)
+  - [x] Step 2 — Inventory of the facts of the current README
+  - [x] Step 3 — Rewrite `README.md`
+  - [x] Step 4 — D-016 confirmed, lessons index line merged, `lessons/README.md` pointer
+  - [x] Step 5 — `third-party-notices.md` in English
+  - [x] Step 6 — `tests/README.md`, test counts, full suite and sabotage
+  - [ ] Step 7 — `/kit:validate`, then Antoine's review on GitHub
+
 <!-- One task at a time. Format:
 - <Title> — see `documentation/features/<name>.md`
   - [ ] Step 1 — …
@@ -21,8 +30,6 @@
 ## 🔵 Backlog (prioritized)
 
 ### Milestone 1 — Foundations + lesson 00
-- [ ] README in English: presentation, status, table of contents, link to the latest version, credits (Claude), license (D-016) — milestone: 1 — EF-01
-- [ ] Lessons index (Antoine's idea, 2026-12-15): one entry per lesson saying in a few lines what it does (discovering a tool, an algorithm, an exercise…) with a link to the lesson; to place with the README table of contents (EF-01) or in `lessons/README.md` — milestone: 1 — depends on: lessons structure, lesson 00
 - [ ] Dependency files per lesson and per platform, exact versions, `pip-audit` — milestone: 1 — D-011, EQ-03
 - [ ] pytest (quick tests) + ruff, then `avant_commit` sensors (to be added by hand in `capteurs.json`) — milestone: 1 — EQ-01
 
@@ -48,7 +55,6 @@
 
 ### Outside the first version
 - [ ] x86 compatibility (PC Ryzen 7 7700X + RTX 4070 Ti): installation, `check_setup.py`, evaluation and short training of each lesson, x86/WSL2 guide — EQ-11 — D-018, Q5
-- [ ] Confirm the license (D-016)
 - [ ] The author's personal metrics, once Q3 is answered
 
 ## ✅ Recently done (Terminées récemment)

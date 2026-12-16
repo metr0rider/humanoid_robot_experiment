@@ -34,7 +34,7 @@ Trigger: available time and the wish to explore this field. No imposed date.
 
 | Who | Role in the project |
 |---|---|
-| Antoine | Only developer; decides, writes the code and the explanations, approves the scoping |
+| Antoine | Only human developer; does the research, decides, builds the system and its code jointly with Claude, explores and changes it, reviews and edits the lessons, approves the scoping |
 | Readers of the public repository | Complete beginners (no reinforcement learning, no MuJoCo, no PyTorch) who want to discover robot training; they read, and run the lessons again if they have an NVIDIA GPU |
 
 ## Users
@@ -155,8 +155,8 @@ Backup: the GitHub repository is enough.
 - **Hardware**: NVIDIA Jetson AGX Thor (ARM + GPU) for the work and full training runs, a personal x86 PC + NVIDIA GPU for checks (EQ-11); PC GPU model and JetPack version to be written in `INSTALL.md`. Readers: Linux or WSL2; native Windows is excluded by choice, even though PyTorch and Warp run on it: a single guide to write and test (D-025).
 - **Imposed technologies**: Python, MuJoCo (native and MuJoCo Warp), Warp, PyTorch (D-021, replaces MuJoCo/MJX and JAX).
 - **Reinforcement learning libraries**: the first explanation of reinforcement learning is written by hand (PPO in PyTorch, lessons 01 and 02), so that the reader sees the whole algorithm; then RSL-RL used directly with MuJoCo Warp (lesson 03), mjlab later (D-022). Stable-Baselines3 is presented in lesson 00 with its limits (CPU environments).
-- **Licenses**: MIT for the whole repository (code, snippets, MJCF models, policies, text, images, GIFs), to be confirmed (D-016); credits mentioning the use of Claude.
-- **Use of AI**: the README says that the project is made with the help of a Claude agent, to work more efficiently. Claude writes a first draft of the lessons; Antoine reviews and edits them before publication.
+- **Licenses**: MIT for the whole repository (code, snippets, MJCF models, policies, text, images, GIFs), confirmed on 2026-12-16 (D-016); credits mentioning the use of Claude.
+- **Use of AI**: the README says that the project is made with Claude and who does what (revised 2026-12-17). Antoine does the research and chooses the approaches; Antoine and Claude design the architecture and build the system jointly; Antoine explores and changes it with Claude's help; Claude writes a first draft of the lessons, which Antoine reviews and edits before publication.
 - **Maintenance**: Antoine, alone.
 - **External systems**: GitHub only.
 

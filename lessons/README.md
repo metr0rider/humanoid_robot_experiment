@@ -2,6 +2,8 @@
 
 Each lesson of the tutorial lives in its own folder here, numbered in reading order: `00-…`, `01-…`, `02-…`. Open a lesson's `README.md` to read it: every lesson shows its explanations and results, so you can follow it without running anything.
 
+The list of the lessons, with what you learn in each one and which ones are available, is in the [README of the repository](../README.md#lessons).
+
 ## What a lesson folder contains
 
 ```

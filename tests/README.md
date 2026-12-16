@@ -24,7 +24,7 @@ short training) are skipped; run them with `python -m pytest -m heavy`. These
 settings are in [`pytest.ini`](../pytest.ini). The JAX examples of
 [`jax-examples/`](../jax-examples/) are not tested: they are not maintained.
 
-Expected output: a last line such as `47 passed, 1 deselected in 15.33s`, with no `failed` and
+Expected output: a last line such as `67 passed, 1 deselected in 14.02s`, with no `failed` and
 no `error`; `deselected` counts the heavy tests, skipped on purpose.
 
 If PyTorch is not installed, the tests of `test_check_setup.py` are
@@ -222,6 +222,39 @@ without `First used in:`, a term listed twice. **Why**: a check that never
 fails proves nothing; these tests show it fails, and with a message that names
 the lesson or the term.
 
+## `test_readme.py`
+
+These tests check the [`README.md`](../README.md) of the repository, the first
+page a reader sees. They only read text files.
+
+On the real README:
+
+- **`test_every_lesson_folder_is_in_the_contents`**: the `## Lessons` table has
+  one row for every lesson folder, with a link to the lesson, and the last
+  column of each row is *Available*, *In progress* or *Planned*. No lesson is
+  listed twice, an existing lesson is not *Planned*, and a lesson without a
+  folder is neither *Available* nor linked. **Why**: a lesson missing from this
+  table would exist without readers finding it.
+- **`test_readme_local_links_exist`**: every link to a file of the repository
+  leads to an existing file or folder, and a link such as
+  `INSTALL.md#7-troubleshooting` to an existing heading. **Why**: files get
+  renamed, and a broken link is the first thing a beginner trips on. Only
+  links and images written `[text](target)` and `![text](target)` are seen,
+  the only forms the README uses.
+- **`test_readme_images_have_alt_text`**: every image has a text that describes
+  it, for readers who cannot see it.
+- **`test_readme_points_to_the_install_guide_and_the_check`**: the README links
+  to `INSTALL.md` and to `check_setup.py`.
+
+On samples made in a temporary folder, to prove the checks catch problems: a
+README without the table, a lesson missing from it or listed twice, an
+available lesson without its link or without a folder, a planned lesson that
+has a link or that exists, an unknown state, a link to a missing file or
+heading, an image without alt text. Other samples must be accepted: a correct README, a planned
+lesson that has no folder yet, a link written inside code, links to websites.
+`test_github_anchors` checks that the address of a heading is computed as
+GitHub does.
+
 ## What is not tested automatically
 
 The success case (`OK: PyTorch, Warp and MuJoCo Warp run on the GPU`) needs a
@@ -229,3 +262,6 @@ real NVIDIA GPU with a working CUDA setup, so it is checked by hand by running
 `python check_setup.py` on the target machine. Likewise, the installation
 guide itself is checked by following it by hand, word for word, in a new,
 empty virtual environment.
+
+Links to websites are not tested either, because that would need the network:
+they are clicked by hand before a version is published.

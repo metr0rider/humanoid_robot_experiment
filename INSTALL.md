@@ -114,13 +114,33 @@ From the root of the repository, with the environment activated:
 python check_setup.py
 ```
 
-The very first run takes about 30 seconds: Warp compiles the GPU code of MuJoCo Warp and keeps it in a cache, so the next runs take a few seconds. It must end with:
+**Why this check.** A PyTorch installed from the wrong place may be built for another CUDA version, or for the CPU only, and the GPU parts of the lessons then fail with obscure errors. The check finds the problem in a few seconds, before you start a lesson, and names it. It runs five checks, in order:
+
+1. it prints your platform and the versions of the key packages (PyTorch, Warp, MuJoCo, MuJoCo Warp, NumPy, PyOpenGL), useful when you ask for help or compare results;
+2. it checks that PyTorch sees a CUDA GPU, prints the CUDA version PyTorch was built for, and computes a small batch on the GPU;
+3. it checks that Warp, the NVIDIA library MuJoCo Warp is written with, sees the same GPU;
+4. it simulates 64 pendulums in parallel with MuJoCo Warp for 100 steps, and checks the two links the lessons rely on: PyTorch reads the state of the simulation **without copying it**, and a physics step is **recorded once as a CUDA graph**, then replayed (both explained in lesson 00); the final angles must match native MuJoCo on the CPU, which proves that the replays really ran;
+5. it draws a pendulum into a small image **without opening any window** (offscreen rendering with EGL, which also works over SSH), and checks that something was drawn. The lessons use this to make their images and GIFs.
+
+It ends with a single line: `OK: …` (exit code 0), or `FAILED: …` with the cause and a hint (exit code 1).
+
+The very first run takes about 30 seconds: Warp compiles the GPU code of MuJoCo Warp and keeps it in a cache, so the next runs take a few seconds. On the Jetson AGX Thor, a successful run looks like this:
 
 ```
+PyTorch
+  built for CUDA: 13.2
+  GPU: NVIDIA Thor
+  ok, batch computed on cuda:0
+Warp
+  ok, cuda:0: NVIDIA Thor
+MuJoCo Warp (64 worlds x 100 steps; the very first run compiles the GPU code, about 30 s on a Jetson AGX Thor) ...
+  ok, final angle of world 0: 0.050 rad, of world 63: 0.565 rad (read by PyTorch without copy, CUDA graph replayed, same as native MuJoCo)
+Offscreen rendering (MUJOCO_GL=egl) ...
+  ok, 160x120 image drawn by NVIDIA Thor/PCIe
 OK: PyTorch, Warp and MuJoCo Warp run on the GPU (NVIDIA Thor) and MuJoCo renders offscreen. Your setup is ready.
 ```
 
-The name in parentheses is your GPU. Above it, the check prints the versions of the packages; they must be those of steps 4 and 5.
+The name in parentheses on the last line is your GPU. Above these lines, the check prints the versions of the packages; they must be those of steps 4 and 5.
 
 Then run the tests:
 
@@ -128,7 +148,7 @@ Then run the tests:
 python -m pytest
 ```
 
-Expected: a last line such as `47 passed, 1 deselected in 15.33s`, with no `failed` and no `error`. The `deselected` test is the heavy one, skipped on purpose; run it with `python -m pytest -m heavy`: it runs the heavy tests of every lesson on the GPU.
+Expected: a last line such as `67 passed, 1 deselected in 14.02s`, with no `failed` and no `error`. The `deselected` test is the heavy one, skipped on purpose; run it with `python -m pytest -m heavy`: it runs the heavy tests of every lesson on the GPU.
 
 If the check prints a line starting with `FAILED`, see the next section.
 
