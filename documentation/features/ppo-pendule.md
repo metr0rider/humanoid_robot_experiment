@@ -97,7 +97,7 @@ Why a design: the link between environment and PPO will be reused by the biped (
 - GAE, with `V' = V(final_obs)`:
   `delta = reward + gamma × V' - V`, with `V'` replaced by 0 where `failed` is true (by `torch.where`: `0 × nan` would still be `nan`);
   `advantage = delta + gamma × lambda × (1 - failed or timed_out) × next advantage`.
-- The pendulum never fails: `failed` is always false. The port of the biped will return its time limit in `failed`, to change nothing, until task 2b.
+- The pendulum does not fall: its `failed` is true only if its simulation diverged, and `pendulum.py train` then stops with a message (criterion 12). The port of the biped will return its time limit in `failed`, to change nothing, until task 2b.
 
 **Other choices**
 
@@ -156,11 +156,11 @@ Answered by Antoine on 2026-12-17: recommendations accepted, with one request (6
 | 2 | Swing-up: the success criterion (answer 4) is met with 3 training seeds (EQ-04: commands, durations, results written) | Three trainings, three evaluations, outputs copied in Notes | ⬜ |
 | 3 | The criterion cannot be met by accident: a motor at rest and an untrained policy both get 0 out of 10 at the swing-up | Evaluation of both, output in Notes; test of the success measure on made-up trajectories (late, falls at the end, full turns) | ⬜ |
 | 4 | The model has the same physics as `models/pendule_motorise.xml` (masses, inertia, friction, motor), without end stop and with names in English | Quick test in the root `tests/` (a lesson does not read outside its folder, D-009) (`tests/test_lesson_models.py`) | ✅ proven on 2026-12-17 |
-| 5 | Observation, reward and reset give the expected values, beyond one turn too; a reset only touches the finished environments; an evaluated episode lasts exactly 500 actions (EQ-01) | Quick tests on the functions, heavy test on the GPU | ⬜ |
+| 5 | Observation, reward and reset give the expected values, beyond one turn too; a reset only touches the finished environments; an evaluated episode lasts exactly 500 actions (EQ-01) | Quick tests on the functions, heavy test on the GPU (`tests/test_pendulum_env.py` of the lesson) | ✅ proven on 2026-12-17 |
 | 6 | GAE gives the values computed by hand: no end, end by failure, end by time limit, both in one batch, `nan` after a failure (EQ-01) | Quick test | ⬜ |
 | 7 | PPO loss: values computed by hand, with and without clipping; the gradient raises the probability of an action that did better than expected (EQ-01) | Quick test | ⬜ |
 | 8 | At a time limit, the PPO receives the observation from before the reset, not the one of the new episode | Heavy test that crosses the end of an episode | ⬜ |
-| 9 | The environment shares its memory with PyTorch without copy, and its CUDA graph gives the same states as the same steps without graph | Heavy test | ⬜ |
+| 9 | The environment shares its memory with PyTorch without copy, and its CUDA graph gives the same states as the same steps without graph | Heavy test (`test_pytorch_shares_the_memory_of_the_simulation`, `test_the_graph_gives_the_same_states_as_the_plain_steps`) | ✅ proven on 2026-12-17 |
 | 10 | A short training improves the mean reward clearly, without `nan` | Heavy test, with a threshold measured first | ⬜ |
 | 11 | The saved policy, loaded again, gives the same actions, also when they are recomputed in NumPy; a second training keeps the weights and the log of the first; a missing or incompatible file and invalid options give a clear message (EQ-06, EQ-07) | Quick tests | ⬜ |
 | 12 | A `nan` stops the training with a message, without saving a policy (EQ-06) | Quick test | ⬜ |
@@ -180,7 +180,7 @@ Not applicable here: EQ-11 (milestone 4), EQ-12 and EQ-13 (text of the lesson, m
 Each step ends with its tests passing. Each file is commented for a beginner, as in lesson 00.
 
 - [x] Step 1 — Folder of the lesson: model, `pytest.ini`, dependency files, `README.md` with the four mandatory sections ("being written"), state and link in the root README (criterion 4)
-- [ ] Step 2 — `pendulum_env.py`: observation, reward, reset, two kinds of end, GPU batch with CUDA graph (criteria 5, 8, 9)
+- [x] Step 2 — `pendulum_env.py`: observation, reward, reset, two kinds of end, GPU batch with CUDA graph (criteria 5, 8, 9)
 - [ ] Step 3 — `ppo.py`: network, collection, GAE, loss, update, training loop, saving and loading; tests against values computed by hand (criteria 6, 7, 11, 12)
 - [ ] Step 4 — `pendulum.py train` and `evaluate.py`; easy case trained and measured; motor at rest and untrained policy measured; speed measured, then the total number of steps is set (criteria 1, 3, 12, 14, 15)
 - [ ] Step 5 — Swing-up: at most six settings tried and written down, then frozen; three seeds, then one run again; seed 1 copied as the reference (criteria 2, 10, 13)
@@ -190,3 +190,5 @@ Each step ends with its tests passing. Each file is commented for a beginner, as
 ## Notes / Decisions
 
 - Step 1 (2026-12-17): the lock file is the one of lesson 00. The environment used for the development has the same direct packages, but two other versions (markupsafe 3.0.4, pyparsing 3.3.3) and the packages of RSL-RL. Before lesson 01 is published (milestone 3), it has to be tried in a new environment, and the lock file made again there.
+- Step 2 (2026-12-17): `pendulum_env.py`, 12 quick and 10 heavy tests. Twelve mistakes put in the code on purpose, one at a time, are all caught by the tests. Speed on the Jetson, without learning: 341 000 actions per second with 1 024 pendulums (3.0 ms per step), 831 000 with 4 096.
+- `mujoco_warp.reset_data` is not called: it took 6.4 ms per step, against 2.9 ms for the physics. With the training ends spread over time, some pendulum finishes at almost every step, so it was paid at every step (13.7 ms per step in all). It is useless for a pendulum, whose state is only its angle and speed. The biped touches the ground and will need it: its cost is to be measured in task 2.
