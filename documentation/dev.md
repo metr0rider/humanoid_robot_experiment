@@ -6,6 +6,7 @@
 - A Python virtual environment with PyTorch built for CUDA, from PyTorch's own index (the build must match the CUDA version of the machine): see `INSTALL.md`.
 - `mujoco`, `mujoco-warp`, `warp-lang`. Configuration on 2026-12-16 (by hand for JetPack, L4T, CUDA, driver; by `check_setup.py` for Python and packages): Jetson AGX Thor, JetPack 7.2.2 (L4T R39.2.2), CUDA 13.2, driver 595.113, Python 3.12.3, torch 2.15.0+cu132, warp-lang 1.18.0, MuJoCo and MuJoCo Warp 3.17.0, NumPy 2.5.4, PyOpenGL 3.1.10. Each lesson lists its own exact versions in its `requirements-jetson.txt`.
 - `scripts/train_biped.py` is still in JAX + MJX until its port: it runs in a separate JAX environment (`jax-examples/requirements-jetson.txt`, D-026).
+- To commit: `ruff`, from pip or uv (section "Checks").
 - A graphical display for `--render` (local desktop, X11 forwarding or remote desktop).
 
 ## Environment variables
@@ -22,7 +23,7 @@ All commands are run **from the root of the repository**, with the Python of the
 # Check the setup (PyTorch and Warp see the GPU, MuJoCo Warp simulates on it, zero copy, CUDA graph, offscreen rendering); ends with OK or FAILED
 python check_setup.py
 
-# Enable the project git hook (once per clone)
+# Enable the project git hooks (once per clone; see "Checks")
 git config core.hooksPath .githooks
 
 # Lesson 00 (pendulum): seven scripts, run in order, from any folder
@@ -49,12 +50,40 @@ claude plugin install kit@kit-projet --scope user
 
 ## Checks
 
-Declared in `documentation/capteurs.json`:
+Two checks must pass before every commit, from the root of the repository, with the environment of the tutorial active:
 
 ```bash
-# Syntax of a changed Python file
-python3 -m py_compile scripts/train_biped.py
+ruff check                # common mistakes in the Python code (settings: ruff.toml)
+python -m pytest -q       # quick tests, about 15 s
 ```
+
+**Getting ruff**, in the version written in `ruff.toml` (it refuses to check with another one). Choose one:
+
+- with pip, in the environment of the tutorial: `python -m pip install ruff==0.17.7`. It is a tool of the project, not a package of the lessons: leave it out of the `requirements-*.txt` files;
+- with [uv](https://docs.astral.sh/uv/), nothing to install: write `uvx ruff@0.17.7 check` instead of `ruff check`. The first run downloads ruff.
+
+The two checks run by themselves in two places:
+
+- **At every commit, for everyone**: the git hook `.githooks/pre-commit` runs them and refuses the commit if one fails; `.githooks/commit-msg` checks the message. Both are enabled once per clone, with the command of "Common commands" above. To run the checks without a commit: `git hook run pre-commit`.
+- **With Claude Code**: `documentation/capteurs.json` runs `py_compile` and ruff on each Python file the assistant edits, and the two checks before a commit made by the assistant. It needs uv.
+
+**If a commit is refused**
+
+- *ruff found the mistakes listed above*: fix the line it names. For a false alarm, add `# noqa: <code>` at the end of the line, with the reason in a comment.
+- *ruff was not found*: install it, see "Getting ruff" above.
+- *ruff could not start*: usually no network on the first run with uv. Connect, then commit again.
+- *ruff stopped on an error*: the code is not the cause. Either ruff has another version than the one of `ruff.toml`, or `ruff.toml` has a mistake; the lines above say which.
+- *the environment of the tutorial is not active, or a package is missing*: `source <environment>/bin/activate`, then commit again. If it is already active, `python check_setup.py` says what is wrong.
+- *the quick tests failed*: run `python -m pytest` and read the first failure.
+
+**Good to know**
+
+- **The quick tests do not check MuJoCo Warp on the GPU.** Only the heavy tests do (`python -m pytest -m heavy`, end of milestone): run them by hand after changing GPU code.
+- The checks read the files of the folder, not only those added with `git add`. A new file that was not added goes unnoticed here and is missing for everyone else: look at `git status` before committing.
+- Git does not run `pre-commit` when it creates a merge commit by itself, for example during a `git pull`: run `git hook run pre-commit` afterwards.
+- To change the version of ruff, change it in `ruff.toml`, in `capteurs.json` (by hand) and in "Getting ruff" above, then check that nothing new is reported.
+- `jax-examples/` and `documentation/` are not checked by ruff (reasons in `ruff.toml`).
+- Start Claude Code from a terminal where the environment is active. Otherwise its `python` is the one of the system, without PyTorch, and the quick tests of `capteurs.json` fail whatever the code is worth.
 
 ## Security audit (before each public version)
 
@@ -94,4 +123,4 @@ python -m pytest              # root tests, then each lesson's quick tests in it
 python -m pytest -m heavy     # heavy tests (MuJoCo Warp on the GPU, short training), end of milestone
 ```
 
-`tests/test_check_setup.py` checks that `check_setup.py` fails cleanly without a GPU, without its packages and when offscreen rendering cannot load or draw; the tests are skipped if PyTorch is missing. `tests/test_install_guide.py` reads every failure cause from the code of `check_setup.py` and checks its troubleshooting entry in `INSTALL.md`, and that torch comes from PyTorch's index only. Each test is explained in `tests/README.md`. `tests/test_lessons_structure.py` checks the lesson rules (RM-01 sections, `NN-name` folders, dependency files with exact versions) and the glossary format; `tests/test_readme.py` checks the README (lessons table, local links, alt texts); `tests/test_pytest_config.py` checks the pytest settings (root and lesson template); `tests/test_lessons_run.py` runs each lesson's tests. Lesson tests go in `lessons/NN-name/tests/` (see `lessons/README.md`). The rest is checked by running the scripts and reading their output (mean reward, episode length). Adding `ruff` is in the backlog.
+`tests/test_check_setup.py` checks that `check_setup.py` fails cleanly without a GPU, without its packages and when offscreen rendering cannot load or draw; the tests are skipped if PyTorch is missing. `tests/test_install_guide.py` reads every failure cause from the code of `check_setup.py` and checks its troubleshooting entry in `INSTALL.md`, and that torch comes from PyTorch's index only. Each test is explained in `tests/README.md`. `tests/test_lessons_structure.py` checks the lesson rules (RM-01 sections, `NN-name` folders, dependency files with exact versions) and the glossary format; `tests/test_readme.py` checks the README (lessons table, local links, alt texts); `tests/test_pytest_config.py` checks the pytest settings (root and lesson template); `tests/test_lessons_run.py` runs each lesson's tests. Lesson tests go in `lessons/NN-name/tests/` (see `lessons/README.md`). The rest is checked by running the scripts and reading their output (mean reward, episode length). `ruff` checks the code itself (section "Checks").

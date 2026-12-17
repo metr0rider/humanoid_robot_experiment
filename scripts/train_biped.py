@@ -318,7 +318,10 @@ def prepare_batch(traj, last_value, gamma, gae_lambda):
     )
     ret = adv + val
     adv = (adv - adv.mean()) / (adv.std() + 1e-8)
-    flat = lambda x: x.reshape((-1,) + x.shape[2:])
+
+    def flat(x):
+        return x.reshape((-1,) + x.shape[2:])
+
     return (flat(obs), flat(raw), flat(logp), flat(adv), flat(ret))
  
  

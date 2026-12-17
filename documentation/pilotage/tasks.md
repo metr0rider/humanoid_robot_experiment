@@ -21,7 +21,8 @@
 ## 🔵 Backlog (prioritized)
 
 ### Milestone 1 — Foundations + lesson 00
-- [ ] pytest (quick tests) + ruff, then `avant_commit` sensors (to be added by hand in `capteurs.json`) — milestone: 1 — EQ-01
+- [ ] Tick criterion 8 of `documentation/features/ruff.md` once the closing commit has gone through the hook — milestone: 1
+- [ ] `v0.1` delivery (`/kit:livrer`): security audit, heavy tests, link of the README to the release — milestone: 1
 
 ### Milestone 2 — The biped walks
 - [ ] Port the biped to MuJoCo Warp + PyTorch from the `choix-pile` prototype (`biped_warp.py`), with PyTorch's default initialization (the He-like initialization of `train_biped.py` was the cause of its slow, seed-dependent learning), tests that cross a reset and the 800-step limit, zero-copy check in the training setup (own stream + CUDA graph), full `.npz` export (actor, critic, `log_std`, D-005), update of `rules.md` and of the "Source de vérité" of `AGENTS.md` (they name `MjxBiped`, `NativeBiped` and the constants of `train_biped.py`) — milestone: 2 — priority: high — D-021, D-022
@@ -51,7 +52,6 @@
 
 | Date | Task |
 |---|---|
-| 2026-12-13 | Checking JAX and MJX on the GPU (`check_setup.py`, tests, README step 1, documentation in English) |
 | 2026-12-14 | Installation guide for the Jetson (`INSTALL.md`, troubleshooting test, README step 1) |
 | 2026-12-14 | Headless rendering (EGL) on the Jetson: offscreen check in `check_setup.py` |
 | 2026-12-15 | Lessons structure and glossary (`lessons/`, template, `GLOSSARY.md`, one pytest process per lesson) |
@@ -61,3 +61,4 @@
 | 2026-12-16 | Lesson 00: MuJoCo, MuJoCo Warp and PyTorch basics on the pendulum (approved, content final) |
 | 2026-12-17 | README: short front page with the table of the lessons, credits, MIT license confirmed (D-016) |
 | 2026-12-17 | Dependency files per lesson (direct packages and full list) and security audit before each public version (D-027) |
+| 2026-12-17 | Ruff and the quick tests before each commit, in a git hook (D-028) |

@@ -1,6 +1,10 @@
 {
   "apres_modification": [
-    { "nom": "syntaxe Python", "fichiers": "**/*.py", "commande": ["python3", "-m", "py_compile", "{fichier}"] }
+    { "nom": "syntaxe Python", "fichiers": "**/*.py", "commande": ["python3", "-m", "py_compile", "{fichier}"] },
+    { "nom": "ruff (erreurs courantes)", "fichiers": "**/*.py", "commande": ["uvx", "ruff@0.17.7", "check", "--force-exclude", "{fichier}"] }
   ],
-  "avant_commit": []
+  "avant_commit": [
+    { "nom": "ruff (erreurs courantes)", "commande": ["uvx", "ruff@0.17.7", "check"] },
+    { "nom": "tests rapides (environnement du tutoriel active)", "commande": ["python", "-m", "pytest", "-q"], "delai_s": 180 }
+  ]
 }

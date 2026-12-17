@@ -1,0 +1,15 @@
+# Settings of ruff, which reads the Python code and reports common mistakes.
+# How to install and run it: documentation/dev.md, section "Checks".
+# The version is fixed, so that the result does not change by itself.
+required-version = "==0.17.7"
+target-version = "py312"
+
+# Left out: JAX examples, not maintained (D-026); measurement scripts of the
+# choice of tools, kept as they were run; the local copy of kit-projet.
+extend-exclude = ["jax-examples", "documentation", "_template/kit-projet"]
+
+[lint]
+# Mistakes only: wrong imports (E4), risky comparisons and statements (E7),
+# code that cannot be read (E9), unused or unknown names (F).
+# No rule on line length or layout: ruff does not rewrite the lessons.
+select = ["E4", "E7", "E9", "F"]

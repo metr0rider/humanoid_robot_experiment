@@ -1,0 +1,41 @@
+#!/bin/sh
+# Checks run by git before each commit: ruff, then the quick tests.
+# A commit is refused if one of them fails (documentation/dev.md, "Checks").
+# Like commit-msg, this file is only edited by hand.
+
+refuse() {
+    echo >&2 ""
+    echo >&2 "Commit refused: $1"
+    echo >&2 "See documentation/dev.md, section \"Checks\"."
+    exit 1
+}
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+# The version of ruff is written once, in ruff.toml; ruff refuses to check with another one.
+version=$(sed -n 's/^required-version = "==\(.*\)"$/\1/p' ruff.toml)
+[ -n "$version" ] || refuse "no version of ruff was found in ruff.toml."
+# ruff comes from uvx if uv is installed, otherwise from pip.
+if command -v uvx >/dev/null 2>&1; then
+    ruff="uvx ruff@$version"
+elif command -v ruff >/dev/null 2>&1; then
+    ruff="ruff"
+else
+    refuse "ruff was not found. Install it with: python -m pip install ruff==$version (or install uv)."
+fi
+# Start ruff once without checking anything: a failed download is not a mistake in the code.
+$ruff --version >/dev/null ||
+    refuse "ruff could not start, see above. With uvx, its first run needs the network."
+$ruff check
+case $? in
+    0) ;;
+    1) refuse "ruff found the mistakes listed above." ;;
+    *) refuse "ruff stopped on an error, see above (settings: ruff.toml)." ;;
+esac
+
+# Keep only the last line of the Python error: it names the missing package.
+error=$(python -c "import torch, mujoco_warp, pytest" 2>&1) ||
+    refuse "the environment of the tutorial is not active, or a package is missing:
+  $(echo "$error" | tail -n 1)
+Activate it (source <environment>/bin/activate), then commit again. If it is already active, run python check_setup.py."
+python -m pytest -q || refuse "the quick tests failed, see above."

@@ -10,7 +10,7 @@ Personal experimentation repository to learn physics simulation with MuJoCo and 
 - Native MuJoCo 3.x (`mujoco`): model loading, CPU simulation, viewer.
 - Target stack (D-021, D-022): MuJoCo Warp (`mujoco_warp`) and NVIDIA Warp (`warp`) for the batched GPU physics; PyTorch with CUDA for networks, PPO by hand, then RSL-RL; arrays shared without copy (`wp.to_torch`, one CUDA stream, CUDA graphs). Prototype on the biped: `features/choix-pile/b/biped_warp.py`; versions in `features/choix-pile.md`.
 - Current code, to be ported: MJX (`mujoco.mjx`, the physics in JAX) and JAX with CUDA (network, PPO, XLA compilation) in `scripts/train_biped.py` (runs in a JAX environment); lesson 00 and `check_setup.py` moved to the new stack on 2026-12-16; the JAX check is kept in `jax-examples/` (D-026).
-- Planned (D-012): Pillow (GIF), matplotlib (curves), ruff (style). pytest is in use.
+- Tools (D-012): Pillow (GIF), matplotlib (curves), pytest, and ruff for common mistakes in the code; ruff and the quick tests run before each commit (D-028).
 - NumPy: saving the policy (`.npz`).
 - Hardware: NVIDIA Jetson AGX Thor (Linux aarch64, JetPack 7.2.2, CUDA 13.2, NVIDIA Thor GPU); checks on an x86_64 PC with an NVIDIA GPU later (EQ-11, D-018).
 
@@ -54,6 +54,7 @@ No personal data.
 - RSL-RL weighs the value loss as `value_loss_coef × squared error`, while `scripts/train_biped.py` uses `vf_coef × 0.5 × squared error`: with the same coefficient 0.5, RSL-RL's value loss weighs twice as much. Halve `value_loss_coef` to reproduce the JAX script exactly.
 - A `.gitignore` rule without a leading `/` matches folders of that name at any depth: `_template/`, meant for the kit clone at the root, also hid `lessons/_template/`. Anchor root-only rules (`/_template/`) and check new folders with `git check-ignore -v <path>`.
 - A test of how a lesson imports its own code must run pytest from **outside** the lesson folder (`python -m pytest lessons/NN-name`): run from inside, `python -m` already makes the current folder importable, so the test passes even without `pythonpath = .` in the lesson's `pytest.ini` and proves nothing (D-020).
+- The `avant_commit` checks of the kit start on any shell command of the assistant with a line that holds the word "git" and then "commit", even inside a text to write; they use the `python` Claude Code was started with. Without the active environment, such a command is refused because of PyTorch missing, not because of the code (seen 2026-12-17). Start Claude Code from the active environment.
 - `--render` opens a window: without a display (SSH session), MuJoCo fails with "could not create window" (see `MUJOCO_LOG.TXT`).
 - Running `train_biped.py` without an option while a policy exists does nothing.
 - The end of an episode by time limit (800 steps) is treated as a fall in the GAE (no estimate of what comes next).

@@ -37,7 +37,8 @@ Commit conventions are checked by the git hook `.githooks/commit-msg`, for every
 - Branch names: free (not checked)
 - Allowed types: those of the kit (`feat fix docs style refactor perf test build ci chore revert`)
 - Suggested scopes: `models`, `pendulum`, `biped`, `ppo`, `pilotage`
-- Continuous integration: none; the `avant_commit` checks replace it
+- Before each commit: a second git hook, `.githooks/pre-commit`, runs ruff and the quick tests (D-028; not for an automatic merge commit, see `dev.md`); same rules as `commit-msg`: never bypassed, only edited by hand
+- Continuous integration: none; the `pre-commit` hook replaces it for ruff and the quick tests. The tests of MuJoCo Warp on the GPU are heavy ones, run by hand at the end of a milestone
 
 ## Environments and deployment
 
