@@ -1,6 +1,6 @@
 # Feature: README in English (front page of the tutorial)
 
-**Status**: 🟡 In progress (plan approved by Antoine on 2026-12-16)
+**Status**: ✅ Done on 2026-12-17, approved by Antoine; can be revised later if needed
 **Priority**: normal
 **Milestone**: 1 — Foundations + lesson 00
 **Requirements covered**: EF-01; reader journey, step 1 (`cadrage.md`); use of AI (`cadrage.md`, Constraints); D-016 (license, still to be confirmed); EQ-02, EQ-13
@@ -79,7 +79,7 @@ Answers: Antoine, 2026-12-16 ("ok pour tes recommandations, MIT pour tout").
 
 | No. | Criterion | Proof: automatic test (name) or manual check (precise steps) | Status |
 |---|---|---|---|
-| 1 | The README opens with one paragraph saying what the project is and for whom (beginners, no prior knowledge), then a status: what is published, what is in progress, and that `main` holds work in progress while published versions are in the Releases page | Review of the rendered README on GitHub by Antoine | 🟡 approved by Antoine on 2026-12-17; page on GitHub to check, the commit was not pushed yet |
+| 1 | The README opens with one paragraph saying what the project is and for whom (beginners, no prior knowledge), then a status: what is published, what is in progress, and that `main` holds work in progress while published versions are in the Releases page | Review of the rendered README on GitHub by Antoine | ✅ proven on 2026-12-17 (page read on GitHub by Antoine after the push of `68032e6`) |
 | 2 | A table of contents of the lessons gives one row per lesson: number, title, one line on what the reader learns, state (published / in progress / planned); a published lesson links to its `README.md` | `test_every_lesson_folder_is_in_the_contents` (each `lessons/NN-name/` folder has its row with a link) | ✅ proven on 2026-12-17 (`test_every_lesson_folder_is_in_the_contents`; the state word is now *Available*, see the validation) |
 | 3 | Lessons 01 and 02 appear as planned, without a link; a "later" line speaks of more complex robots and tasks, with no date | `test_a_planned_lesson_without_folder_is_accepted` (sample in a temporary folder) + review | ✅ proven on 2026-12-17 (test on a sample, review; a planned lesson with a link is reported) |
 | 4 | A lesson folder missing from the table of contents is reported with its name | `test_a_lesson_missing_from_the_contents_is_reported` (sample) | ✅ proven on 2026-12-17 (sample, and row of lesson 00 removed from the real README) |
@@ -91,7 +91,7 @@ Answers: Antoine, 2026-12-16 ("ok pour tes recommandations, MIT pour tout").
 | 10 | `third-party-notices.md` is in English, with the same facts (source, commit, author, files taken, license text unchanged) | Review; `diff` of the license block | ✅ proven on 2026-12-17 (license block identical to the committed one, same 62 paths and settings) |
 | 11 | The GIF of lesson 00 keeps a describing alt text (EQ-13); no secret or machine path in the README (EQ-02) | `test_readme_images_have_alt_text` + `grep` | ✅ proven on 2026-12-17 (test, `grep`: no secret, no machine path) |
 | 12 | The test counts written in the docs match the suite (`INSTALL.md`, `tests/README.md`); the new tests are explained in `tests/README.md` | `python -m pytest` output compared with the docs | ✅ proven on 2026-12-17 (`67 passed, 1 deselected` in the output and in both pages) |
-| 13 | Antoine reads the README on GitHub, clicks its links (including Releases) and approves it | Approval written in this sheet, dated | 🟡 approved by Antoine on 2026-12-17, page on GitHub to check, the commit was not pushed yet ("j'approuve le README, il pourra néanmoins être revu si nécessaire plus tard") |
+| 13 | Antoine reads the README on GitHub, clicks its links (including Releases) and approves it | Approval written in this sheet, dated | ✅ approved by Antoine on 2026-12-17, page read on GitHub after the push of `68032e6`: "j'ai relu la page, elle est bien" ("j'approuve le README, il pourra néanmoins être revu si nécessaire plus tard") |
 
 EQ-01, EQ-03 to EQ-12: not concerned (no environment, dependency, experiment or script input in this task).
 
@@ -103,7 +103,7 @@ EQ-01, EQ-03 to EQ-12: not concerned (no environment, dependency, experiment or 
 - [x] Step 4 — D-016 confirmed in `architecture.md` and `cadrage.md`; lessons index backlog line removed (merged); `lessons/README.md` points to the table of contents of the README
 - [x] Step 5 — Translate `third-party-notices.md` into English (criterion 10)
 - [x] Step 6 — `tests/README.md` and the test counts; full suite, sabotage of a link and of a missing lesson row, `py_compile` (criteria 4, 5, 12)
-- [ ] Step 7 — `/kit:validate`; after the push, Antoine reads the README on GitHub, clicks the links and approves (criterion 13)
+- [x] Step 7 — `/kit:validate`; after the push, Antoine reads the README on GitHub, clicks the links and approves (criterion 13)
 
 ## Notes / Decisions
 

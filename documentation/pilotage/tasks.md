@@ -4,15 +4,6 @@
 
 ## 🟡 In progress (En cours)
 
-- README in English (front page: contents of the lessons, where to start, credits, MIT license) — see `documentation/features/readme.md`
-  - [x] Step 1 — Tests first (`tests/test_readme.py`; contents test fails as expected)
-  - [x] Step 2 — Inventory of the facts of the current README
-  - [x] Step 3 — Rewrite `README.md`
-  - [x] Step 4 — D-016 confirmed, lessons index line merged, `lessons/README.md` pointer
-  - [x] Step 5 — `third-party-notices.md` in English
-  - [x] Step 6 — `tests/README.md`, test counts, full suite and sabotage
-  - [ ] Step 7 — `/kit:validate`, then Antoine's review on GitHub
-
 <!-- One task at a time. Format:
 - <Title> — see `documentation/features/<name>.md`
   - [ ] Step 1 — …
@@ -61,7 +52,6 @@
 
 | Date | Task |
 |---|---|
-| 2026-12-13 | Project management set up (kit-projet) |
 | 2026-12-13 | Project scoping (10 phases) |
 | 2026-12-13 | Checking JAX and MJX on the GPU (`check_setup.py`, tests, README step 1, documentation in English) |
 | 2026-12-14 | Installation guide for the Jetson (`INSTALL.md`, troubleshooting test, README step 1) |
@@ -71,3 +61,4 @@
 | 2026-12-16 | Scoping revision for the new stack (MuJoCo Warp + PyTorch; RSL-RL in lesson 03; D-024, D-025) |
 | 2026-12-16 | Install guide and `check_setup.py` for MuJoCo Warp + PyTorch (torch from its own index, JAX check kept in `jax-examples/`, D-026) |
 | 2026-12-16 | Lesson 00: MuJoCo, MuJoCo Warp and PyTorch basics on the pendulum (approved, content final) |
+| 2026-12-17 | README: short front page with the table of the lessons, credits, MIT license confirmed (D-016) |
