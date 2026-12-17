@@ -24,7 +24,7 @@ short training) are skipped; run them with `python -m pytest -m heavy`. These
 settings are in [`pytest.ini`](../pytest.ini). The JAX examples of
 [`jax-examples/`](../jax-examples/) are not tested: they are not maintained.
 
-Expected output: a last line such as `82 passed, 1 deselected in 37.25s`, with no `failed` and
+Expected output: a last line such as `84 passed, 1 deselected in 38.83s`, with no `failed` and
 no `error`; `deselected` counts the heavy tests, skipped on purpose.
 
 If PyTorch is not installed, the tests of `test_check_setup.py` are
@@ -185,14 +185,20 @@ the heavy tests; write `-m "not heavy and not slow"` instead.
 ## `test_lesson_models.py`
 
 Lesson 01 has its own copy of the motorized pendulum of `models/`, with names in
-English and without the end stop. This comparison is here because a lesson
-reads nothing outside its own folder.
+English and without the end stop. Lesson 02 has its own copy of the biped, with
+the solver settings of `scripts/train_biped.py` written in the file. These
+comparisons are here because a lesson reads nothing outside its own folder.
 
 - **`test_lesson_pendulum_moves_like_the_original`**: the same torques give the
   same movement in both models, to within 1e-9 rad over 2 s. A different mass,
   friction or motor limit would make it fail.
 - **`test_lesson_pendulum_has_no_end_stop_and_english_names`**: the pendulum can
   make full turns, its motor is limited to 2 N·m, its parts have their names.
+- **`test_lesson_biped_moves_like_the_original`**: the same random commands
+  make both bipeds stumble and fall in the same way, to within 1e-9 over 2 s.
+- **`test_lesson_biped_has_the_same_joints_motors_and_memory`**: same joints,
+  in the same order, same motors, masses and friction, and the same room in
+  memory for the contacts.
 
 ## `test_lessons_run.py`
 

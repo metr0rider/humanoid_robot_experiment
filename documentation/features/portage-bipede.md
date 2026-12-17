@@ -1,0 +1,106 @@
+# Feature: Port of the biped to MuJoCo Warp and PyTorch
+
+**Status**: 🟡 In progress (plan approved by Antoine on 2026-12-17)
+**Priority**: normal (next task of milestone 2)
+**Milestone**: 2 — The biped walks (tasks 2 and 2b)
+**Requirements covered**: EF-05 and EF-07 (the code of lesson 02), EQ-01, EQ-03, EQ-04, EQ-05, EQ-06, EQ-07, EQ-08, EQ-09; decisions D-003, D-005, D-009, D-021, D-022, D-033, D-038, D-039
+**Depends on**: `ppo-pendule.md` (done)
+
+## Description
+
+The biped of `scripts/train_biped.py` leaves JAX: its environment is rewritten for MuJoCo Warp and PyTorch, and it learns with the PPO written by hand for lesson 01. Robot, observation, reward and fall rule stay exactly the same, so a difference in the result can only come from the port or from the PPO.
+
+## Goal
+
+Have a correct and fast training of the biped, measured against known numbers, before touching the reward (tasks 4 and 5). It is also the code of the future lesson 02. The user is the author, then the reader of lesson 02.
+
+**Not in this task**: a better walk (task 5), the success criterion and its thresholds (task 4), the full evaluation protocol, the curves and the GIF (task 3), moving the JAX code (task 6), the text of lesson 02 (milestone 3).
+
+## What exists already
+
+- `scripts/train_biped.py` (JAX): the reference for the rules of the environment.
+- `choix-pile/b/biped_warp.py`: the same environment in MuJoCo Warp, for RSL-RL; `b/env_a_ref.npz`: 60 actions recorded with their observations and rewards in the JAX version, to compare with.
+- `choix-pile/evaluate.py`: the evaluator that gave the reference numbers (native MuJoCo, seeds 0 to 9). It reads the `.npz` files of lesson 01's format: no new evaluator is needed here.
+- `lessons/01-…/ppo.py` and the commands of `pendulum.py`.
+
+Reference numbers (RSL-RL, 50 M steps, 1 024 environments, seeds 1 to 3, `choix-pile.md`): mean return 1 932.0, 1 973.6 and 1 975.3 (mean 1 960.3), no fall in 30 episodes, speed 1.65 to 1.81 m/s, about 60 000 steps/s, 804 to 835 s.
+
+## Measured before the plan (2026-12-17, Jetson, 1 024 bipeds)
+
+| Per action | Time |
+|---|---|
+| Physics (4 steps, CUDA graph) | 3.0 ms |
+| `mujoco_warp.reset_data` called directly | 6.3 ms |
+| `mujoco_warp.reset_data` recorded as a CUDA graph | 0.02 ms to launch; no measurable cost over 500 actions (2.92 ms per action with it, 2.98 ms without) |
+
+The recorded version really resets the chosen simulations (position, remembered accelerations, time) and leaves the others unchanged. So the biped can use the complete reset without losing speed: the slowness noted for the pendulum (D-038, `context.md`) came from calling it outside a graph, and that note has to be corrected.
+
+## Impacted files
+
+- New: `lessons/02-biped-walking/`: `biped.xml`, `biped_env.py`, `ppo.py`, `biped.py` (`train`, `render`), `README.md` ("being written"), `pytest.ini`, dependency files, `tests/`
+- New: `documentation/features/portage-bipede/`: logs of the trainings
+- Changed: `tests/test_lesson_models.py` (same movement as `models/bipede.xml`, same rewards as the JAX version), root `README.md` (state of lesson 02), `documentation/` (`architecture.md`, `context.md`, `dev.md`, `rules.md`), `AGENTS.md` ("Source de vérité")
+- Not changed: `scripts/`, `models/`, lesson 00, the learning code of lesson 01
+
+## Expected behaviour
+
+- The environment follows the contract of D-038. Like the JAX version: action every 4 physics steps (20 ms); 17 observations limited to ±10; `tanh` on the action; a fall is a pelvis below 0.5 m or a tilt above 0.7 rad during 3 actions in a row; −10 points for a fall; 800 actions (16 s) at most.
+- `biped.py train` and `render` work like those of the pendulum: `checkpoints/`, previous files kept, nothing overwritten by accident, `-h` for all the options.
+- The solver settings of D-003 (`implicitfast`, 10 iterations) are written in `biped.xml` instead of being changed by the code after loading.
+
+### Edge cases
+
+- A simulation that diverges: the episode ends as a failure with −10 points, the others go on, and the log counts it.
+- A fall that lasts fewer than 3 actions does not end the episode.
+- A fall at the very last action counts as a fall, not as the end of the time.
+- Two episodes of different simulations ending at the same moment, in different ways.
+
+## Open questions (Questions ouvertes)
+
+Answered by Antoine on 2026-12-17 (every proposal accepted):
+
+- [x] Q1 — Task 2b (time limit separated from the fall) is done in this sheet, as a second measured stage. The order of D-033 is kept: first the exact port, measured; then this change alone, measured.
+- [x] Q2 — `ppo.py` is copied into lesson 02 (D-009), with the size of the networks as a setting (64 neurons for the pendulum, 128 for the biped). A root test checks that the rest is the same as in lesson 01, apart from the differences written down here.
+- [x] Q3 — The port is a success if, for 3 seeds at 50 M steps: no fall in 30 episodes; mean return over the 3 seeds at most 10 % below RSL-RL's (at least 1 764); at least 50 000 steps/s on average.
+- [x] Q4 — Three versions of the PPO are compared on 20 M steps, seeds 1 to 3, all the other settings being those used with RSL-RL: (a) textbook (`reward_scale` 1, no limit on the change of the policy); (b) with the two additions of D-039 (0.1 and 0.02); (c) as b, the critic still learning on the skipped batches.
+  Rule, written before the runs: the best is the highest mean return over the 3 seeds; among the versions within 5 % of it, the simplest is kept (a, then b, then c).
+- [x] Q5 — No reference policy in the lesson yet, because the reward will change (task 5). The weights of seed 1 and the logs go to `documentation/features/portage-bipede/`, for tasks 3 and 4.
+
+## Acceptance criteria (Critères d'acceptation)
+
+| No. | Criterion | Proof: automatic test (name) or manual check (precise steps) | Status |
+|---|---|---|---|
+| 1 | The robot of the lesson moves exactly like `models/bipede.xml` with the settings of D-003 | Root tests `test_lesson_biped_moves_like_the_original` (same actions, same positions within 1e-9 over 2 s, feet on the ground then a fall) and `test_lesson_biped_has_the_same_joints_motors_and_memory` | ✅ proven on 2026-12-17 |
+| 2 | Same actions as the recorded JAX episode: same end, same observations and rewards (gaps below 0.005 over the first 30 actions) | Heavy root test with `choix-pile/b/env_a_ref.npz` | ⬜ |
+| 3 | Observation, reward, and fall rule give values computed by hand, limits included | Quick tests | ⬜ |
+| 4 | Fall, time limit, divergence, and fall at the last action end the episode as described; the others go on | Quick and heavy tests, one per case | ⬜ |
+| 5 | A biped that restarts keeps nothing of its previous episode | Heavy test: same movement as in a new simulation | ⬜ |
+| 6 | MuJoCo Warp and PyTorch share the same memory in the environment of the training, and the recorded physics gives the same result as the direct calls | Heavy tests | ⬜ |
+| 7 | MuJoCo Warp and native MuJoCo give the same beginning of episode | Heavy test | ⬜ |
+| 8 | The `.npz` file holds the actor, the critic and `log_std`, and is read back identically | Quick test | ⬜ |
+| 9 | The three versions of Q4 are measured on 3 seeds, with the same evaluator; the choice follows the rule written beforehand | Table and logs | ⬜ |
+| 10 | The exact port (time limit treated as a failure, as in JAX) reaches the goal of Q3 | 3 trainings of 50 M steps, evaluator | ⬜ |
+| 11 | The time limit separated from the fall is measured against criterion 10, same seeds and same steps; it is kept if the goal of Q3 is still reached | 3 trainings of 50 M steps, evaluator, table and logs | ⬜ |
+| 12 | Wrong options, missing files and the absence of GPU or screen give a clear message; an earlier result is never lost | Quick tests | ⬜ |
+| 13 | Memory used by the GPU and speed are noted for fewer environments (256) (EF-07) | Measure, in Notes | ⬜ |
+| 14 | `render` shows the trained biped at real speed; the window closes without freezing | Antoine watches | ⬜ |
+| 15 | `rules.md`, `AGENTS.md`, `architecture.md`, `context.md` and `dev.md` describe the new code; ruff and all the tests, quick and heavy, pass | Commands of `dev.md` | ⬜ |
+
+EQ-02 (secrets) and EQ-13 (alt texts): nothing specific here. EQ-11 (x86): milestone 4.
+
+## Implementation plan (Plan d'implémentation)
+
+- [x] Step 1 — Folder of lesson 02: `biped.xml` (copy with the solver settings of D-003 written in it), `pytest.ini`, dependency files, `README.md` ("being written"), state in the root README (criterion 1)
+- [ ] Step 2 — `biped_env.py`: observation, reward, fall, ends, complete restart recorded as a CUDA graph, count of the diverged simulations; compared with the JAX recording and with native MuJoCo (criteria 2 to 7)
+- [ ] Step 3 — `ppo.py` (copy, size of the networks, version c as an option) and `biped.py train`; short training, speed and memory with 1 024 and 256 environments (criteria 8, 12, 13)
+- [ ] Step 4 — Comparison of the three versions of the PPO, 9 trainings of 20 M steps, choice by the rule of Q4; what is not kept is removed from the code (criterion 9; about 1 h of computation)
+- [ ] Step 5 — The exact port measured: 3 trainings of 50 M steps, goal of Q3 (criterion 10; about 45 min)
+- [ ] Step 6 — Time limit separated from the fall: one change in the environment, its test, 3 trainings of 50 M steps (criterion 11; about 45 min)
+- [ ] Step 7 — `biped.py render`; Antoine trains if they wish, and watches (criterion 14)
+- [ ] Step 8 — Documentation: D-039 completed with the result of step 4, note on `reset_data` corrected, `rules.md` and `AGENTS.md`; ruff, all the tests quick and heavy (criterion 15)
+
+If a goal is missed (steps 5 and 6): stop, look for the cause with the JAX and RSL-RL numbers, and ask Antoine; no setting is tuned to hide a gap.
+
+## Notes / Decisions
+
+- Step 1 (2026-12-17): `biped.xml` has the physics of `models/bipede.xml` with the settings of D-003; new in it: comments, a camera that follows the robot, the sky, tiles on the ground and a darker right leg, all for the images only. The lesson is "In progress" in the root README. Its dependency files are those of lesson 01.

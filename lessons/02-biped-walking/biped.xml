@@ -1,0 +1,94 @@
+<!-- A biped in two dimensions: a torso and two legs, driven by six motors
+     (hip, knee and ankle of each leg). It can move forward, up and down, and
+     lean forward or backward, but it cannot fall sideways: walking is hard
+     enough to learn with this help.
+     The camera, the light and the colours only serve to draw images. -->
+<mujoco model="biped">
+  <compiler angle="radian" autolimits="true"/>
+
+  <!-- One simulation step lasts 5 ms; gravity points down (-z).
+       "implicitfast" computes the movement in a way that stays stable with the
+       friction of the joints, and costs little on a GPU. At each step, MuJoCo
+       looks for the forces of the contacts by successive tries: 10 are enough
+       for this robot, against 100 by default. -->
+  <option timestep="0.005" gravity="0 0 -9.81" integrator="implicitfast" iterations="10" ls_iterations="10"/>
+  <!-- Room kept in memory for the contacts and for the forces they create. -->
+  <size njmax="300" nconmax="100"/>
+
+  <!-- What every joint, shape and motor has, unless it says otherwise.
+       damping: friction of the joint. armature: inertia added by the motor.
+       friction: sliding, then twisting, then rolling. density: kg per m³.
+       solref: how quickly a contact pushes back (0.01 s). -->
+  <default>
+    <joint damping="1.5" armature="0.02"/>
+    <geom condim="3" friction="1.2 0.02 0.002" density="650" solref="0.01 1"/>
+    <motor ctrllimited="true" ctrlrange="-1 1"/>
+  </default>
+
+  <!-- The sky, and tiles of 1 m on the ground: they show how fast the robot moves. -->
+  <asset>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1="0.55 0.7 0.9" rgb2="1 1 1"
+             width="256" height="256"/>
+    <texture name="tiles" type="2d" builtin="checker" rgb1="0.80 0.80 0.80" rgb2="0.70 0.70 0.70"
+             width="256" height="256"/>
+    <material name="tiles" texture="tiles" texrepeat="0.5 0.5" texuniform="true"/>
+  </asset>
+
+  <worldbody>
+    <light name="sun" pos="0 0 3" dir="0 0 -1" directional="true"/>
+    <!-- A size of 0 draws the ground without end. -->
+    <geom name="ground" type="plane" size="0 0 0.1" material="tiles"/>
+
+    <!-- The pelvis and the torso. Three joints tie them to the world: forward
+         (x), up and down (z), and leaning (pitch). Nothing else can move. -->
+    <body name="pelvis" pos="0 0 0.745">
+      <!-- Seen from the side, the camera follows the robot. -->
+      <camera name="side" mode="trackcom" pos="0 -3 0.1" xyaxes="1 0 0 0 0 1"/>
+      <joint name="root_x" type="slide" axis="1 0 0" damping="0.1"/>
+      <joint name="root_z" type="slide" axis="0 0 1" damping="0.1"/>
+      <joint name="root_pitch" type="hinge" axis="0 1 0" damping="1.0"/>
+      <geom name="pelvis" type="box" size="0.13 0.13 0.09" mass="5" rgba="0.2 0.35 0.85 1"/>
+      <geom name="torso" type="capsule" fromto="0 0 0.02  0 0 0.38" size="0.085" mass="8" rgba="0.2 0.35 0.85 1"/>
+
+      <!-- Left leg, in orange and green. Bending a knee forward is impossible:
+           its range goes from -0.1 (almost straight) to 2.2 rad (126 degrees). -->
+      <body name="left_thigh" pos="0 0.105 -0.07">
+        <joint name="left_hip" type="hinge" axis="0 1 0" range="-1.2 1.2"/>
+        <geom name="left_thigh" type="capsule" fromto="0 0 0  0 0 -0.30" size="0.055" mass="2" rgba="0.85 0.35 0.2 1"/>
+        <body name="left_shin" pos="0 0 -0.30">
+          <joint name="left_knee" type="hinge" axis="0 1 0" range="-0.1 2.2"/>
+          <geom name="left_shin" type="capsule" fromto="0 0 0  0 0 -0.30" size="0.043" mass="1.4" rgba="0.9 0.65 0.25 1"/>
+          <body name="left_foot" pos="0 0 -0.30">
+            <joint name="left_ankle" type="hinge" axis="0 1 0" range="-0.8 0.8"/>
+            <geom name="left_foot" type="box" pos="0.075 0 -0.035" size="0.15 0.065 0.04" mass="0.8" rgba="0.25 0.7 0.35 1"/>
+          </body>
+        </body>
+      </body>
+
+      <!-- Right leg: the same, on the other side, in darker colours. -->
+      <body name="right_thigh" pos="0 -0.105 -0.07">
+        <joint name="right_hip" type="hinge" axis="0 1 0" range="-1.2 1.2"/>
+        <geom name="right_thigh" type="capsule" fromto="0 0 0  0 0 -0.30" size="0.055" mass="2" rgba="0.55 0.2 0.1 1"/>
+        <body name="right_shin" pos="0 0 -0.30">
+          <joint name="right_knee" type="hinge" axis="0 1 0" range="-0.1 2.2"/>
+          <geom name="right_shin" type="capsule" fromto="0 0 0  0 0 -0.30" size="0.043" mass="1.4" rgba="0.6 0.4 0.1 1"/>
+          <body name="right_foot" pos="0 0 -0.30">
+            <joint name="right_ankle" type="hinge" axis="0 1 0" range="-0.8 0.8"/>
+            <geom name="right_foot" type="box" pos="0.075 0 -0.035" size="0.15 0.065 0.04" mass="0.8" rgba="0.1 0.4 0.2 1"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <!-- The commands go from -1 to 1. "gear" is the strength of the motor: a
+       command of 1 at the hip gives 35 N·m. -->
+  <actuator>
+    <motor name="left_hip" joint="left_hip" gear="35"/>
+    <motor name="left_knee" joint="left_knee" gear="30"/>
+    <motor name="left_ankle" joint="left_ankle" gear="18"/>
+    <motor name="right_hip" joint="right_hip" gear="35"/>
+    <motor name="right_knee" joint="right_knee" gear="30"/>
+    <motor name="right_ankle" joint="right_ankle" gear="18"/>
+  </actuator>
+</mujoco>

@@ -9,6 +9,16 @@
   - [ ] Step 1 — …
 -->
 
+- Port of the biped to MuJoCo Warp and PyTorch, with the hand-written PPO, then time limit separated from the fall (milestone 2, tasks 2 and 2b, D-033) — see `documentation/features/portage-bipede.md`
+  - [x] Step 1 — Folder of lesson 02: `biped.xml` (copy with the solver settings of D-003 written in it), `pytest.ini`, dependency files, `README.md` ("being written"), state in the root README (criterion 1)
+  - [ ] Step 2 — `biped_env.py`: observation, reward, fall, ends, complete restart recorded as a CUDA graph, count of the diverged simulations; compared with the JAX recording and with native MuJoCo (criteria 2 to 7)
+  - [ ] Step 3 — `ppo.py` (copy, size of the networks, version c as an option) and `biped.py train`; short training, speed and memory with 1 024 and 256 environments (criteria 8, 12, 13)
+  - [ ] Step 4 — Comparison of the three versions of the PPO, 9 trainings of 20 M steps, choice by the rule of Q4; what is not kept is removed from the code (criterion 9; about 1 h of computation)
+  - [ ] Step 5 — The exact port measured: 3 trainings of 50 M steps, goal of Q3 (criterion 10; about 45 min)
+  - [ ] Step 6 — Time limit separated from the fall: one change in the environment, its test, 3 trainings of 50 M steps (criterion 11; about 45 min)
+  - [ ] Step 7 — `biped.py render`; Antoine trains if they wish, and watches (criterion 14)
+  - [ ] Step 8 — Documentation: D-039 completed with the result of step 4, note on `reset_data` corrected, `rules.md` and `AGENTS.md`; ruff, all the tests quick and heavy (criterion 15)
+
 ## 🐛 Open bugs (Bugs ouverts)
 
 <!-- Format:
@@ -21,9 +31,7 @@
 ## 🔵 Backlog (prioritized)
 
 ### Milestone 2 — The biped walks (in this order, D-033)
-- [ ] 2. Port the biped to MuJoCo Warp + PyTorch from the `choix-pile` prototype (`biped_warp.py`), with PyTorch's default initialization (the He-like initialization of `train_biped.py` was the cause of its slow, seed-dependent learning), tests that cross a reset and the 800-step limit, zero-copy check in the training setup (own stream + CUDA graph), full `.npz` export (actor, critic, `log_std`, D-005), update of `rules.md` and of the "Source de vérité" of `AGENTS.md` (they name `MjxBiped`, `NativeBiped` and the constants of `train_biped.py`); uses the PPO of task 1; cost of `mujoco_warp.reset_data` at each step measured (6.4 ms on the pendulum, more than the physics); critic trained or not on the batches skipped for the actor, compared before and after (D-039); reward, fall and time limit unchanged, so that a gap has a single cause; speed and learning compared with the RSL-RL numbers of `choix-pile.md` — milestone: 2 — depends on: 1 — EQ-01, EQ-05 — D-021, D-022
-- [ ] 2b. End by time limit separated from the end by fall in the GAE (the PPO of task 1 already does it, D-038: the environment of the biped has to return its time limit in `timed_out`), measured before and after; options checked, no policy overwritten by accident, option to reduce the number of environments documented — milestone: 2 — depends on: 2 — EF-07, EQ-05, EQ-07
-- [ ] 3. Evaluation in MuJoCo Warp (RM-03 protocol: all the measures of `cadrage.md` → Success, plus 100 other episodes), curves (CSV + matplotlib) and headless GIF (native MuJoCo, ≤ 2 MB); compare a few MuJoCo Warp / native episodes — milestone: 2 — depends on: 2b — EF-08, EF-09, EQ-09 — D-023
+- [ ] 3. Evaluation in MuJoCo Warp (RM-03 protocol: all the measures of `cadrage.md` → Success, plus 100 other episodes), curves (CSV + matplotlib) and headless GIF (native MuJoCo, ≤ 2 MB); compare a few MuJoCo Warp / native episodes — milestone: 2 — depends on: 2 — EF-08, EF-09, EQ-09 — D-023
 - [ ] 4. Baseline measurement of the ported policy (current reward), gait and time with both feet in the air included; then thresholds of the walk and speed of the run set with Antoine (Q4) — milestone: 2 — depends on: 3 — EQ-05, RM-05, D-035
 - [ ] 5. Reward that follows a target speed (0.5 to 1.0 m/s): an upright walk with alternating feet, until the criterion is passed — milestone: 2 — depends on: 4 — RM-05, EQ-05
 - [ ] 6. Move the JAX training of the biped (`scripts/train_biped.py`, its policy and its root test lines) to `jax-examples/` once the port is done, with its versions and a short README entry; update the README and `rules.md`, which name the script and its policy — milestone: 2 — depends on: 2 — D-026
