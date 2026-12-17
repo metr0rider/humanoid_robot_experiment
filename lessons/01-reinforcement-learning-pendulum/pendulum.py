@@ -1,18 +1,26 @@
-"""Train the motorized pendulum.
+"""Train the motorized pendulum, or watch it.
 
-    python pendulum.py train      train the networks from zero, and save their weights
-    python pendulum.py train -h   the settings that can be changed
+    python pendulum.py train     train the networks from zero, and save their weights
+    python pendulum.py render    open a window, and show the pendulum driven by the saved weights
 
-The weights are saved in checkpoints/policy.npz, next to the log of the
-training, checkpoints/policy.csv. Measure the result with: python evaluate.py
+All the options are explained by: python pendulum.py -h
+
+train saves the weights in checkpoints/policy.npz, next to the log of the
+training, checkpoints/policy.csv. render uses them if they exist, or else the
+weights given with the lesson. Measure the result with: python evaluate.py
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+import itertools
+import math
+import os
 import sys
+import threading
 import time
+from collections.abc import Iterator
 from dataclasses import asdict, fields
 from pathlib import Path
 
@@ -129,6 +137,74 @@ def train(args: argparse.Namespace) -> None:
     print(f"Duration: {time.time() - log.began:.0f} s")
 
 
+# --- Watching ----------------------------------------------------------------
+
+
+def starting_points(args: argparse.Namespace) -> Iterator[tuple[str, float, float]]:
+    """The title, the angle (rad) and the speed of each episode to show, without end."""
+    # yield gives one value, then waits until the next one is asked for.
+    # count gives args.seed, args.seed + 1, args.seed + 2... without end.
+    for seed in itertools.count(args.seed):
+        if args.angle is None:
+            yield f"Episode {seed}", *pendulum_env.episode_start(args.start, seed)
+        else:
+            yield f"Start at {args.angle:g} degrees, at rest", math.radians(args.angle), 0.0
+
+
+def play_episodes(window, model: mujoco.MjModel, data: mujoco.MjData, policy: ppo.Policy,
+                  starts: Iterator[tuple[str, float, float]]) -> None:
+    """Play one episode after another, at their real speed, until the window is closed."""
+    action_seconds = model.opt.timestep * pendulum_env.PHYSICS_STEPS
+    for title, angle, speed in starts:
+        pendulum_env.put_at(model, data, angle, speed)
+        print(title)
+        next_time = time.perf_counter()
+        for _ in range(pendulum_env.EPISODE_STEPS):
+            if not window.is_running():  # closed by the user
+                return
+            pendulum_env.act_once(model, data, policy.best_action)
+            window.sync()  # draw the new position
+            # Wait for the moment of the next action, to show the real speed.
+            next_time += action_seconds
+            time.sleep(max(0, next_time - time.perf_counter()))
+
+
+def render(args: argparse.Namespace) -> None:
+    """Show the pendulum in a window, one episode after another, until the window is closed.
+
+    Nothing is learned here, and no GPU is needed for the computation: one
+    pendulum, simulated by native MuJoCo on the CPU.
+    """
+    # Without a screen, MuJoCo would stop with a message hard to understand.
+    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        sys.exit("No screen was found, so no window can be opened (for example over SSH). "
+                 "Make a GIF instead: python make_gif.py")
+    path = find_weights(args.weights)
+    policy = ppo.load_policy(path, pendulum_env.OBS_DIM, pendulum_env.ACTION_DIM)
+    print(f"Weights: {path}")
+
+    import mujoco.viewer  # only here: the training needs no window
+
+    model = pendulum_env.load_model()
+    data = mujoco.MjData(model)
+    print("Close the window, or press Ctrl+C here, to stop. The mouse turns the view.")
+    others = set(threading.enumerate())
+    # "passive": the window only draws, in a thread of its own (a part of the
+    # program that runs at the same time). Our loop moves the pendulum.
+    with mujoco.viewer.launch_passive(model, data) as window:
+        # Look at the pivot from the side, as the camera of the model does.
+        window.cam.lookat[:] = (0, 0, 0.5)
+        window.cam.distance, window.cam.azimuth, window.cam.elevation = 2.5, 90, 0
+        try:
+            play_episodes(window, model, data, policy, starting_points(args))
+        except KeyboardInterrupt:  # Ctrl+C in the terminal: close the window too
+            print()
+    # Leaving "with" asks the window to close, but does not wait. If the program
+    # ended while its thread is still drawing, it could freeze instead of ending.
+    for thread in set(threading.enumerate()) - others:
+        thread.join(timeout=5)  # wait for its end, 5 seconds at most
+
+
 # --- Command line ------------------------------------------------------------
 
 
@@ -140,26 +216,91 @@ def positive(text: str) -> int:
     return number
 
 
+def degrees(text: str) -> float:
+    """An angle in degrees, for --angle."""
+    number = float(text)
+    if not math.isfinite(number):  # float accepts the words "nan" and "inf"
+        raise argparse.ArgumentTypeError(f"must be a number, not {text}")
+    return number
+
+
+# What each setting of PPO does, in one line, for the help. More in ppo.py, class Settings.
+SETTINGS_HELP = {
+    "steps_per_collection": "actions of each pendulum before each update of the networks",
+    "epochs": "how many times each collection is used to learn",
+    "batches": "in how many parts a collection is cut; one change of the weights per part",
+    "learning_rate": "size of each change of the weights; too large, the training becomes unstable",
+    "reward_scale": "the rewards are multiplied by this for the learning",
+    "gamma": "how much the future counts, from 0 to 1; closer to 1 looks further ahead",
+    "gae_lambda": "how far the real rewards are followed before trusting the critic, from 0 to 1",
+    "clip": "how much an update can change the probability of an action; 0.2 is 20 percent",
+    "max_change": "an update stops when the policy has moved further than this",
+    "value_weight": "weight of the error of the critic in the total loss",
+    "entropy_weight": "bonus for keeping some noise in the actions; 0 is no bonus",
+}
+
+EXAMPLES = """examples:
+  python pendulum.py train                                  the training of the lesson
+  python pendulum.py train --start upright --steps 12000000 the easy case: only stay up
+  python pendulum.py train --seed 2 --learning-rate 0.001   another seed, another setting
+  python pendulum.py render                                 watch the result
+  python pendulum.py render --start anywhere --seed 5       from any position
+  python pendulum.py render --angle 90                      from the horizontal
+"""
+
+
 def command_line() -> argparse.ArgumentParser:
     """Describe the commands and their options; argparse reads them and writes the help."""
-    parser = argparse.ArgumentParser(description="Train the motorized pendulum.")
+    # The "Raw" formatter keeps the lines of the examples as they are written.
+    parser = argparse.ArgumentParser(description="Train the motorized pendulum, or watch it.",
+                                     usage="python pendulum.py {train,render} [options]",
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", metavar="command")
 
-    command = commands.add_parser("train", help="train the networks from zero, and save their weights",
-                                  formatter_class=argparse.ArgumentDefaultsHelpFormatter)
-    command.set_defaults(run=train)
+    summary = "train the networks from zero, and save their weights"
+    command = commands.add_parser("train", help=summary, description=f"train: {summary}.",
+                                  usage="python pendulum.py train [options]")
+    # argparse writes the default value in place of %(default)s.
     command.add_argument("--start", choices=pendulum_env.STARTS, default="anywhere",
-                         help="where the episodes begin; upright is the easy case: only stay up")
-    command.add_argument("--seed", type=int, default=1, help="another number gives another training")
-    command.add_argument("--steps", type=positive, default=20_000_000, help="actions in all, every pendulum together")
-    command.add_argument("--num-envs", type=positive, default=1024,
-                         help="pendulums simulated together; lower it if the GPU lacks memory")
-    command.add_argument("--out", type=Path, default=TRAINED, help="file of the weights; the log goes next to it")
+                         help="where the episodes begin; upright is the easy case: only stay up "
+                              "(default: %(default)s)")
+    command.add_argument("--seed", type=int, default=1, metavar="N",
+                         help="another number gives another training (default: %(default)s)")
+    command.add_argument("--steps", type=positive, default=20_000_000, metavar="N",
+                         help="actions in all, every pendulum together; fewer is faster, but learns less "
+                              "(default: %(default)s)")
+    command.add_argument("--num-envs", type=positive, default=1024, metavar="N",
+                         help="pendulums simulated together; lower it if the GPU lacks memory "
+                              "(default: %(default)s)")
+    command.add_argument("--out", type=Path, metavar="FILE",
+                         help="file of the weights, the log goes next to it "
+                              "(default: checkpoints/policy.npz, in the folder of the lesson)")
+    command.set_defaults(run=train, out=TRAINED)
     # One option per setting of PPO, with its type and default value: gae_lambda gives --gae-lambda.
-    group = command.add_argument_group("settings of PPO (explained in ppo.py, class Settings)")
+    group = command.add_argument_group("settings of PPO")
     for field in fields(ppo.Settings):
-        kind = type(field.default)
-        group.add_argument("--" + field.name.replace("_", "-"), type=kind, default=field.default, help=kind.__name__)
+        group.add_argument("--" + field.name.replace("_", "-"), type=type(field.default), default=field.default,
+                           metavar="N" if type(field.default) is int else "X",
+                           help=SETTINGS_HELP[field.name] + " (default: %(default)s)")
+
+    summary = "open a window, and show the pendulum driven by the saved weights"
+    watch = commands.add_parser("render", help=summary, description=f"render: {summary}.",
+                                usage="python pendulum.py render [options]")
+    watch.set_defaults(run=render)
+    watch.add_argument("--weights", type=Path, metavar="FILE",
+                       help="file of the weights (default: yours if you have trained, or else those of the lesson)")
+    # One or the other: argparse refuses the two together.
+    position = watch.add_mutually_exclusive_group()
+    position.add_argument("--start", choices=pendulum_env.STARTS, default="hanging",
+                          help="where the episodes begin, at random around it (default: hanging)")
+    position.add_argument("--angle", type=degrees, metavar="DEGREES",
+                          help="begin exactly here, at rest: 0 hangs down, 90 is horizontal, 180 is upright, "
+                               "-90 is horizontal on the other side")
+    watch.add_argument("--seed", type=int, default=0, metavar="N",
+                       help="number of the first episode, with --start (default: 0)")
+
+    # The general help also shows the options of both commands: one page for everything.
+    parser.epilog = "\n".join([command.format_help(), watch.format_help(), EXAMPLES])
     return parser
 
 

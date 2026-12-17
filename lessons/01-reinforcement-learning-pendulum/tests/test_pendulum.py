@@ -5,7 +5,13 @@ The training runs on a small fake environment, on the CPU: no GPU is needed.
 
 import csv
 import math
+import subprocess
+import sys
+import threading
+from types import SimpleNamespace
 
+import mujoco.viewer
+import numpy as np
 import pytest
 import torch
 
@@ -62,8 +68,21 @@ def rows_of(path):
 def test_without_a_command_the_help_is_shown(run, capsys, tmp_path):
     run()
     shown = capsys.readouterr().out
-    assert "usage: pendulum.py" in shown and "train" in shown
+    assert "usage: python pendulum.py" in shown and "train" in shown and "render" in shown
     assert "Training" not in shown
+
+
+def test_the_help_explains_every_option_of_both_commands(run, capsys):
+    with pytest.raises(SystemExit) as stop:
+        run("-h")
+    assert stop.value.code == 0
+    shown = capsys.readouterr().out
+    options = ["--start", "--seed", "--steps", "--num-envs", "--out", "--weights", "--angle"]
+    options += ["--" + name.replace("_", "-") for name in vars(ppo.Settings())]
+    for option in options:
+        assert f"  {option} " in shown, option
+    assert pendulum.SETTINGS_HELP.keys() == vars(ppo.Settings()).keys()
+    assert str(pendulum.HERE) not in shown  # no path of this computer
 
 
 def test_training_saves_weights_that_can_be_loaded_and_a_log(run, tmp_path, capsys):
@@ -156,3 +175,126 @@ def test_which_weights_are_used(tmp_path, monkeypatch):
     yours.touch()
     assert pendulum.find_weights() == yours
     assert pendulum.find_weights(other) == other
+
+
+# --- render ---
+
+
+class FakeWindow:
+    """Stands for the window of MuJoCo; closed by its user after some pictures."""
+
+    def __init__(self, data, pictures):
+        self.data, self.pictures = data, pictures
+        self.angles = []
+        self.cam = SimpleNamespace(lookat=np.zeros(3), distance=0, azimuth=0, elevation=0)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *error):
+        pass
+
+    def is_running(self):
+        return len(self.angles) < self.pictures
+
+    def sync(self):
+        self.angles.append(self.data.qpos[0])
+
+
+def test_render_shows_the_episodes_at_real_speed(run, monkeypatch, capsys):
+    windows, waits = [], []
+
+    def launch_passive(model, data):
+        windows.append(FakeWindow(data, pictures=pendulum_env.EPISODE_STEPS + 3))
+        return windows[0]
+
+    monkeypatch.setenv("DISPLAY", ":0")
+    monkeypatch.setattr(mujoco.viewer, "launch_passive", launch_passive)
+    monkeypatch.setattr(pendulum.time, "perf_counter", lambda: 0.0)  # the clock is stopped...
+    monkeypatch.setattr(pendulum.time, "sleep", waits.append)  # ...so the waits add up
+    run("render", "--weights", str(pendulum.REFERENCE), "--seed", "4")
+    angles = windows[0].angles
+    # The first episode ends upright; the second one hangs again.
+    top = pendulum_env.distance_from_top(torch.tensor(angles[pendulum_env.EPISODE_STEPS - 1]))
+    assert abs(top) < 0.2
+    assert len(angles) == pendulum_env.EPISODE_STEPS + 3
+    assert abs(angles[-1]) < 0.3
+    assert waits[:3] == pytest.approx([0.02, 0.04, 0.06])  # one action every 20 ms
+    shown = capsys.readouterr().out
+    assert f"Weights: {pendulum.REFERENCE}" in shown and "Episode 4\nEpisode 5" in shown
+    assert "Training" not in shown
+
+
+@pytest.mark.parametrize("angle", [90, -45, 180])
+def test_render_begins_at_the_chosen_angle(run, monkeypatch, capsys, angle):
+    starts, put_at = [], pendulum_env.put_at
+
+    def spy(model, data, *state):
+        starts.append(state)
+        put_at(model, data, *state)
+
+    monkeypatch.setenv("DISPLAY", ":0")
+    monkeypatch.setattr(mujoco.viewer, "launch_passive", lambda model, data: FakeWindow(data, pictures=501))
+    monkeypatch.setattr(pendulum_env, "put_at", spy)
+    monkeypatch.setattr(pendulum.time, "sleep", lambda seconds: None)
+    run("render", "--weights", str(pendulum.REFERENCE), "--angle", str(angle))
+    assert starts == [(pytest.approx(math.radians(angle)), 0)] * 2  # each episode, at rest
+    assert f"Start at {angle} degrees" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("options, message", [
+    (["--angle", "nan"], "must be a number"),
+    (["--angle", "up"], "invalid degrees value"),
+    (["--angle", "90", "--start", "upright"], "not allowed with"),
+])
+def test_wrong_angles_are_refused(run, capsys, options, message):
+    with pytest.raises(SystemExit):
+        run("render", *options)
+    assert message in capsys.readouterr().err
+
+
+def test_ctrl_c_closes_the_window_quietly(run, monkeypatch):
+    def interrupt(seconds):
+        raise KeyboardInterrupt
+
+    monkeypatch.setenv("DISPLAY", ":0")
+    monkeypatch.setattr(mujoco.viewer, "launch_passive", lambda model, data: FakeWindow(data, pictures=10))
+    monkeypatch.setattr(pendulum.time, "sleep", interrupt)
+    run("render", "--weights", str(pendulum.REFERENCE))  # returns, instead of an error
+
+
+def test_render_waits_for_the_window_to_finish(run, monkeypatch):
+    # The window draws in a thread. If the program ended before it, it could
+    # freeze: seen with Ctrl+C, on a real screen.
+    finished = []
+
+    class SlowWindow(FakeWindow):
+        def __exit__(self, *error):
+            threading.Thread(target=lambda: (pause.wait(0.3), finished.append(True)), daemon=True).start()
+
+    pause = threading.Event()
+    monkeypatch.setenv("DISPLAY", ":0")
+    monkeypatch.setattr(mujoco.viewer, "launch_passive", lambda model, data: SlowWindow(data, pictures=2))
+    run("render", "--weights", str(pendulum.REFERENCE))
+    assert finished
+
+
+def test_render_without_a_screen_gives_a_clear_message(run, monkeypatch):
+    monkeypatch.delenv("DISPLAY", raising=False)
+    monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
+    with pytest.raises(SystemExit, match="No screen was found.*python make_gif.py"):
+        run("render")
+
+
+def test_render_without_weights_gives_a_clear_message(run, monkeypatch, tmp_path):
+    monkeypatch.setenv("DISPLAY", ":0")
+    monkeypatch.setattr(pendulum, "TRAINED", tmp_path / "none.npz")
+    monkeypatch.setattr(pendulum, "REFERENCE", tmp_path / "none.npz")
+    with pytest.raises(SystemExit, match="There are no weights yet"):
+        run("render")
+
+
+def test_watching_does_not_load_warp():
+    # render and make_gif.py must work on a computer without an NVIDIA GPU.
+    code = "import pendulum, evaluate, sys; assert 'warp' not in sys.modules"
+    subprocess.run([sys.executable, "-c", code], cwd=pendulum.HERE, check=True)

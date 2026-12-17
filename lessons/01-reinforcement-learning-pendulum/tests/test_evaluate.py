@@ -2,6 +2,7 @@
 
 import math
 
+import mujoco
 import pytest
 import torch
 
@@ -62,7 +63,7 @@ def test_the_limit_is_6_seconds_for_the_swing_up_and_0_for_the_easy_case():
 ])
 def test_the_goal(monkeypatch, capsys, first, others, verdict):
     monkeypatch.setattr(penv, "start_gpu", lambda: "")
-    monkeypatch.setattr(evaluate, "choose_policy", lambda args: None)
+    monkeypatch.setattr(evaluate, "choose_policy", lambda args, device: None)
 
     def play(act, start, seeds):
         good = first if len(seeds) == 10 else others
@@ -74,6 +75,28 @@ def test_the_goal(monkeypatch, capsys, first, others, verdict):
     monkeypatch.setattr("sys.argv", ["evaluate.py"])
     evaluate.main()
     assert verdict in capsys.readouterr().out
+
+
+def test_native_mujoco_follows_the_episode_of_each_seed():
+    torque = penv.torque_of(torch.tensor(0.2))
+    distances, rewards = evaluate.play_native(lambda obs: torch.full((1, 1), 0.2), "upright", range(5, 7))
+    assert distances.shape == rewards.shape == (penv.EPISODE_STEPS, 2)
+    for i, seed in enumerate((5, 6)):
+        model = penv.load_model()
+        data = mujoco.MjData(model)
+        data.qpos[0], data.qvel[0] = penv.episode_start("upright", seed)
+        data.ctrl[0] = torque
+        for step in range(50):
+            mujoco.mj_step(model, data, penv.PHYSICS_STEPS)
+            angle, speed = torch.tensor(data.qpos[0]), torch.tensor(data.qvel[0])
+            assert distances[step, i].item() == pytest.approx(penv.distance_from_top(angle).item(), abs=1e-4)
+            assert rewards[step, i].item() == pytest.approx(penv.reward(angle, speed, torque).item(), abs=1e-4)
+
+
+def test_the_weights_of_the_lesson_succeed_in_native_mujoco():
+    # What the window and the GIF show. The ten episodes of the protocol.
+    policy = ppo.load_policy(REFERENCE, penv.OBS_DIM, penv.ACTION_DIM)
+    assert evaluate.measure(policy.best_action, "hanging", evaluate.FIRST_SEEDS, details=False, native=True) == 10
 
 
 # --- On the GPU (heavy) ---

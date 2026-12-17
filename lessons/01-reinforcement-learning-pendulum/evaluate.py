@@ -3,6 +3,7 @@
     python evaluate.py                    the swing-up, from hanging
     python evaluate.py --start upright    the easy case: only stay up
     python evaluate.py --baseline rest    for comparison: a motor that does nothing
+    python evaluate.py --native           without MuJoCo Warp nor GPU, as the window shows it
 
 An episode succeeds if the pendulum is upright (less than 0.2 rad, 11 degrees,
 from the vertical) 6 seconds after the start at the latest, and stays upright
@@ -19,6 +20,7 @@ import argparse
 from collections.abc import Callable
 from pathlib import Path
 
+import mujoco
 import torch
 
 import pendulum_env as penv
@@ -71,9 +73,24 @@ def play(act: Callable, start: str, seeds: range) -> tuple[torch.Tensor, torch.T
     return torch.stack(distances), torch.stack(rewards)
 
 
-def measure(act: Callable, start: str, seeds: range, details: bool) -> int:
+def play_native(act: Callable, start: str, seeds: range) -> tuple[torch.Tensor, torch.Tensor]:
+    """The same episodes one by one in native MuJoCo, on the CPU; same results as play."""
+    model = penv.load_model()
+    data = mujoco.MjData(model)
+    distances, rewards = torch.empty(2, penv.EPISODE_STEPS, len(seeds))
+    for i, seed in enumerate(seeds):
+        penv.put_at(model, data, *penv.episode_start(start, seed))
+        for step in range(penv.EPISODE_STEPS):
+            penv.act_once(model, data, act)
+            angle, speed, torque = torch.tensor([data.qpos[0], data.qvel[0], data.ctrl[0]])
+            distances[step, i] = penv.distance_from_top(angle)
+            rewards[step, i] = penv.reward(angle, speed, torque)
+    return distances, rewards
+
+
+def measure(act: Callable, start: str, seeds: range, details: bool, native: bool = False) -> int:
     """Play the episodes and show the result; return the number of successes."""
-    distances, rewards = play(act, start, seeds)
+    distances, rewards = (play_native if native else play)(act, start, seeds)
     since = upright_since(distances)
     success = since <= TIME_TO_GET_UP[start]
     if details:
@@ -90,7 +107,7 @@ def measure(act: Callable, start: str, seeds: range, details: bool) -> int:
     return count
 
 
-def choose_policy(args: argparse.Namespace) -> Callable:
+def choose_policy(args: argparse.Namespace, device: str) -> Callable:
     """The way to act that was asked for: trained weights, or a comparison."""
     if args.baseline == "rest":
         print("Policy: none, the motor does nothing")
@@ -98,9 +115,9 @@ def choose_policy(args: argparse.Namespace) -> Callable:
     if args.baseline == "untrained":
         print("Policy: networks that have learned nothing (seed 0)")
         torch.manual_seed(0)
-        return ppo.Policy(penv.OBS_DIM, penv.ACTION_DIM).to("cuda").best_action
+        return ppo.Policy(penv.OBS_DIM, penv.ACTION_DIM).to(device).best_action
     path = find_weights(args.weights)
-    policy = ppo.load_policy(path, penv.OBS_DIM, penv.ACTION_DIM).to("cuda")
+    policy = ppo.load_policy(path, penv.OBS_DIM, penv.ACTION_DIM).to(device)
     print(f"Policy: {path}")
     return policy.best_action
 
@@ -110,13 +127,15 @@ def main() -> None:
     parser.add_argument("--weights", type=Path, help="weights file; by default yours, or else those of the lesson")
     parser.add_argument("--start", choices=TIME_TO_GET_UP, default="hanging", help="where the episodes begin")
     parser.add_argument("--baseline", choices=("rest", "untrained"), help="measure this instead of trained weights")
+    parser.add_argument("--native", action="store_true", help="simulate with native MuJoCo on the CPU, without GPU")
     args = parser.parse_args()
 
-    penv.start_gpu()
-    act = choose_policy(args)
-    print(f"Start: {args.start}")
-    first = measure(act, args.start, FIRST_SEEDS, details=True)
-    others = measure(act, args.start, OTHER_SEEDS, details=False)
+    if not args.native:
+        penv.start_gpu()
+    act = choose_policy(args, device="cpu" if args.native else "cuda")
+    print(f"Start: {args.start} | simulated with {'native MuJoCo (CPU)' if args.native else 'MuJoCo Warp (GPU)'}")
+    first = measure(act, args.start, FIRST_SEEDS, details=True, native=args.native)
+    others = measure(act, args.start, OTHER_SEEDS, details=False, native=args.native)
     reached = first >= NEEDED_FIRST and others >= NEEDED_OTHERS
     print(f"Goal ({NEEDED_FIRST}/10 and at least {NEEDED_OTHERS}/100): {'reached' if reached else 'not reached'}")
 

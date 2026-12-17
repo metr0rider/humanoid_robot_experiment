@@ -11,9 +11,10 @@ step it goes like this:
 An "episode" is one attempt: 500 actions, 10 seconds. Then the pendulum is put
 back at a new starting point.
 
-The file has two parts:
+The file has three parts:
 - the rules, written with PyTorch only: observation, reward, starting points.
   They work on the GPU for the training, and on the CPU to draw the pendulum;
+- one pendulum in native MuJoCo, on the CPU: to show it in a window or a GIF;
 - PendulumEnv: a batch of pendulums simulated together on the GPU with MuJoCo
   Warp. It holds no knowledge about the learning: see ppo.py for that.
 
@@ -137,6 +138,29 @@ def episode_start(start: str, seed: int) -> tuple[float, float]:
     """
     angles, speeds = draw_starts(start, 1, torch.Generator().manual_seed(seed))
     return float(angles[0]), float(speeds[0])
+
+
+# --- One pendulum on the CPU, with native MuJoCo -----------------------------
+#
+# MuJoCo Warp draws nothing. To watch a trained pendulum, the same episode is
+# played in native MuJoCo. `act` is the way to act: a function that gives the
+# actions from the observations.
+
+
+def put_at(model: mujoco.MjModel, data: mujoco.MjData, angle: float, speed: float) -> None:
+    """Begin an episode with this angle (rad) and this speed (rad/s)."""
+    mujoco.mj_resetData(model, data)  # forget the previous episode
+    data.qpos[0], data.qvel[0] = angle, speed
+    mujoco.mj_forward(model, data)  # place the bar and the ball, ready to be drawn
+
+
+@torch.no_grad()
+def act_once(model: mujoco.MjModel, data: mujoco.MjData, act) -> None:
+    """Observe, choose an action, simulate 20 ms: one step of PendulumEnv, for one pendulum."""
+    # The rules above expect tensors with one value per pendulum: here, a single one.
+    obs = observe(torch.tensor([data.qpos[0]], dtype=torch.float32), torch.tensor([data.qvel[0]], dtype=torch.float32))
+    data.ctrl[0] = torque_of(act(obs)[0, 0]).item()
+    mujoco.mj_step(model, data, PHYSICS_STEPS)
 
 
 # --- The batch of pendulums on the GPU ---------------------------------------

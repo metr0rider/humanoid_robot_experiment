@@ -171,8 +171,8 @@ Answered by Antoine on 2026-12-17: recommendations accepted, with one request (6
 | 15 | The number of environments can be reduced by an option (EF-07) | Short training with 256 environments, output in Notes (10/10 and 100/100 with 256, see Notes) | ✅ proven on 2026-12-17 |
 | 16 | ruff and all the tests, quick and heavy, pass; the lesson has its dependency files with the audited versions (EQ-03) | `uvx ruff@0.17.7 check`, `python -m pytest`, `python -m pytest -m heavy` | ⬜ |
 | 17 | `python pendulum.py train` trains and saves; `python pendulum.py render` shows the pendulum with these weights, without training, and prints which file it uses; without a choice, the help is printed | Quick test of the choice and of the help; **Antoine** runs both on the Jetson and watches the window | ⬜ |
-| 18 | `render` without weights or without a display gives a clear message (EQ-06) | Quick tests | ⬜ |
-| 19 | The pendulum drawn in native MuJoCo succeeds as in MuJoCo Warp (D-023) | The 10 episodes of the protocol replayed in native MuJoCo, output in Notes | ⬜ |
+| 18 | `render` without weights or without a display gives a clear message (EQ-06) | Quick tests (`test_render_without_weights_gives_a_clear_message`, `test_render_without_a_screen_gives_a_clear_message`) | ✅ proven on 2026-12-17 |
+| 19 | The pendulum drawn in native MuJoCo succeeds as in MuJoCo Warp (D-023) | The 10 episodes of the protocol replayed in native MuJoCo, output in Notes (same as MuJoCo Warp, see Notes; `test_the_weights_of_the_lesson_succeed_in_native_mujoco`) | ✅ proven on 2026-12-17 |
 | 20 | The GIF shows the swing-up, without a display, 2 MB at most | `python make_gif.py`; Antoine looks at it | ⬜ |
 
 Not applicable here: EQ-11 (milestone 4), EQ-12 and EQ-13 (text of the lesson, milestone 3; the GIF gets its alt text when it is shown on a page).
@@ -213,3 +213,9 @@ Each step ends with its tests passing. Each file is commented for a beginner, as
 - Duration: 101 s for seed 1 alone (198 000 actions per second with the learning); 233 s each when the three trainings share the GPU.
 - Same command, same seed, run again: exactly the same weights, even though the first run shared the GPU with two others. This is better than the approximate reproducibility promised (RM-04), and is not guaranteed on another GPU or with other versions.
 - Reference: the second run of seed 1, copied in `policy.npz`, `results/training.csv` and `results/evaluation.txt`. A heavy test checks that these weights reach the goal.
+- Step 6 (2026-12-17): `pendulum.py render`, `make_gif.py`, and `evaluate.py --native` (added: the same protocol in native MuJoCo, on the CPU; also useful to a reader without an NVIDIA GPU).
+- `python evaluate.py --native --weights policy.npz`: 10/10 and 100/100, each of the 10 times equal to MuJoCo Warp's to the hundredth of a second (3.74 s on average, 5.00 s at most over the 100 others). The window and the GIF therefore show what was measured.
+- GIF: `python make_gif.py --weights policy.npz --out results/swing_up.gif`, 8 s, 464 KB.
+- The window froze when stopped with Ctrl+C: it draws in its own thread, `close()` does not wait for it, and the program ended while it was still drawing. `render` now waits for this thread. Tried on a real screen: closed 3 times out of 3 in 0.6 s.
+- Left for criteria 17 and 20: Antoine runs `train` then `render`, and looks at the window and at the GIF.
+- Asked by Antoine on 2026-12-17, after step 6: `python pendulum.py -h` explains every option of both commands on one page, with examples; `render --angle DEGREES` begins at an exact angle, at rest. Tried in native MuJoCo with the weights of the lesson, every 30 degrees from -180 to 180: upright every time, after 4.14 s at most (from 0, hanging).
