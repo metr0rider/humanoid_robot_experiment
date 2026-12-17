@@ -24,7 +24,7 @@ short training) are skipped; run them with `python -m pytest -m heavy`. These
 settings are in [`pytest.ini`](../pytest.ini). The JAX examples of
 [`jax-examples/`](../jax-examples/) are not tested: they are not maintained.
 
-Expected output: a last line such as `80 passed, 1 deselected in 15.17s`, with no `failed` and
+Expected output: a last line such as `82 passed, 1 deselected in 13.04s`, with no `failed` and
 no `error`; `deselected` counts the heavy tests, skipped on purpose.
 
 If PyTorch is not installed, the tests of `test_check_setup.py` are
@@ -181,6 +181,18 @@ summary.
 Note: any `-m` option given on the command line replaces the default
 `-m "not heavy"`. For example `python -m pytest -m "not slow"` would also run
 the heavy tests; write `-m "not heavy and not slow"` instead.
+
+## `test_lesson_models.py`
+
+Lesson 01 has its own copy of the motorized pendulum of `models/`, with names in
+English and without the end stop. This comparison is here because a lesson
+reads nothing outside its own folder.
+
+- **`test_lesson_pendulum_moves_like_the_original`**: the same torques give the
+  same movement in both models, to within 1e-9 rad over 2 s. A different mass,
+  friction or motor limit would make it fail.
+- **`test_lesson_pendulum_has_no_end_stop_and_english_names`**: the pendulum can
+  make full turns, its motor is limited to 2 N·m, its parts have their names.
 
 ## `test_lessons_run.py`
 

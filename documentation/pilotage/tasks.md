@@ -6,8 +6,17 @@
 
 <!-- One task at a time. Format:
 - <Title> — see `documentation/features/<name>.md`
-  - [ ] Step 1 — …
+  - [x] Step 1 — …
 -->
+
+- PPO written by hand in PyTorch on MuJoCo Warp, on the motorized pendulum (milestone 2, task 1, D-033) — see `documentation/features/ppo-pendule.md`
+  - [x] Step 1 — Folder of the lesson: model, `pytest.ini`, dependency files, `README.md` with the four mandatory sections ("being written"), state and link in the root README (criterion 4)
+  - [ ] Step 2 — `pendulum_env.py`: observation, reward, reset, two kinds of end, GPU batch with CUDA graph (criteria 5, 8, 9)
+  - [ ] Step 3 — `ppo.py`: network, collection, GAE, loss, update, training loop, saving and loading; tests against values computed by hand (criteria 6, 7, 11, 12)
+  - [ ] Step 4 — `pendulum.py train` and `evaluate.py`; easy case trained and measured; motor at rest and untrained policy measured; speed measured, then the total number of steps is set (criteria 1, 3, 12, 14, 15)
+  - [ ] Step 5 — Swing-up: at most six settings tried and written down, then frozen; three seeds, then one run again; seed 1 copied as the reference (criteria 2, 10, 13)
+  - [ ] Step 6 — `pendulum.py render`, `make_gif.py`, comparison with native MuJoCo; Antoine runs `train` and `render` and watches (criteria 17 to 20)
+  - [ ] Step 7 — Documentation (`architecture.md`, with the name of the folder, `context.md`), ruff, all the tests quick and heavy (criterion 16)
 
 ## 🐛 Open bugs (Bugs ouverts)
 
@@ -21,7 +30,6 @@
 ## 🔵 Backlog (prioritized)
 
 ### Milestone 2 — The biped walks (in this order, D-033)
-- [ ] 1. PPO written by hand in PyTorch on MuJoCo Warp, on the motorized pendulum (swing up and stay upright; an easy case first, end stop removed, success numbers in the sheet): network, GAE, loss, training, tests; code of the future lesson 01; names of `models/pendule_motorise.xml` translated in its copy (D-019) — milestone: 2 — priority: high — EQ-01, D-022
 - [ ] 2. Port the biped to MuJoCo Warp + PyTorch from the `choix-pile` prototype (`biped_warp.py`), with PyTorch's default initialization (the He-like initialization of `train_biped.py` was the cause of its slow, seed-dependent learning), tests that cross a reset and the 800-step limit, zero-copy check in the training setup (own stream + CUDA graph), full `.npz` export (actor, critic, `log_std`, D-005), update of `rules.md` and of the "Source de vérité" of `AGENTS.md` (they name `MjxBiped`, `NativeBiped` and the constants of `train_biped.py`); uses the PPO of task 1; reward, fall and time limit unchanged, so that a gap has a single cause; speed and learning compared with the RSL-RL numbers of `choix-pile.md` — milestone: 2 — depends on: 1 — EQ-01, EQ-05 — D-021, D-022
 - [ ] 2b. End by time limit separated from the end by fall in the GAE (keep the observation from before the reset), measured before and after; options checked, no policy overwritten by accident, option to reduce the number of environments documented — milestone: 2 — depends on: 2 — EF-07, EQ-05, EQ-07
 - [ ] 3. Evaluation in MuJoCo Warp (RM-03 protocol: all the measures of `cadrage.md` → Success, plus 100 other episodes), curves (CSV + matplotlib) and headless GIF (native MuJoCo, ≤ 2 MB); compare a few MuJoCo Warp / native episodes — milestone: 2 — depends on: 2b — EF-08, EF-09, EQ-09 — D-023
@@ -35,7 +43,7 @@
 - [ ] Lesson 01: introduction to reinforcement learning, motorized pendulum learned with PPO written by hand in PyTorch on MuJoCo Warp (`pendule_motorise.xml`, D-022); first draft by Claude, review by Antoine — milestone: 3 — EF-04
 - [ ] Lesson 02: the biped's walk (PPO by hand in PyTorch, D-022; RSL-RL comes in lesson 03, after the first version), protocol results, GIF, curve — milestone: 3 — EF-05, EF-06
 - [ ] Check on the Jetson: full training, EQ-10 reproducibility — milestone: 3 — EF-07
-- [ ] Check the pinned versions before freezing the lessons: vulnerabilities and broken installs only (D-036) — milestone: 3
+- [ ] Check the pinned versions before freezing the lessons: vulnerabilities and broken installs only (D-036); try lesson 01 in a new environment and make its lock file there — milestone: 3
 - [ ] `v1.0` delivery (`/kit:livrer`), lessons frozen; the repository becomes public (D-032): new security audit just before, then the clone command of the guide tried without a GitHub account — milestone: 3
 
 ### Milestone 4 — x86 PCs (`v1.1`, after the opening)

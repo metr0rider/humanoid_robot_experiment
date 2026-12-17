@@ -1,0 +1,50 @@
+<!-- A motorized pendulum: a bar with a ball at its end, turning around a pivot
+     driven by a motor. The motor is too weak to lift the ball in one go: the
+     pendulum must swing back and forth to reach the top.
+     The camera, the light and the floor only serve to draw images. -->
+<mujoco model="motorized_pendulum">
+  <compiler angle="radian"/>
+
+  <!-- One simulation step lasts 2 ms; gravity points down (-z). -->
+  <option timestep="0.002" gravity="0 0 -9.81"/>
+
+  <!-- Background of the images: a sky that goes from light blue to white. -->
+  <asset>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1="0.55 0.7 0.9" rgb2="1 1 1"
+             width="256" height="256"/>
+  </asset>
+
+  <worldbody>
+    <light name="sun" pos="0 -1 2" dir="0 0.5 -1"/>
+    <!-- Seen from the side: the camera looks along +y, the axis of the pivot,
+         at the height of the pivot, so that the full circle is visible. -->
+    <camera name="side" pos="0 -2 0.5" xyaxes="1 0 0 0 0 1"/>
+    <!-- A floor, drawn only: contype="0" conaffinity="0" means nothing touches it. -->
+    <geom name="floor" type="plane" pos="0 0 -0.3" size="2 2 0.1"
+          rgba="0.85 0.85 0.85 1" contype="0" conaffinity="0"/>
+
+    <!-- The pivot point is fixed in the world, 0.5 m above the origin. -->
+    <body name="bar" pos="0 0 0.5">
+
+      <!-- Hinge joint: rotation around the y axis, with a little friction.
+           It has no "range": the pendulum can make full turns. With an end
+           stop at the top, it could lean on it instead of balancing. -->
+      <joint name="pivot" type="hinge" axis="0 1 0" damping="0.02"/>
+
+      <!-- The bar, 0.5 m long; its mass comes from its volume and density. -->
+      <geom name="rod" type="capsule" fromto="0 0 0  0 0 -0.5" size="0.025"
+            density="500" rgba="0.2 0.6 0.9 1"/>
+
+      <!-- The ball at the end of the bar. -->
+      <body name="ball" pos="0 0 -0.5">
+        <geom name="ball" type="sphere" size="0.07" density="1000" rgba="0.9 0.3 0.2 1"/>
+      </body>
+    </body>
+  </worldbody>
+
+  <!-- The motor turns the pivot with a torque between -2 and 2 N·m. Holding
+       the pendulum horizontal would take about 8.3 N·m. -->
+  <actuator>
+    <motor name="motor" joint="pivot" gear="1" ctrllimited="true" ctrlrange="-2 2"/>
+  </actuator>
+</mujoco>
