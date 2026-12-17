@@ -148,7 +148,7 @@ Then run the tests:
 python -m pytest
 ```
 
-Expected: a last line such as `67 passed, 1 deselected in 14.02s`, with no `failed` and no `error`. The `deselected` test is the heavy one, skipped on purpose; run it with `python -m pytest -m heavy`: it runs the heavy tests of every lesson on the GPU.
+Expected: a last line such as `80 passed, 1 deselected in 15.17s`, with no `failed` and no `error`. The `deselected` test is the heavy one, skipped on purpose; run it with `python -m pytest -m heavy`: it runs the heavy tests of every lesson on the GPU.
 
 If the check prints a line starting with `FAILED`, see the next section.
 

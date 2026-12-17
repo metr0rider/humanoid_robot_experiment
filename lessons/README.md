@@ -11,7 +11,8 @@ lessons/NN-name/
   README.md              the lesson itself (text, results, images)
   *.py                   the lesson's code
   *.xml                  the MuJoCo models it uses
-  requirements-*.txt     its exact package versions, one file per platform
+  requirements-jetson.txt       the packages it asks for, with their exact versions
+  requirements-jetson-lock.txt  every package of the environment it was tested in
   pytest.ini             its test settings (copied from the template)
   results/               curves, GIFs, numbers produced by real runs
   tests/                 tests of the lesson's code
@@ -19,8 +20,8 @@ lessons/NN-name/
 
 - **Name**: two digits, a dash, then a short name in lowercase words joined by dashes, for example `00-mujoco-warp-pytorch-basics`.
 - **Standalone**: a lesson uses only the files of its own folder. It never imports code or loads a model from another lesson, so changing a later lesson cannot break an earlier one. Some code is therefore copied from one lesson to the next, on purpose.
-- **Frozen once published**: after a lesson is published, its code, models and results no longer change. The only exceptions are a bug found later, missing information, or a security update of a package; the fix is then reported in the lesson.
-- **Exact versions**: each lesson lists the package versions it was run with, so it stays installable when PyTorch, Warp or MuJoCo change. `requirements-jetson.txt` holds the versions tested on the NVIDIA Jetson (JetPack 7, CUDA 13); `requirements-x86.txt`, for a PC with an NVIDIA GPU, will come later, since the packages and their versions can differ there.
+- **Frozen once published**: after a lesson is published, its code, models and results no longer change. The only exceptions are a bug found later, missing information, or a security update of a package; the fix is then reported in the lesson, at the end of *Results*, under "Changes since the first version".
+- **Exact versions**: each lesson lists the package versions it was run with, so it stays installable when PyTorch, Warp or MuJoCo change. `requirements-jetson.txt` holds the versions tested on the NVIDIA Jetson (JetPack 7, CUDA 13): it is the only file you install. `requirements-jetson-lock.txt` is the full list of the tested environment, with the packages `pip` added by itself; it is checked for known vulnerabilities before each public version, and helps to find what changed if an install breaks one day. `requirements-x86.txt`, for a PC with an NVIDIA GPU, will come later, since the packages and their versions can differ there.
 - **Real results only**: every number, curve or GIF in a lesson comes from a real run. The lesson gives what is needed to get a similar result again: the exact command, the seed, the MuJoCo, MuJoCo Warp and PyTorch versions, the hardware and the training duration. Results are close, not identical, because parallel GPU computation and learning itself vary.
 
 ## The text of a lesson

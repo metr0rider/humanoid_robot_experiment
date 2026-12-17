@@ -33,7 +33,7 @@ lessons/
   README.md              layout and rules of a lesson folder
   _template/             lesson template: README.md (RM-01 sections), pytest.ini
   00-mujoco-warp-pytorch-basics/  lesson 00: README.md, pendulum.xml, pendulum.py, 01_ to 07_ scripts,
-                         results/, requirements-jetson.txt, pytest.ini, tests/
+                         results/, requirements-jetson.txt, requirements-jetson-lock.txt, pytest.ini, tests/
 models/                  MJCF physical models
   pendule_motorise.xml   pendulum with a motor (for lesson 01)
   bipede.xml             planar biped, 6 actuators
@@ -98,3 +98,4 @@ documentation/           project management and documentation
 | D-024 | 2026-12-16 | Tests (quick before commit, heavy at the end of a milestone) run on the NVIDIA GPU; a GPU is required to run them, as for the lessons. Changes the test device of D-012 (JAX on CPU) | MuJoCo Warp and CUDA graphs need the GPU; the lessons already require an NVIDIA GPU, so a CPU-only path would be tested for nobody | Keep the tests without GPU physics (PPO, GAE, reward) on CPU | Approved by Antoine (scoping revision) |
 | D-025 | 2026-12-16 | The installation guide covers Linux and WSL2 only; native Windows is excluded by choice, even though PyTorch and Warp run on it | A single guide to write and test; WSL2 will be checked with the x86 PC (D-018) | Say that native Windows may work, without support | Approved by Antoine (scoping revision) |
 | D-026 | 2026-12-16 | JAX code leaves the tutorial but is kept, in a root folder `jax-examples/` of JAX code examples: the JAX `check_setup.py` now, `scripts/train_biped.py` after its port (backlog). Each file keeps the versions it last ran with (`jax-examples/requirements-jetson.txt`); not maintained, not collected by the root `pytest` (`testpaths = tests`), and outside EQ-03: its versions are not audited with `pip-audit`, as its README says | Antoine's choice: readers who use JAX keep working examples, and the comparison of D-021 stays visible | Delete the JAX code (history only); keep it in place next to the new code | Approved by Antoine |
+| D-027 | 2026-12-17 | Each lesson has two dependency files per platform: `requirements-jetson.txt` (direct packages, the one to install) and `requirements-jetson-lock.txt` (full list of the tested environment). The lock files are audited with `pip-audit` before every public version, by hand (`dev.md`). Extends D-011 | 45 of the 54 installed packages were chosen by pip on the day of the install; the audit must cover them, torch included | Direct packages only; an audit script in the repository | Approved by Antoine |

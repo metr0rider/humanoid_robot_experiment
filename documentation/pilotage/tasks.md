@@ -21,7 +21,6 @@
 ## 🔵 Backlog (prioritized)
 
 ### Milestone 1 — Foundations + lesson 00
-- [ ] Dependency files per lesson and per platform, exact versions, `pip-audit` — milestone: 1 — D-011, EQ-03
 - [ ] pytest (quick tests) + ruff, then `avant_commit` sensors (to be added by hand in `capteurs.json`) — milestone: 1 — EQ-01
 
 ### Milestone 2 — The biped walks
@@ -52,7 +51,6 @@
 
 | Date | Task |
 |---|---|
-| 2026-12-13 | Project scoping (10 phases) |
 | 2026-12-13 | Checking JAX and MJX on the GPU (`check_setup.py`, tests, README step 1, documentation in English) |
 | 2026-12-14 | Installation guide for the Jetson (`INSTALL.md`, troubleshooting test, README step 1) |
 | 2026-12-14 | Headless rendering (EGL) on the Jetson: offscreen check in `check_setup.py` |
@@ -62,3 +60,4 @@
 | 2026-12-16 | Install guide and `check_setup.py` for MuJoCo Warp + PyTorch (torch from its own index, JAX check kept in `jax-examples/`, D-026) |
 | 2026-12-16 | Lesson 00: MuJoCo, MuJoCo Warp and PyTorch basics on the pendulum (approved, content final) |
 | 2026-12-17 | README: short front page with the table of the lessons, credits, MIT license confirmed (D-016) |
+| 2026-12-17 | Dependency files per lesson (direct packages and full list) and security audit before each public version (D-027) |

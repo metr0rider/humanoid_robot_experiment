@@ -173,7 +173,7 @@ Backup: the GitHub repository is enough.
 Quality requirements (EQ-01 to EQ-13) apply to every milestone. The dates assume many hours at the start of the project. Lessons are only frozen at v1.0 (RM-02).
 
 **Testing a milestone**: run on the Jetson (the x86 PC will come later, D-018), pytest and ruff, a "beginner" review of each published lesson, evaluation protocol for the results.
-**Delivering a milestone**: push to `main` by Antoine, version tag and GitHub Release (`v0.1` milestone 1, `v0.2` milestone 2, `v1.0` first version); rollback through the previous tag. The README links to the latest published version, because `main` contains work in progress.
+**Delivering a milestone**: security audit of the lessons' packages (`dev.md`, "Security audit", D-027), then push to `main` by Antoine, version tag and GitHub Release (`v0.1` milestone 1, `v0.2` milestone 2, `v1.0` first version); rollback through the previous tag. The README links to the latest published version, because `main` contains work in progress.
 
 ## Risks and unknowns
 

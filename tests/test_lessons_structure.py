@@ -1,8 +1,9 @@
 """Tests of the rules every lesson and the glossary follow.
 
 RM-01: every lesson has the mandatory sections. D-009: every lesson folder is
-named NN-name. D-020: every lesson has its own pytest.ini. RM-06: GLOSSARY.md
-has one well-formed entry per term, sorted.
+named NN-name. D-020: every lesson has its own pytest.ini. D-011, EQ-03: every
+lesson lists its exact package versions. RM-06: GLOSSARY.md has one well-formed
+entry per term, sorted.
 The checks are functions that return the problems found, so that they can be
 tried on the real files and on bad samples made in a temporary folder.
 """
@@ -22,6 +23,15 @@ MANDATORY_SECTIONS = ["Goal", "Concepts", "Results", "Going further"]
 OPTIONAL_SECTIONS = ["The robot", "The environment", "Training", "What went wrong"]
 LESSON_NAME = re.compile(r"\d\d-[a-z0-9]+(-[a-z0-9]+)*")
 FIRST_USED = "First used in: "
+# The packages a lesson asks for, and every package of the environment it was
+# tested in (the first ones and all those pip added for them).
+DIRECT_FILE = "requirements-jetson.txt"
+LOCK_FILE = "requirements-jetson-lock.txt"
+# setuptools before this version has known vulnerabilities (GHSA-xmj3-9gf7-h52w
+# is fixed in 84.1.0). torch brings an older one from PyTorch's index.
+SAFE_SETUPTOOLS = "84.1.0"
+# One package with one exact version: name==1.2.3 (name[option]==1.2.3 too).
+PINNED = re.compile(r"([A-Za-z0-9][\w.-]*)(?:\[[\w,-]+\])?==([\w.+!-]+)")
 
 
 def visible_lines(text: str) -> list[str]:
@@ -65,6 +75,69 @@ def lesson_problems(lesson: Path) -> list[str]:
 def lesson_folders(lessons: Path) -> list[Path]:
     """Every lesson folder; folders starting with '_' (the template) are not lessons."""
     return sorted(p for p in lessons.iterdir() if p.is_dir() and not p.name.startswith(("_", ".")))
+
+
+def release(version: str) -> tuple[int, ...]:
+    """The numbers of a version, to compare two of them: "84.2.1" gives (84, 2, 1)."""
+    return tuple(int(number) for number in re.findall(r"\d+", version.split("+")[0]))
+
+
+def read_pins(file: Path) -> tuple[dict[str, str], list[str]]:
+    """The packages of a dependency file as {name: version}, and its problems.
+
+    Names are compared as pip does: PyOpenGL and pyopengl, or typing_extensions
+    and typing-extensions, are the same package.
+    """
+    pins, problems = {}, []
+    name_of_file = f"{file.parent.name}/{file.name}"
+    for number, line in enumerate(file.read_text().splitlines(), start=1):
+        line = re.sub(r"(^|\s)#.*", "", line).strip()  # without its comment
+        if not line:
+            continue
+        match = PINNED.fullmatch(line)
+        if not match:
+            problems.append(
+                f"{name_of_file}, line {number}: '{line}' is not a package with an exact version (name==version)"
+            )
+            continue
+        name = re.sub(r"[-_.]+", "-", match.group(1)).lower()
+        if name in pins:
+            problems.append(f"{name_of_file}, line {number}: {name} is listed twice")
+        pins[name] = match.group(2)
+    if not pins:
+        problems.append(f"{name_of_file}: no package is listed")
+    return pins, problems
+
+
+def dependency_problems(lesson: Path) -> list[str]:
+    """What is wrong in the dependency files of one lesson (empty list: all good)."""
+    missing = [name for name in (DIRECT_FILE, LOCK_FILE) if not (lesson / name).is_file()]
+    problems = [f"{lesson.name}: {name} is missing" for name in missing]
+    direct, lock = {}, {}
+    if DIRECT_FILE not in missing:
+        direct, found = read_pins(lesson / DIRECT_FILE)
+        problems += found
+        if "torch" in direct and "setuptools" not in direct:
+            problems.append(f"{lesson.name}: {DIRECT_FILE} has torch but does not pin setuptools")
+        elif "setuptools" in direct and release(direct["setuptools"]) < release(SAFE_SETUPTOOLS):
+            problems.append(
+                f"{lesson.name}: setuptools {direct['setuptools']} has known vulnerabilities, {SAFE_SETUPTOOLS} or later is needed"
+            )
+    if LOCK_FILE not in missing:
+        lock, found = read_pins(lesson / LOCK_FILE)
+        problems += found
+    if direct and lock:
+        if set(lock) <= set(direct):
+            problems.append(
+                f"{lesson.name}: {LOCK_FILE} adds no package to {DIRECT_FILE}: it must list the whole environment"
+            )
+        for name, version in direct.items():
+            if name not in lock:
+                problems.append(f"{lesson.name}: {name} is not in {LOCK_FILE}")
+            # 2.15.0+cu132 is version 2.15.0, built for CUDA 13.2.
+            elif lock[name].split("+")[0] != version.split("+")[0]:
+                problems.append(f"{lesson.name}: {name} is {version} in {DIRECT_FILE} but {lock[name]} in {LOCK_FILE}")
+    return problems
 
 
 def glossary_problems(text: str) -> list[str]:
@@ -126,6 +199,11 @@ def test_every_lesson_follows_the_rules():
     assert problems == []
 
 
+def test_every_lesson_has_correct_dependency_files():
+    problems = [p for lesson in lesson_folders(LESSONS) for p in dependency_problems(lesson)]
+    assert not problems, "\n".join(problems)
+
+
 def test_glossary_is_well_formed_and_sorted():
     assert glossary_problems(GLOSSARY.read_text()) == []
 
@@ -182,6 +260,81 @@ def test_the_template_folder_is_not_taken_for_a_lesson(tmp_path):
     (tmp_path / "_template").mkdir()
     make_lesson(tmp_path, "00-first", MANDATORY_SECTIONS)
     assert [p.name for p in lesson_folders(tmp_path)] == ["00-first"]
+
+
+DIRECT = "# Install torch first.\ntorch==2.15.0\nPyOpenGL==3.1.10  # images\nsetuptools==84.2.1\n"
+LOCK = "torch==2.15.0+cu132\npyopengl==3.1.10\nsetuptools==84.2.1\ntyping_extensions==4.16.0\n"
+
+
+def make_dependencies(tmp_path: Path, direct: str = DIRECT, lock: str = LOCK) -> Path:
+    """A lesson folder 00-first with the two dependency files."""
+    lesson = tmp_path / "00-first"
+    lesson.mkdir()
+    (lesson / DIRECT_FILE).write_text(direct)
+    (lesson / LOCK_FILE).write_text(lock)
+    return lesson
+
+
+def test_good_dependency_files_have_no_problem(tmp_path):
+    assert dependency_problems(make_dependencies(tmp_path)) == []
+
+
+def test_a_lesson_without_dependency_files_is_reported(tmp_path):
+    (tmp_path / "00-first").mkdir()
+    assert dependency_problems(tmp_path / "00-first") == [
+        "00-first: requirements-jetson.txt is missing",
+        "00-first: requirements-jetson-lock.txt is missing",
+    ]
+
+
+@pytest.mark.parametrize("line", ["numpy", "numpy>=2.5", "numpy==2.*", "--extra-index-url https://example.org"])
+def test_a_package_not_pinned_is_reported(tmp_path, line):
+    lesson = make_dependencies(tmp_path, lock=LOCK + line + "\n")
+    assert dependency_problems(lesson) == [
+        f"00-first/requirements-jetson-lock.txt, line 5: '{line}' is not a package with an exact version (name==version)"
+    ]
+
+
+def test_the_two_dependency_files_must_agree(tmp_path):
+    lesson = make_dependencies(tmp_path, lock="torch==2.14.0+cu132\nsetuptools==84.2.1\nzipp==4.1.2\n")
+    assert dependency_problems(lesson) == [
+        "00-first: torch is 2.15.0 in requirements-jetson.txt but 2.14.0+cu132 in requirements-jetson-lock.txt",
+        "00-first: pyopengl is not in requirements-jetson-lock.txt",
+    ]
+
+
+def test_torch_without_setuptools_is_reported(tmp_path):
+    lesson = make_dependencies(tmp_path, direct=DIRECT.replace("setuptools==84.2.1\n", ""))
+    assert dependency_problems(lesson) == [
+        "00-first: requirements-jetson.txt has torch but does not pin setuptools"
+    ]
+
+
+def test_a_vulnerable_setuptools_is_reported(tmp_path):
+    old = [text.replace("setuptools==84.2.1", "setuptools==78.1.0") for text in (DIRECT, LOCK)]
+    assert dependency_problems(make_dependencies(tmp_path, *old)) == [
+        "00-first: setuptools 78.1.0 has known vulnerabilities, 84.1.0 or later is needed"
+    ]
+
+
+def test_a_lock_file_copied_from_the_direct_one_is_reported(tmp_path):
+    assert dependency_problems(make_dependencies(tmp_path, lock=DIRECT)) == [
+        "00-first: requirements-jetson-lock.txt adds no package to requirements-jetson.txt: it must list the whole environment"
+    ]
+
+
+def test_a_package_listed_twice_is_reported(tmp_path):
+    lesson = make_dependencies(tmp_path, lock=LOCK + "typing-extensions==4.0.0\n")
+    assert dependency_problems(lesson) == [
+        "00-first/requirements-jetson-lock.txt, line 5: typing-extensions is listed twice"
+    ]
+
+
+def test_empty_dependency_files_are_reported(tmp_path):
+    assert dependency_problems(make_dependencies(tmp_path, direct="# later\n", lock="")) == [
+        "00-first/requirements-jetson.txt: no package is listed",
+        "00-first/requirements-jetson-lock.txt: no package is listed",
+    ]
 
 
 ENTRY = "### {term}\n\nA definition.\n\nFirst used in: lesson 00\n\n"

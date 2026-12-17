@@ -42,7 +42,7 @@ Commit conventions are checked by the git hook `.githooks/commit-msg`, for every
 ## Environments and deployment
 
 - Environments: local (Jetson, and an x86 PC for checks); publication on GitHub
-- Delivery: at the end of each milestone, push to `main`, tag `v*` (`v0.1`, `v0.2`, `v1.0`…) and GitHub Release; done by Antoine (the AI does not push, supervised profile)
+- Delivery: at the end of each milestone, security audit of the lessons' packages (`dev.md`, "Security audit", D-027), then push to `main`, tag `v*` (`v0.1`, `v0.2`, `v1.0`…) and GitHub Release; done by Antoine (the AI does not push, supervised profile)
 - Rollback: go back to the previous tag
 - No deployment to a real robot (outside the first version)
 

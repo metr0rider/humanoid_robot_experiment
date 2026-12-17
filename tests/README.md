@@ -24,7 +24,7 @@ short training) are skipped; run them with `python -m pytest -m heavy`. These
 settings are in [`pytest.ini`](../pytest.ini). The JAX examples of
 [`jax-examples/`](../jax-examples/) are not tested: they are not maintained.
 
-Expected output: a last line such as `67 passed, 1 deselected in 14.02s`, with no `failed` and
+Expected output: a last line such as `80 passed, 1 deselected in 15.17s`, with no `failed` and
 no `error`; `deselected` counts the heavy tests, skipped on purpose.
 
 If PyTorch is not installed, the tests of `test_check_setup.py` are
@@ -209,6 +209,15 @@ On the real files:
   the mandatory sections *Goal*, *Concepts*, *Results* and *Going further*
   (headings inside code blocks or `<!-- comments -->` do not count). Before the first lesson
   exists, it passes with nothing to check.
+- **`test_every_lesson_has_correct_dependency_files`**: every lesson has its
+  `requirements-jetson.txt` (the packages it asks for) and its
+  `requirements-jetson-lock.txt` (every package of the tested environment).
+  Each line is one package with one exact version, and the two files give the
+  same versions. The second one must list more packages than the first, and no
+  package twice. A lesson that uses torch must also pin `setuptools`, 84.1.0 or
+  later. **Why**:
+  without exact versions, the same lesson could install differently next year;
+  and torch brings an old `setuptools` with known vulnerabilities.
 - **`test_glossary_is_well_formed_and_sorted`**: every entry has a `### Term`
   heading, a definition and a `First used in:` line; terms are in alphabetical
   order, upper and lower case mixed, with no duplicate.
@@ -218,7 +227,10 @@ a lesson without its *Results* section, a folder named `lesson-two`, a lesson
 without `README.md` or without `pytest.ini`, a *Results* heading that only
 exists in a code block or a comment, a glossary entry followed by another
 heading, a glossary out of order, an entry without definition or
-without `First used in:`, a term listed twice. **Why**: a check that never
+without `First used in:`, a term listed twice, a missing dependency file, a
+package without an exact version, two dependency files that disagree, a
+full list that is only a copy of the short one, an empty file, a package listed
+twice, torch without `setuptools` or with a vulnerable one. **Why**: a check that never
 fails proves nothing; these tests show it fails, and with a message that names
 the lesson or the term.
 

@@ -461,6 +461,8 @@ python -m pytest              # quick tests: model, period versus theory, error 
 python -m pytest -m heavy     # MuJoCo Warp on the GPU versus MuJoCo, batch, zero copy
 ```
 
+**Changes since the first version.** 2026-12-17, security: `requirements-jetson.txt` now asks for `setuptools` 84.2.1, because the older version that comes with PyTorch has known vulnerabilities. If you installed the lesson before, run the `pip install -r` command above again. The code and the results are unchanged.
+
 ## Going further
 
 **Explore the pendulum yourself.** Everything in this lesson can be changed in a few lines. Starting the pendulum almost upside down (3 rad) in `02_simulate_cpu.py` shows the limit of the period formula, which is made for moderate swings. Setting `damping="0"` in `pendulum.xml` removes the friction: the swings no longer get smaller, and any slow drift that remains comes from the simulation itself, which advances in steps of 2 ms instead of continuously. Raising the number of pendulums in `05_warp_many_pendulums.py` shows where the GPU is full: beyond that point, the time grows with the batch.

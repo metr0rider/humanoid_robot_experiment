@@ -56,6 +56,36 @@ Declared in `documentation/capteurs.json`:
 python3 -m py_compile scripts/train_biped.py
 ```
 
+## Security audit (before each public version)
+
+Goal: no package of a lesson has a known vulnerability when a version of the tutorial is published (EQ-03). Run it before every public version (`v0.1`, `v0.2`…). It needs the network and [uv](https://docs.astral.sh/uv/), whose `uvx` command runs `pip-audit` without installing it in the environment of the tutorial.
+
+**1. Audit the lock file of each lesson**, from the root of the repository:
+
+```bash
+for lock in lessons/*/requirements-jetson-lock.txt; do
+  echo "== $lock"
+  list=$(mktemp)
+  sed 's/+cu[0-9]*$//' "$lock" > "$list"
+  uvx pip-audit --strict --disable-pip --no-deps -r "$list"
+done
+```
+
+- `sed` removes the `+cu132` ending of torch: PyPI knows `2.15.0`, not `2.15.0+cu132`.
+- `--disable-pip --no-deps` checks the list as it is written: nothing is installed or resolved. The warning about hashes is expected.
+- `--strict` stops the audit of a lesson, with an error naming the package, when PyPI does not know one of the packages. Without it, that package would be skipped.
+
+**2. Read the result.** Expected under the name of each lesson: `No known vulnerabilities found`. If the audit stopped on a package that PyPI does not know, this package was **not** checked: read the security advisories of its publisher (for example NVIDIA), and Antoine decides. Do not rely on `pip-audit -s osv` for it: that database answers "no known vulnerabilities" for a package it does not know. Remove the package from a copy of the list to audit the others.
+
+**3. If a vulnerability is found**
+
+- **A fixed version exists**: change the version in `requirements-jetson.txt` (add the package if it is an indirect one) and in `INSTALL.md` if it is there. Install in a new virtual environment, run `check_setup.py`, the quick tests and the heavy tests. Make the lock file again in that environment with `pip list --format=freeze`, keep its header but update its date, and audit again. Report the change in the lesson, under "Changes since the first version" (RM-02).
+- **No fixed version, or the fix breaks the lesson**: Antoine decides (wait, replace the package, or accept the risk). The decision is written down with the identifier of the vulnerability, the reason and the date.
+
+**4. Write down the result** in the sheet of the version being prepared: date, version of `pip-audit` (`uvx pip-audit --version`), number of packages, output, decisions.
+
+`jax-examples/` is not audited (D-026).
+
 ## Tests
 
 ```bash
@@ -64,4 +94,4 @@ python -m pytest              # root tests, then each lesson's quick tests in it
 python -m pytest -m heavy     # heavy tests (MuJoCo Warp on the GPU, short training), end of milestone
 ```
 
-`tests/test_check_setup.py` checks that `check_setup.py` fails cleanly without a GPU, without its packages and when offscreen rendering cannot load or draw; the tests are skipped if PyTorch is missing. `tests/test_install_guide.py` reads every failure cause from the code of `check_setup.py` and checks its troubleshooting entry in `INSTALL.md`, and that torch comes from PyTorch's index only. Each test is explained in `tests/README.md`. `tests/test_lessons_structure.py` checks the lesson rules (RM-01 sections, `NN-name` folders) and the glossary format; `tests/test_readme.py` checks the README (lessons table, local links, alt texts); `tests/test_pytest_config.py` checks the pytest settings (root and lesson template); `tests/test_lessons_run.py` runs each lesson's tests. Lesson tests go in `lessons/NN-name/tests/` (see `lessons/README.md`). The rest is checked by running the scripts and reading their output (mean reward, episode length). Adding `ruff` is in the backlog.
+`tests/test_check_setup.py` checks that `check_setup.py` fails cleanly without a GPU, without its packages and when offscreen rendering cannot load or draw; the tests are skipped if PyTorch is missing. `tests/test_install_guide.py` reads every failure cause from the code of `check_setup.py` and checks its troubleshooting entry in `INSTALL.md`, and that torch comes from PyTorch's index only. Each test is explained in `tests/README.md`. `tests/test_lessons_structure.py` checks the lesson rules (RM-01 sections, `NN-name` folders, dependency files with exact versions) and the glossary format; `tests/test_readme.py` checks the README (lessons table, local links, alt texts); `tests/test_pytest_config.py` checks the pytest settings (root and lesson template); `tests/test_lessons_run.py` runs each lesson's tests. Lesson tests go in `lessons/NN-name/tests/` (see `lessons/README.md`). The rest is checked by running the scripts and reading their output (mean reward, episode length). Adding `ruff` is in the backlog.

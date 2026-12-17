@@ -13,3 +13,6 @@ pytest==9.2.0
 # Pulled in by mujoco; pinned because image drawing (07_render_gif.py, EGL)
 # was checked with this version, and the resolver would otherwise pick 4.x.
 pyopengl==3.1.10
+# Pulled in by torch; pinned because the version of PyTorch's index (78.1.0)
+# has known vulnerabilities. This one, from PyPI, has none known (2026-12-16).
+setuptools==84.2.1

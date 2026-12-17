@@ -33,7 +33,11 @@ real duration on the Jetson, and how to use the provided policy instead. -->
 ## Results
 
 <!-- Numbers, curves and GIFs from real runs only, each with its command and
-seed, and an alt text for each image. Write the important results as text too. -->
+seed, and an alt text for each image. Write the important results as text too.
+The versions are those of requirements-jetson.txt; also make
+requirements-jetson-lock.txt in the tested environment (lessons/README.md).
+A fix made after publication is reported at the end of this section, under
+"Changes since the first version". -->
 
 ## What went wrong
 
