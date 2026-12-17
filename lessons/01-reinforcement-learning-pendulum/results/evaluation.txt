@@ -1,0 +1,15 @@
+Policy: policy.npz
+Start: hanging
+  seed 0: upright for good after 4.14 s -> success
+  seed 1: upright for good after 4.58 s -> success
+  seed 2: upright for good after 4.06 s -> success
+  seed 3: upright for good after 3.30 s -> success
+  seed 4: upright for good after 4.08 s -> success
+  seed 5: upright for good after 3.44 s -> success
+  seed 6: upright for good after 4.06 s -> success
+  seed 7: upright for good after 4.10 s -> success
+  seed 8: upright for good after 4.06 s -> success
+  seed 9: upright for good after 4.24 s -> success
+Seeds 0 to 9: 10/10 successes, mean reward per action 0.702, upright after 4.01 s on average, 4.58 s at most
+Seeds 100 to 199: 100/100 successes, mean reward per action 0.728, upright after 3.74 s on average, 5.00 s at most
+Goal (10/10 and at least 95/100): reached

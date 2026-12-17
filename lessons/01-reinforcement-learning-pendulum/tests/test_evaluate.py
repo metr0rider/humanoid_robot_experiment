@@ -8,6 +8,7 @@ import torch
 import evaluate
 import pendulum_env as penv
 import ppo
+from pendulum import REFERENCE
 
 LAST = penv.EPISODE_STEPS  # 500 actions, 10 s
 
@@ -110,3 +111,23 @@ def test_no_success_without_learning(gpu, start):
     untrained = ppo.Policy(penv.OBS_DIM, penv.ACTION_DIM).to("cuda").best_action
     for act in (untrained, lambda obs: torch.zeros(len(obs), 1, device="cuda")):
         assert evaluate.measure(act, start, range(10), details=False) == 0
+
+
+@pytest.mark.heavy
+def test_the_weights_of_the_lesson_reach_the_goal(gpu):
+    policy = ppo.load_policy(REFERENCE, penv.OBS_DIM, penv.ACTION_DIM).to("cuda")
+    first = evaluate.measure(policy.best_action, "hanging", evaluate.FIRST_SEEDS, details=False)
+    others = evaluate.measure(policy.best_action, "hanging", evaluate.OTHER_SEEDS, details=False)
+    assert first >= evaluate.NEEDED_FIRST and others >= evaluate.NEEDED_OTHERS
+
+
+@pytest.mark.heavy
+def test_a_short_training_makes_progress(gpu):
+    # A quarter of the real training, about 30 s: the mean reward goes from 0.29
+    # to more than 0.6 (measured with seeds 1 to 3). No "nan": it would stop.
+    log = []
+    env = penv.PendulumEnv(1024, start="anywhere", seed=1, spread_ends=True)
+    ppo.train(env, ppo.Settings(), total_steps=5_000_000, seed=1, report=log.append)
+    assert log[0]["mean_reward"] < 0.35
+    assert log[-1]["mean_reward"] > 0.5
+    assert not any(line["failed"] for line in log)

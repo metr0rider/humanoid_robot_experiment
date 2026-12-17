@@ -114,7 +114,7 @@ Why a design: the link between environment and PPO will be reused by the biped (
   - 8 batches per epoch instead of a fixed batch size of 8 192 (same size with 1 024 environments): lowering the number of environments alone then always works (EF-07);
   - entropy bonus 0 instead of 0.005: the probability is computed before `tanh`, so the bonus can make the noise grow with no effect on the motor. The noise and the share of saturated actions are written in the log.
 - Limit on the change of the policy (added in step 3, see Notes): a batch is skipped when the estimated KL divergence from the policy that collected is above 0.02.
-- Total steps: 12 M for the easy case (66 s); for the swing-up, 20 M to start with (about 2 min), set in step 5.
+- Total steps: 12 M for the easy case (66 s); 20 M for the swing-up (101 s).
 - `nan` is looked for once per update, not at every step: each check makes the CPU wait for the GPU.
 - `render` and the GIF run in native MuJoCo, the training and the evaluation in MuJoCo Warp (D-023).
 
@@ -155,7 +155,7 @@ Answered by Antoine on 2026-12-17: recommendations accepted, with one request (6
 | No. | Criterion | Proof: automatic test (name) or manual check (precise steps) | Status |
 |---|---|---|---|
 | 1 | Easy case (started within ±0.1 rad of upright, at rest): the trained pendulum stays less than 0.2 rad from the vertical for 10 s, 10 episodes out of 10 | Training then evaluation, output copied in Notes (10/10 and 100/100, see Notes) | ✅ proven on 2026-12-17 |
-| 2 | Swing-up: the success criterion (answer 4) is met with 3 training seeds (EQ-04: commands, durations, results written) | Three trainings, three evaluations, outputs copied in Notes | ⬜ |
+| 2 | Swing-up: the success criterion (answer 4) is met with 3 training seeds (EQ-04: commands, durations, results written) | Three trainings, three evaluations, outputs copied in Notes (3 seeds out of 3, see Notes) | ✅ proven on 2026-12-17 |
 | 3 | The criterion cannot be met by accident: a motor at rest and an untrained policy both get 0 out of 10 at the swing-up | Evaluation of both, output in Notes; test of the success measure on made-up trajectories (late, falls at the end, full turns) (see Notes; `tests/test_evaluate.py`, with `test_no_success_without_learning`) | ✅ proven on 2026-12-17 |
 | 4 | The model has the same physics as `models/pendule_motorise.xml` (masses, inertia, friction, motor), without end stop and with names in English | Quick test in the root `tests/` (a lesson does not read outside its folder, D-009) (`tests/test_lesson_models.py`) | ✅ proven on 2026-12-17 |
 | 5 | Observation, reward and reset give the expected values, beyond one turn too; a reset only touches the finished environments; an evaluated episode lasts exactly 500 actions (EQ-01) | Quick tests on the functions, heavy test on the GPU (`tests/test_pendulum_env.py` of the lesson) | ✅ proven on 2026-12-17 |
@@ -163,10 +163,10 @@ Answered by Antoine on 2026-12-17: recommendations accepted, with one request (6
 | 7 | PPO loss: values computed by hand, with and without clipping; the gradient raises the probability of an action that did better than expected (EQ-01) | Quick test (`test_actor_loss_values`, `test_a_stopped_action_no_longer_changes_the_policy`, `test_learning_makes_good_actions_more_likely`, `test_critic_loss_value`) | ✅ proven on 2026-12-17 |
 | 8 | At a time limit, the PPO receives the observation from before the reset, not the one of the new episode | Heavy test that crosses the end of an episode (environment: `test_only_the_finished_episodes_start_again`; PPO: `test_update_values_the_end_of_the_episode_not_the_next_one`) | ✅ proven on 2026-12-17 |
 | 9 | The environment shares its memory with PyTorch without copy, and its CUDA graph gives the same states as the same steps without graph | Heavy test (`test_pytorch_shares_the_memory_of_the_simulation`, `test_the_graph_gives_the_same_states_as_the_plain_steps`) | ✅ proven on 2026-12-17 |
-| 10 | A short training improves the mean reward clearly, without `nan` | Heavy test, with a threshold measured first | ⬜ |
+| 10 | A short training improves the mean reward clearly, without `nan` | Heavy test, with a threshold measured first (`test_a_short_training_makes_progress`) | ✅ proven on 2026-12-17 |
 | 11 | The saved policy, loaded again, gives the same actions, also when they are recomputed in NumPy; a second training keeps the weights and the log of the first; a missing or incompatible file and invalid options give a clear message (EQ-06, EQ-07) | Quick tests (`tests/test_ppo.py`, section "Saving and loading"; `tests/test_pendulum.py`) | ✅ proven on 2026-12-17 |
 | 12 | A `nan` stops the training with a message, without saving a policy (EQ-06) | Quick test (`test_a_nan_stops_the_training`, `test_a_broken_training_saves_nothing`) | ✅ proven on 2026-12-17 |
-| 13 | Same command, same seed, run twice: results of the same order, successful episodes the same within 1 (EQ-08, EQ-10) | Second run of one seed, output in Notes | ⬜ |
+| 13 | Same command, same seed, run twice: results of the same order, successful episodes the same within 1 (EQ-08, EQ-10) | Second run of one seed, output in Notes (seed 1 trained twice: 10/10 and 100/100 both times, see Notes) | ✅ proven on 2026-12-17 |
 | 14 | The log of a training (settings, progress, result) is readable and kept as CSV (EQ-09) | Reading the file; quick test of its columns (`test_training_saves_weights_that_can_be_loaded_and_a_log`; file read) | ✅ proven on 2026-12-17 |
 | 15 | The number of environments can be reduced by an option (EF-07) | Short training with 256 environments, output in Notes (10/10 and 100/100 with 256, see Notes) | ✅ proven on 2026-12-17 |
 | 16 | ruff and all the tests, quick and heavy, pass; the lesson has its dependency files with the audited versions (EQ-03) | `uvx ruff@0.17.7 check`, `python -m pytest`, `python -m pytest -m heavy` | ⬜ |
@@ -185,7 +185,7 @@ Each step ends with its tests passing. Each file is commented for a beginner, as
 - [x] Step 2 — `pendulum_env.py`: observation, reward, reset, two kinds of end, GPU batch with CUDA graph (criteria 5, 8, 9)
 - [x] Step 3 — `ppo.py`: network, collection, GAE, loss, update, training loop, saving and loading; tests against values computed by hand (criteria 6, 7, 11, 12)
 - [x] Step 4 — `pendulum.py train` and `evaluate.py`; easy case trained and measured; motor at rest and untrained policy measured; speed measured, then the total number of steps is set (criteria 1, 3, 12, 14, 15)
-- [ ] Step 5 — Swing-up: at most six settings tried and written down, then frozen; three seeds, then one run again; seed 1 copied as the reference (criteria 2, 10, 13)
+- [x] Step 5 — Swing-up: at most six settings tried and written down, then frozen; three seeds, then one run again; seed 1 copied as the reference (criteria 2, 10, 13)
 - [ ] Step 6 — `pendulum.py render`, `make_gif.py`, comparison with native MuJoCo; Antoine runs `train` and `render` and watches (criteria 17 to 20)
 - [ ] Step 7 — Documentation (`architecture.md`, with the name of the folder, `context.md`), ruff, all the tests quick and heavy (criterion 16)
 
@@ -201,3 +201,15 @@ Each step ends with its tests passing. Each file is commented for a beginner, as
 - **Rewards too large for the critic.** First easy training, rewards as they are: success after 20 M actions, but the mean reward stayed around 0.65 until about 14 M. With gamma 0.995 the critic must predict up to 200 points. Compared on the easy case, 12 M actions, seeds 1 to 3: rewards unchanged, 0/100 for the three seeds; multiplied by 0.1 or by 0.01, 100/100 for the six trainings (mean reward above 0.95 after 5.2 to 6.4 M). 0.1 is kept. To be told in "What went wrong" of lesson 01.
 - **Easy case, final code** (Jetson AGX Thor, versions of `requirements-jetson.txt`, seed 1): `python pendulum.py train --start upright --steps 12000000`, then `python evaluate.py --start upright`. 10/10 and 100/100, mean reward per action 1.000, episodes of 500 actions, 66 s, 180 000 actions per second with the learning. With `--num-envs 256`: 10/10 and 100/100, 171 s, 70 000 per second.
 - **Without learning** (`python evaluate.py --baseline rest` and `--baseline untrained`): swing-up 0/10 and 0/100 for both, mean reward 0.001 to 0.002; easy case with the motor at rest, 0/10 and 0/100, mean reward 0.53.
+- Step 5 (2026-12-17): **the pendulum swings up with the first setting tried** (1 of the 6 allowed), the one kept from step 4. No other was tried; the reward and the settings are frozen. Commands: `python pendulum.py train --seed N`, `python evaluate.py --weights …`; 20 M actions, 1 024 pendulums, start `anywhere`, versions of `requirements-jetson.txt`.
+
+  | Training seed | 10 episodes | 100 others | Upright after (100 episodes) | Mean reward per action |
+  |---|---|---|---|---|
+  | 1 | 10/10 | 100/100 | 3.74 s on average, 5.00 s at most | 0.728 |
+  | 2 | 10/10 | 100/100 | 3.83 s on average, 5.14 s at most | 0.723 |
+  | 3 | 10/10 | 100/100 | 3.76 s on average, 5.60 s at most | 0.727 |
+
+  The controller written by hand needs 3.8 s on average and 5.12 s at most, on 100 other starts of the same range: the networks found by themselves a movement about as fast.
+- Duration: 101 s for seed 1 alone (198 000 actions per second with the learning); 233 s each when the three trainings share the GPU.
+- Same command, same seed, run again: exactly the same weights, even though the first run shared the GPU with two others. This is better than the approximate reproducibility promised (RM-04), and is not guaranteed on another GPU or with other versions.
+- Reference: the second run of seed 1, copied in `policy.npz`, `results/training.csv` and `results/evaluation.txt`. A heavy test checks that these weights reach the goal.

@@ -78,6 +78,7 @@ def test_training_saves_weights_that_can_be_loaded_and_a_log(run, tmp_path, caps
     assert rows[-1]["steps"] == "1536"
     assert set(rows[0]) == {"update", "updates", "steps", "mean_reward", "failed", "noise", "saturated",
                             "batches_used", "actor_loss", "critic_loss", "seconds"}
+    assert b"\r" not in (tmp_path / "policy.csv").read_bytes()  # no Windows line ends
     assert not list(tmp_path.glob("*.running.csv"))
     assert "Update 3/3" in capsys.readouterr().out
 

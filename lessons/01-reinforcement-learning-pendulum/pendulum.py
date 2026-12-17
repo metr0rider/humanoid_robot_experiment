@@ -73,7 +73,8 @@ class Log:
         seconds = time.time() - self.began
         row = {**numbers, "seconds": round(seconds, 1)}
         if self.table is None:  # the first row gives the names of the columns
-            self.table = csv.DictWriter(self.file, row.keys())
+            # Without lineterminator, csv ends its lines as Windows does, and git complains.
+            self.table = csv.DictWriter(self.file, row.keys(), lineterminator="\n")
             self.table.writeheader()
         self.table.writerow(row)
         if numbers["update"] % 10 == 0 or numbers["update"] in (1, numbers["updates"]):
