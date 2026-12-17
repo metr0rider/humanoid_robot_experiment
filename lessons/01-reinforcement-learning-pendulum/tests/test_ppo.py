@@ -260,9 +260,10 @@ class SteadyEnv:
 def test_the_critic_learns_the_score_still_to_come(one_thread):
     # 1 point per step for ever, each step counting half of the one before:
     # 1 + 0.5 + 0.25 + ... = 2. It would be 1 if the end of the time was a failure.
-    settings = ppo.Settings(gamma=0.5, learning_rate=3e-3)
+    # With rewards 4 times smaller, the critic learns 0.5.
+    settings = ppo.Settings(gamma=0.5, reward_scale=0.25, learning_rate=3e-3)
     policy = ppo.train(SteadyEnv(), settings, total_steps=30 * 8 * 64, seed=0, report=lambda line: None)
-    assert policy.value(torch.ones(1, 1)).item() == pytest.approx(2, abs=0.05)
+    assert policy.value(torch.ones(1, 1)).item() == pytest.approx(0.5, abs=0.02)
 
 
 def test_the_actor_receives_advantages_of_mean_0_and_spread_1(monkeypatch):

@@ -53,6 +53,7 @@ class Settings:
     epochs: int = 5  # how many times each collection is used to learn
     batches: int = 8  # in how many parts a collection is cut: one small change of the weights per part
     learning_rate: float = 3e-4  # size of each change of the weights
+    reward_scale: float = 0.1  # the rewards are multiplied by this, for the learning only (see update)
     gamma: float = 0.995  # what a reward is worth one step later: the future counts, a little less each step
     gae_lambda: float = 0.95  # how far an advantage looks at the real rewards before trusting the critic
     clip: float = 0.2  # an update changes the probability of an action by about 20 % at most
@@ -62,7 +63,8 @@ class Settings:
 
     def check(self, num_envs: int) -> None:
         """Refuse impossible settings before the training starts."""
-        for name in ("steps_per_collection", "epochs", "batches", "learning_rate", "clip", "max_change"):
+        for name in ("steps_per_collection", "epochs", "batches", "learning_rate", "clip", "max_change",
+                     "reward_scale"):
             if not getattr(self, name) > 0:
                 raise ValueError(f"{name} must be above 0, not {getattr(self, name)}.")
         for name in ("gamma", "gae_lambda"):
@@ -257,7 +259,13 @@ def update(policy: Policy, optimizer: torch.optim.Optimizer, data: Collection, s
         # final_obs, and not the observation of the next step: when an episode
         # has just ended, the next observation belongs to another episode.
         next_values = policy.value(data.final_obs)
-        advantages = compute_advantages(data.rewards, values, next_values, data.failed, data.timed_out,
+        # With gamma = 0.995 and up to 1 point per step, the critic has to predict
+        # scores of up to 200 points. Its weights start small and change a little
+        # at a time: reaching such numbers takes very long, and the actor learns
+        # from wrong judgements meanwhile. Ten times smaller rewards ask for
+        # ten times smaller predictions, and do not change which action is best.
+        rewards = settings.reward_scale * data.rewards
+        advantages = compute_advantages(rewards, values, next_values, data.failed, data.timed_out,
                                         settings.gamma, settings.gae_lambda)
         # The score really obtained = what was expected + the surprise. The critic learns it.
         targets = advantages + values
