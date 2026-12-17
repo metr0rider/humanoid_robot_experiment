@@ -12,7 +12,7 @@
 - PPO written by hand in PyTorch on MuJoCo Warp, on the motorized pendulum (milestone 2, task 1, D-033) — see `documentation/features/ppo-pendule.md`
   - [x] Step 1 — Folder of the lesson: model, `pytest.ini`, dependency files, `README.md` with the four mandatory sections ("being written"), state and link in the root README (criterion 4)
   - [x] Step 2 — `pendulum_env.py`: observation, reward, reset, two kinds of end, GPU batch with CUDA graph (criteria 5, 8, 9)
-  - [ ] Step 3 — `ppo.py`: network, collection, GAE, loss, update, training loop, saving and loading; tests against values computed by hand (criteria 6, 7, 11, 12)
+  - [x] Step 3 — `ppo.py`: network, collection, GAE, loss, update, training loop, saving and loading; tests against values computed by hand (criteria 6, 7, 11, 12)
   - [ ] Step 4 — `pendulum.py train` and `evaluate.py`; easy case trained and measured; motor at rest and untrained policy measured; speed measured, then the total number of steps is set (criteria 1, 3, 12, 14, 15)
   - [ ] Step 5 — Swing-up: at most six settings tried and written down, then frozen; three seeds, then one run again; seed 1 copied as the reference (criteria 2, 10, 13)
   - [ ] Step 6 — `pendulum.py render`, `make_gif.py`, comparison with native MuJoCo; Antoine runs `train` and `render` and watches (criteria 17 to 20)
