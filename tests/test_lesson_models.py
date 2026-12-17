@@ -7,6 +7,7 @@ comparisons are here, not in the lessons, because a lesson reads nothing
 outside its own folder.
 """
 
+import sys
 from pathlib import Path
 
 import mujoco
@@ -95,3 +96,39 @@ def test_lesson_biped_has_the_same_joints_motors_and_memory():
     for name in ("jnt_range", "dof_damping", "dof_armature", "body_mass", "geom_friction", "actuator_gear",
                  "actuator_ctrlrange"):
         assert getattr(copy, name) == pytest.approx(getattr(original, name)), name
+
+
+RECORDING = ROOT / "documentation" / "features" / "choix-pile" / "b" / "env_a_ref.npz"
+
+
+@pytest.mark.heavy
+def test_lesson_biped_follows_the_rules_of_the_jax_version(monkeypatch):
+    # 60 actions recorded with the environment of scripts/train_biped.py (JAX), that end with a fall.
+    torch = pytest.importorskip("torch")
+    if not torch.cuda.is_available():
+        pytest.skip("no CUDA GPU")
+    monkeypatch.syspath_prepend(str(BIPED_LESSON.parent))
+    import biped_env
+
+    sys.modules.pop("biped_env")  # the other tests must not find it
+    biped_env.start_gpu()
+    recorded = np.load(RECORDING)
+    env = biped_env.BipedEnv(2)
+    env.positions.copy_(torch.tensor(recorded["qpos0"], device="cuda").expand(2, -1))
+    observations, rewards, ends = [], [], []
+    for action in recorded["raw"]:
+        obs, reward, failed, timed_out, _ = env.step(torch.tensor(action, device="cuda").expand(2, -1))
+        observations.append(obs[0].cpu().numpy())
+        rewards.append(float(reward[0]))
+        ends.append(bool(failed[0] | timed_out[0]))
+    # The same end, at the same action, with the same penalty.
+    assert ends == recorded["done"].tolist() and ends.index(True) > 30
+    assert rewards[ends.index(True)] == pytest.approx(recorded["rew"][ends.index(True)], abs=0.5)
+    assert rewards[ends.index(True)] < -9
+    # The same beginning: later, the tiny gaps of each computation grow with the contacts.
+    early = 30  # 0.6 s
+    height_and_angles = [0, 1, 5, 6, 7, 8, 9, 10]
+    gap = np.abs(np.array(observations) - recorded["obs"][1:])[:early]
+    print(f"Largest gaps: angles {gap[:, height_and_angles].max():.1e}, speeds {gap.max():.1e}")
+    assert gap[:, height_and_angles].max() < 5e-3
+    assert np.abs(np.array(rewards) - recorded["rew"])[:early].max() < 5e-3

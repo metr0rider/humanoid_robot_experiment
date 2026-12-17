@@ -24,7 +24,7 @@ short training) are skipped; run them with `python -m pytest -m heavy`. These
 settings are in [`pytest.ini`](../pytest.ini). The JAX examples of
 [`jax-examples/`](../jax-examples/) are not tested: they are not maintained.
 
-Expected output: a last line such as `84 passed, 1 deselected in 38.83s`, with no `failed` and
+Expected output: a last line such as `84 passed, 2 deselected in 39.43s`, with no `failed` and
 no `error`; `deselected` counts the heavy tests, skipped on purpose.
 
 If PyTorch is not installed, the tests of `test_check_setup.py` are
@@ -199,6 +199,10 @@ comparisons are here because a lesson reads nothing outside its own folder.
 - **`test_lesson_biped_has_the_same_joints_motors_and_memory`**: same joints,
   in the same order, same motors, masses and friction, and the same room in
   memory for the contacts.
+- **`test_lesson_biped_follows_the_rules_of_the_jax_version`** (heavy): replays
+  60 actions recorded with `scripts/train_biped.py` in the environment of
+  lesson 02: same fall, at the same action, and the same observations and
+  rewards at the beginning.
 
 ## `test_lessons_run.py`
 

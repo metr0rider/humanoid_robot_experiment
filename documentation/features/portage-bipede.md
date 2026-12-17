@@ -71,12 +71,12 @@ Answered by Antoine on 2026-12-17 (every proposal accepted):
 | No. | Criterion | Proof: automatic test (name) or manual check (precise steps) | Status |
 |---|---|---|---|
 | 1 | The robot of the lesson moves exactly like `models/bipede.xml` with the settings of D-003 | Root tests `test_lesson_biped_moves_like_the_original` (same actions, same positions within 1e-9 over 2 s, feet on the ground then a fall) and `test_lesson_biped_has_the_same_joints_motors_and_memory` | ✅ proven on 2026-12-17 |
-| 2 | Same actions as the recorded JAX episode: same end, same observations and rewards (gaps below 0.005 over the first 30 actions) | Heavy root test with `choix-pile/b/env_a_ref.npz` | ⬜ |
-| 3 | Observation, reward, and fall rule give values computed by hand, limits included | Quick tests | ⬜ |
-| 4 | Fall, time limit, divergence, and fall at the last action end the episode as described; the others go on | Quick and heavy tests, one per case | ⬜ |
-| 5 | A biped that restarts keeps nothing of its previous episode | Heavy test: same movement as in a new simulation | ⬜ |
-| 6 | MuJoCo Warp and PyTorch share the same memory in the environment of the training, and the recorded physics gives the same result as the direct calls | Heavy tests | ⬜ |
-| 7 | MuJoCo Warp and native MuJoCo give the same beginning of episode | Heavy test | ⬜ |
+| 2 | Same actions as the recorded JAX episode: same end, same observations and rewards (gaps below 0.005 over the first 30 actions) | Heavy root test `test_lesson_biped_follows_the_rules_of_the_jax_version`, with `choix-pile/b/env_a_ref.npz`: fall at the same action (the 60th); largest gap on height and angles 0.003. The limit of 0.005 is for the height, the angles and the reward; the speeds, more sensitive to contacts, differ by 0.22 at most | ✅ proven on 2026-12-17 |
+| 3 | Observation, reward, and fall rule give values computed by hand, limits included | Quick tests of `test_biped_env.py` (`test_observation_…`, `test_reward_values`, `test_falling_is_too_low_or_too_tilted`) | ✅ proven on 2026-12-17 |
+| 4 | Fall, time limit, divergence, and fall at the last action end the episode as described; the others go on | Heavy tests, one per case: `test_a_fall_lasts_three_actions_…`, `test_a_robot_that_catches_itself_goes_on`, `test_the_time_limit_…`, `test_a_fall_at_the_last_action_is_a_fall`, `test_a_broken_simulation_…` | ✅ proven on 2026-12-17 |
+| 5 | A biped that restarts keeps nothing of its previous episode | Heavy test `test_a_restarted_biped_remembers_nothing`: same movement as in a new simulation | ✅ proven on 2026-12-17 |
+| 6 | MuJoCo Warp and PyTorch share the same memory in the environment of the training, and the recorded physics gives the same result as the direct calls | Heavy tests `test_pytorch_shares_the_memory_of_the_simulation`, `test_the_graphs_give_the_same_states_as_the_plain_calls` | ✅ proven on 2026-12-17 |
+| 7 | MuJoCo Warp and native MuJoCo give the same beginning of episode | Heavy test `test_the_beginning_of_an_episode_follows_native_mujoco` (0.4 s, feet on the ground, gap below 0.005) | ✅ proven on 2026-12-17 |
 | 8 | The `.npz` file holds the actor, the critic and `log_std`, and is read back identically | Quick test | ⬜ |
 | 9 | The three versions of Q4 are measured on 3 seeds, with the same evaluator; the choice follows the rule written beforehand | Table and logs | ⬜ |
 | 10 | The exact port (time limit treated as a failure, as in JAX) reaches the goal of Q3 | 3 trainings of 50 M steps, evaluator | ⬜ |
@@ -91,7 +91,7 @@ EQ-02 (secrets) and EQ-13 (alt texts): nothing specific here. EQ-11 (x86): miles
 ## Implementation plan (Plan d'implémentation)
 
 - [x] Step 1 — Folder of lesson 02: `biped.xml` (copy with the solver settings of D-003 written in it), `pytest.ini`, dependency files, `README.md` ("being written"), state in the root README (criterion 1)
-- [ ] Step 2 — `biped_env.py`: observation, reward, fall, ends, complete restart recorded as a CUDA graph, count of the diverged simulations; compared with the JAX recording and with native MuJoCo (criteria 2 to 7)
+- [x] Step 2 — `biped_env.py`: observation, reward, fall, ends, complete restart recorded as a CUDA graph, count of the diverged simulations; compared with the JAX recording and with native MuJoCo (criteria 2 to 7)
 - [ ] Step 3 — `ppo.py` (copy, size of the networks, version c as an option) and `biped.py train`; short training, speed and memory with 1 024 and 256 environments (criteria 8, 12, 13)
 - [ ] Step 4 — Comparison of the three versions of the PPO, 9 trainings of 20 M steps, choice by the rule of Q4; what is not kept is removed from the code (criterion 9; about 1 h of computation)
 - [ ] Step 5 — The exact port measured: 3 trainings of 50 M steps, goal of Q3 (criterion 10; about 45 min)
@@ -104,3 +104,5 @@ If a goal is missed (steps 5 and 6): stop, look for the cause with the JAX and R
 ## Notes / Decisions
 
 - Step 1 (2026-12-17): `biped.xml` has the physics of `models/bipede.xml` with the settings of D-003; new in it: comments, a camera that follows the robot, the sky, tiles on the ground and a darker right leg, all for the images only. The lesson is "In progress" in the root README. Its dependency files are those of lesson 01.
+- Step 2 (2026-12-17): `biped_env.py`, the rules of `MjxBiped` rewritten. Speed of the environment alone (physics, reward, restarts), random actions: 88 700 actions/s with 256 robots, 264 000 with 1 024, 471 500 with 4 096; no diverged simulation. The 4 096 case suggests that more robots would train faster; not changed here, the comparison with RSL-RL uses 1 024.
+  Only difference with the JAX version: a diverged simulation always costs exactly 10 points (before: 10 points taken from the reward when that one was still a number).

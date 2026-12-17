@@ -1,0 +1,327 @@
+"""Tests of biped_env.py: the rules of the exercise and the batch on the GPU.
+
+Quick tests run in seconds. Tests marked "heavy" run MuJoCo Warp on the GPU;
+run them with: python -m pytest -m heavy
+"""
+
+import math
+
+import mujoco
+import pytest
+import torch
+
+import biped_env as benv
+
+
+def standing(count=1):
+    """Positions and speeds of robots that stand still, knees straight."""
+    return torch.zeros(count, 9), torch.zeros(count, 9)
+
+
+# --- The rules (quick) ---
+
+
+def test_model_matches_the_constants():
+    model = benv.load_model()
+    names = [model.joint(i).name for i in range(model.njnt)]
+    assert (names[benv.X], names[benv.Z], names[benv.PITCH]) == ("root_x", "root_z", "root_pitch")
+    assert names[benv.JOINTS] == ["left_hip", "left_knee", "left_ankle", "right_hip", "right_knee", "right_ankle"]
+    # Every joint moves in one direction: same column for its position and its speed.
+    assert model.jnt_qposadr.tolist() == model.jnt_dofadr.tolist() == list(range(9))
+    assert model.nu == benv.ACTION_DIM
+    assert model.body("pelvis").pos[2] == benv.STANDING_HEIGHT
+    assert model.opt.timestep * benv.PHYSICS_STEPS * benv.EPISODE_STEPS == pytest.approx(16)  # seconds
+
+
+def test_observation_has_each_number_at_its_place():
+    positions = torch.arange(1, 10)[None] / 10  # 0.1 to 0.9
+    speeds = torch.arange(1, 10)[None].float()  # 1 to 9
+    expected = [0.745 + 0.2, 0.3, 1, 2, 3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 4, 5, 6, 7, 8, 9]
+    obs = benv.observe(positions, speeds)
+    assert obs.shape == (1, benv.OBS_DIM)
+    assert torch.allclose(obs, torch.tensor([expected]))
+
+
+def test_observation_is_limited():
+    positions, speeds = standing()
+    speeds[0, benv.X], speeds[0, 8] = 50, -50
+    obs = benv.observe(positions, speeds)[0]
+    assert (obs[2], obs[16]) == (10, -10)
+
+
+def test_orders_stay_between_minus_1_and_1():
+    orders = benv.orders_of(torch.tensor([[-100, 0, 0.5, 100]]))
+    assert torch.allclose(orders, torch.tensor([[-1, 0, math.tanh(0.5), 1]]))
+
+
+@pytest.mark.parametrize("change, expected", [
+    ({}, 0.5),  # standing still
+    ({"vx": 1.0}, 2.0),
+    ({"vx": 1.5}, 2.75),
+    ({"vx": 9.0}, 2.75),  # faster brings nothing more
+    ({"vx": -9.0}, -0.25),  # backward: 0.5 - 1.5 x 0.5
+    ({"vx": 1.0, "pitch": 0.5}, 2 * math.exp(-3 * 0.25)),
+    ({"vx": 1.0, "pitch": -0.5}, 2 * math.exp(-3 * 0.25)),
+    ({"vx": 1.0, "z": -0.2}, 2 * math.exp(-12 * 0.04)),
+    ({"orders": 0.5}, 0.5 - 0.015 * 6 * 0.25),
+    ({"pitch_rate": 2.0}, 0.5 - 0.05 * 4),
+])
+def test_reward_values(change, expected):
+    positions, speeds = standing()
+    positions[0, benv.PITCH], positions[0, benv.Z] = change.get("pitch", 0), change.get("z", 0)
+    speeds[0, benv.X], speeds[0, benv.PITCH] = change.get("vx", 0), change.get("pitch_rate", 0)
+    score = benv.reward(positions, speeds, torch.full((1, 6), change.get("orders", 0.0)))
+    assert score.shape == (1,)
+    assert score.item() == pytest.approx(expected, abs=1e-6)
+
+
+def test_falling_is_too_low_or_too_tilted():
+    positions, _ = standing(7)
+    positions[:3, benv.Z] = torch.tensor([-0.24, -0.25, 0.5])  # height 0.505, 0.495, and a jump
+    positions[3:, benv.PITCH] = torch.tensor([0.69, 0.71, -0.69, -0.71])
+    assert benv.is_falling(positions).tolist() == [False, True, False, False, True, False, True]
+
+
+def test_starts_are_close_to_the_standing_posture():
+    starts = benv.draw_starts(20_000, torch.Generator().manual_seed(0))
+    expected = torch.tensor([0, 0, 0, *benv.START_JOINTS])
+    spread = torch.tensor([0, 0, 0.015] + [0.01] * 6)
+    assert torch.allclose(starts.mean(0), expected, atol=5e-4)
+    assert torch.allclose(starts.std(0), spread, atol=5e-4)
+    again = benv.draw_starts(20_000, torch.Generator().manual_seed(0))
+    assert torch.equal(starts, again)
+
+
+def test_missing_model_gives_a_clear_message(tmp_path):
+    with pytest.raises(SystemExit, match="Model file not found"):
+        benv.load_model(tmp_path / "nothing.xml")
+
+
+def test_no_gpu_gives_a_clear_message(monkeypatch):
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    with pytest.raises(SystemExit, match="check_setup.py"):
+        benv.start_gpu()
+
+
+# --- The batch on the GPU (heavy) ---
+
+
+@pytest.fixture(scope="module")
+def gpu():
+    if not torch.cuda.is_available():
+        pytest.skip("no CUDA GPU")
+    return benv.start_gpu()
+
+
+def still(env):
+    """The action that gives no order to the motors."""
+    return torch.zeros(env.num_envs, benv.ACTION_DIM, device="cuda")
+
+
+def tilt(env, robot, pitch, pitch_rate=0.0):
+    """Put a robot in the air, leaning, so that the ground does not change its movement."""
+    env.positions[robot, benv.Z] = 1.0
+    env.positions[robot, benv.PITCH] = pitch
+    env.speeds[robot, benv.PITCH] = pitch_rate
+
+
+def is_a_start(env, robot):
+    """Is this robot at a starting posture, with everything forgotten?"""
+    expected = torch.tensor([0, 0, 0, *benv.START_JOINTS], device="cuda")
+    return bool(torch.allclose(env.positions[robot], expected, atol=0.1)
+                and (env.speeds[robot] == 0).all() and env.steps[robot] == 0 and env.falling_steps[robot] == 0)
+
+
+@pytest.mark.heavy
+def test_at_least_one_biped_is_needed(gpu):
+    with pytest.raises(ValueError, match="At least one biped"):
+        benv.BipedEnv(0)
+
+
+@pytest.mark.heavy
+def test_pytorch_shares_the_memory_of_the_simulation(gpu):
+    env = benv.BipedEnv(4)
+    for view, array in ((env.positions, env.data.qpos), (env.speeds, env.data.qvel),
+                        (env.motors, env.data.ctrl), (env.to_reset_view, env.to_reset)):
+        assert view.data_ptr() == array.ptr
+
+
+@pytest.mark.heavy
+def test_a_step_gives_five_tensors_of_the_right_shape(gpu):
+    env = benv.BipedEnv(3)
+    obs, score, failed, timed_out, final_obs = env.step(still(env))
+    assert obs.shape == final_obs.shape == (3, 17)
+    assert score.shape == failed.shape == timed_out.shape == (3,)
+    assert obs.device.type == "cuda" and obs.dtype == score.dtype == torch.float32
+    assert failed.dtype == timed_out.dtype == torch.bool
+    assert torch.equal(obs, final_obs)  # no episode has ended
+    assert not failed.any()
+
+
+@pytest.mark.heavy
+def test_the_score_counts_the_orders_really_given(gpu):
+    # An action of 100 is an order of 1: it costs as much as an order of 1, not of 100.
+    env = benv.BipedEnv(1)
+    score = env.step(still(env) + 100)[1]
+    assert torch.equal(env.motors, still(env) + 1)
+    assert torch.allclose(score, benv.reward(env.positions, env.speeds, still(env) + 1))
+
+
+@pytest.mark.heavy
+def test_returned_tensors_do_not_change_at_the_next_step(gpu):
+    env = benv.BipedEnv(2)
+    results = env.step(still(env))
+    copies = [x.clone() for x in results]
+    env.step(still(env) + 1)
+    assert all(torch.equal(x, copy) for x, copy in zip(results, copies))
+
+
+@pytest.mark.heavy
+def test_the_graphs_give_the_same_states_as_the_plain_calls(gpu):
+    plain, graph = benv.BipedEnv(8, seed=1, use_graph=False), benv.BipedEnv(8, seed=1)
+    assert torch.equal(plain.positions, graph.positions)
+    generator = torch.Generator(device="cuda").manual_seed(0)
+    for _ in range(15):
+        action = torch.randn(8, 6, device="cuda", generator=generator)
+        plain.step(action)
+        graph.step(action)
+    assert torch.allclose(plain.positions, graph.positions, atol=1e-3)
+    # The restart too, after a movement.
+    ended = torch.arange(8, device="cuda") % 2 == 0
+    plain._restart(ended)
+    graph._restart(ended)
+    assert torch.equal(plain.positions[ended], graph.positions[ended])
+    assert all(is_a_start(env, robot) for env in (plain, graph) for robot in (0, 2, 4, 6))
+
+
+@pytest.mark.heavy
+def test_the_beginning_of_an_episode_follows_native_mujoco(gpu):
+    env = benv.BipedEnv(1, seed=3)
+    model = benv.load_model()
+    data = mujoco.MjData(model)
+    data.qpos[:] = env.positions[0].cpu()
+    generator = torch.Generator().manual_seed(0)
+    for _ in range(20):  # 0.4 s, feet on the ground
+        action = torch.randn(1, 6, generator=generator)
+        data.ctrl[:] = benv.orders_of(action)[0]
+        mujoco.mj_step(model, data, benv.PHYSICS_STEPS)
+        final_obs = env.step(action.cuda())[4][0].cpu()
+    assert data.ncon > 0
+    native = benv.observe(torch.tensor(data.qpos[None]), torch.tensor(data.qvel[None]))[0].float()
+    angles = [0, 1, 5, 6, 7, 8, 9, 10]
+    assert torch.allclose(final_obs[angles], native[angles], atol=5e-3)
+
+
+@pytest.mark.heavy
+def test_a_fall_lasts_three_actions_and_ends_only_that_episode(gpu):
+    env = benv.BipedEnv(3)
+    tilt(env, 1, pitch=1.2)
+    before = env.positions[1].clone()
+    for number in (1, 2):
+        obs, score, failed, *_ = env.step(still(env))
+        assert not failed.any()
+        assert env.falling_steps.tolist() == [0, number, 0]
+        assert score[1] > -1  # no penalty yet
+    obs, score, failed, timed_out, final_obs = env.step(still(env))
+    assert failed.tolist() == [False, True, False]
+    assert not timed_out.any()
+    assert -11 < score[1] < -9
+    assert score[0] > 0 and score[2] > 0
+    # final_obs still shows the fallen robot; obs, the new start.
+    assert final_obs[1, 1] > 1
+    assert obs[1, 1].abs() < 0.1
+    assert is_a_start(env, 1)
+    assert not torch.equal(env.positions[1], before)
+    assert env.steps.tolist() == [3, 0, 3]
+
+
+@pytest.mark.heavy
+def test_a_robot_that_catches_itself_goes_on(gpu):
+    env = benv.BipedEnv(1)
+    tilt(env, 0, pitch=0.85, pitch_rate=-5)
+    counts = []
+    for _ in range(4):
+        assert not env.step(still(env))[2].any()
+        counts.append(int(env.falling_steps[0]))
+    assert counts[0] == 1 and counts[-1] == 0
+    # A second fall starts counting from zero.
+    tilt(env, 0, pitch=1.2)
+    assert [bool(env.step(still(env))[2]) for _ in range(3)] == [False, False, True]
+
+
+@pytest.mark.heavy
+def test_the_time_limit_ends_the_episode_without_penalty(gpu):
+    env = benv.BipedEnv(2)
+    env.steps[0] = benv.EPISODE_STEPS - 2
+    _, _, failed, timed_out, _ = env.step(still(env))
+    assert not (failed | timed_out).any()
+    obs, score, failed, timed_out, final_obs = env.step(still(env))
+    assert (failed | timed_out).tolist() == [True, False]
+    assert not (failed & timed_out).any()
+    assert score[0] > 0
+    assert not torch.equal(obs[0], final_obs[0]) and torch.equal(obs[1], final_obs[1])
+    assert is_a_start(env, 0)
+
+
+@pytest.mark.heavy
+def test_a_fall_at_the_last_action_is_a_fall(gpu):
+    env = benv.BipedEnv(2)  # robot 0 falls at its last action, robot 1 only reaches the limit
+    env.steps[:] = benv.EPISODE_STEPS - 1
+    tilt(env, 0, pitch=1.2)
+    env.falling_steps[0] = benv.FALL_STEPS - 1
+    _, score, failed, timed_out, _ = env.step(still(env))
+    assert failed[0] and not timed_out[0]
+    assert score[0] < -9 and score[1] > 0
+
+
+@pytest.mark.heavy
+@pytest.mark.parametrize("broken", [math.nan, math.inf])
+def test_a_broken_simulation_fails_alone_and_recovers(gpu, broken):
+    env = benv.BipedEnv(3)
+    env.speeds[1, benv.X] = broken
+    obs, score, failed, _, final_obs = env.step(still(env))
+    assert failed.tolist() == [False, True, False]
+    assert score[1] == -benv.FALL_PENALTY
+    assert (final_obs[1] == 0).all()
+    assert is_a_start(env, 1)
+    assert env.diverged == 1
+    for _ in range(20):
+        obs, score, failed, _, final_obs = env.step(still(env))
+        assert all(torch.isfinite(x).all() for x in (obs, score, final_obs))
+        assert not failed.any()
+    assert env.diverged == 1
+
+
+@pytest.mark.heavy
+def test_a_restarted_biped_remembers_nothing(gpu):
+    import warp as wp
+
+    # 64 robots move at random for 2 seconds, then half of them start again.
+    env, new = benv.BipedEnv(64), benv.BipedEnv(64)
+    generator = torch.Generator(device="cuda").manual_seed(0)
+    for _ in range(100):
+        env.step(torch.randn(64, 6, device="cuda", generator=generator))
+    remembered = wp.to_torch(env.data.qacc_warmstart)
+    old, positions = remembered.clone(), env.positions.clone()
+    ended = torch.arange(64, device="cuda") < 32
+    env._restart(ended)
+    assert (remembered[ended] == 0).all() and (old[ended] != 0).any()
+    assert torch.equal(remembered[~ended], old[~ended]) and torch.equal(env.positions[~ended], positions[~ended])
+    # From the same posture, they move like robots simulated for the first time.
+    new.positions.copy_(env.positions)
+    for _ in range(10):
+        action = torch.randn(64, 6, device="cuda", generator=generator)
+        env.step(action)
+        new.step(action)
+    assert torch.allclose(env.positions[ended], new.positions[ended], atol=1e-3)
+
+
+@pytest.mark.heavy
+def test_the_seed_decides_the_starts(gpu):
+    first, same, other = benv.BipedEnv(8, seed=1), benv.BipedEnv(8, seed=1), benv.BipedEnv(8, seed=2)
+    assert torch.equal(first.positions, same.positions)
+    assert not torch.equal(first.positions, other.positions)
+    # A new start is never the previous one.
+    before = first.positions.clone()
+    first.reset()
+    assert not torch.equal(first.positions, before)
