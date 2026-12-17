@@ -47,4 +47,6 @@ The reviewer read the whole repository, with attention to how the parts fit toge
 
 ## Publication
 
-Commit, tag, public repository and GitHub Release: done by Antoine. Rollback: delete the release; the repository can be made private again, but what was read or copied stays public.
+Antoine made the commit and the tag `v0.1` (`e8a3497`) on 2026-12-17, and decided the same day that **the repository stays private until `v1.0`** (D-032). Until then, only people with access can open the links and run the clone command of the guide.
+
+Rollback: delete the release and go back to the previous tag. Once the repository is public, it can be made private again, but what was read or copied stays public.

@@ -50,7 +50,7 @@ Trigger: available time and the wish to explore this field. No imposed date.
 ### Reader journey
 1. They land on the README: what the project is, what has been done, the table of contents of the lessons.
 2. If they wish, they follow the installation guide (an NVIDIA GPU is required to run the code); otherwise, they continue as read-only.
-3. They follow the lessons. Each lesson is an exercise for the robot: the first one is walking, the next ones are more complex tasks. The robot model can become more complex from one lesson to the next.
+3. They follow the lessons. After the basics (lesson 00), each lesson is an exercise for a robot: a motorized pendulum, then a biped that walks, then more complex tasks. The robot model can become more complex from one lesson to the next.
 4. Each lesson can be understood without running anything: explanations, commented code, results shown.
 5. At the end, they roughly understand how training a robot with reinforcement learning, MuJoCo, MuJoCo Warp and PyTorch works.
 
@@ -65,8 +65,17 @@ Trigger: available time and the wish to explore this field. No imposed date.
 ## Success
 
 - **The author's learning**: with Claude's help, they have built a MuJoCo robot model, a MuJoCo Warp environment and a complete reinforcement learning training (neural network, reward, algorithm), and can explain each part when reviewing the lessons (personal goal, not measured).
-- **Readable lessons**: a beginner (no reinforcement learning, no MuJoCo, no PyTorch) roughly understands everything in a lesson by reading it, without running anything. Check: a checklist at review time (each term defined at first use and in `GLOSSARY.md`, no notion used before it is explained); Antoine reviews everything before publication.
-- **Lesson 02, walking**: the biped moves forward at 0.5 m/s or more on average during a full 16 s episode, without falling, alternating its feet (near-human walk). Proposed measure: evaluation over 10 episodes with different seeds, at least 9 successful; alternation checked through foot–ground contacts (each foot leaves the ground in turn); the video is an illustration. This criterion can still be gamed (stepping in place, crouched walk): it will be refined later (Q4).
+- **Readable lessons**: a beginner (no reinforcement learning, no MuJoCo, no PyTorch) roughly understands everything in a lesson by reading it, without running anything. Check: a checklist at review time (each term defined at first use and in `GLOSSARY.md`, no notion used before it is explained); Antoine reviews everything before publication, and has people outside the project reread (confirmed on 2026-12-17).
+- **Lesson 01, motorized pendulum**: the pendulum swings up and stays upright. Its motor (2 N·m) is too weak to lift it directly (about 8 N·m needed at the horizontal): it must build up momentum. The end stop at the top of the model is removed, otherwise the pendulum could lean on it. Numbers set in the sheet of the first task of milestone 2 (RM-05).
+- **Lesson 02, walking**: the biped follows a target speed between 0.5 and 1.0 m/s during a full 16 s episode, upright, without falling, alternating its feet (near-human walk). At least 9 episodes out of 10 must meet **all** the conditions at once. What is measured (the thresholds are set in milestone 2 after the baseline measurement, before the reward is changed, Q4, D-033):
+  - mean speed, inside the target range;
+  - mean pelvis height, as a fraction of the standing height (0.745 m): excludes a crouched walk;
+  - mean and maximum tilt of the torso: excludes a walk bent forward;
+  - number of steps where the rear foot passes in front of the other one, with a minimum foot height and time in the air: excludes stepping in place and contact bounces;
+  - sliding of the foot on the ground;
+  - share of the time with both feet in the air, with a small tolerance for bounces.
+- **Lesson 02, running** (optional, tried after walking, D-035): the same robot and the same code, trained a second time with other settings of the reward, among them a higher target speed. It runs when it spends a clear share of the time with both feet in the air, upright and without falling, in at least 9 episodes out of 10; numbers set with those of the walk. Aim: show that going from one gait to the other takes few changes. At most three settings are tried; if none works, lesson 02 is published with the walk only and says so.
+- These criteria can be revised if necessary, with a recorded decision.
 
 ## Functional requirements
 
@@ -81,18 +90,19 @@ Trigger: available time and the wish to explore this field. No imposed date.
 | EF-07 | A reader with an NVIDIA GPU can run the training and the evaluation of each lesson again and get comparable results; an option reduces the number of parallel environments for GPUs with limited memory | 3 |
 | EF-08 | The author can evaluate a policy over several episodes and check the success criteria (speed, fall, alternating feet) | 2 |
 | EF-09 | The author can record a video of the robot without a display, on the Jetson | 2 |
+| EF-10 | A reader can see, with lesson 02, the same biped walk and run, and what changes between the two (D-035). **Optional**: tried after walking; not reached, it does not hold back `v0.2` nor `v1.0` | 2 (training), 3 (lesson 02) |
 
 ## Business rules
 
 | No. | Rule | Example |
 |---|---|---|
 | RM-01 | Every lesson follows the same structure. Mandatory sections: *Goal*, *Concepts*, *Results*, *Going further*. Sections if applicable: *The robot*, *The environment*, *Training*, *What went wrong* | Lesson 02 explains the reward in *The environment* and shows the GIF in *Results* |
-| RM-02 | A lesson is frozen from v1.0 (first version) on, then as soon as it is published for the following lessons: its code, model and policy no longer change. Only exceptions: a bug found later, missing information, or a security update of a dependency; the fix is reported in the lesson | The biped becomes more complex for lesson 04: lesson 02 keeps its own model and policy |
-| RM-03 | Published results follow the evaluation protocol: 10 episodes, seeds 0 to 9, deterministic policy (mean action, no exploration noise), in the MuJoCo Warp environment used for training; the GIF is rendered with native MuJoCo; a common evaluator in native MuJoCo may compare policies across engines (D-023, which replaced D-015 on 2026-12-15) | "9/10 episodes without falling, mean speed 0.62 m/s" |
+| RM-02 | A lesson is frozen from v1.0 (first version) on, then as soon as it is published for the following lessons: its code, model and policy no longer change. Only exceptions: a bug found later, missing information, a security update of a dependency, or the support of a new platform that leaves the published results unchanged (D-037); the change is reported in the lesson | The biped becomes more complex for lesson 04: lesson 02 keeps its own model and policy |
+| RM-03 | Published results follow the evaluation protocol: 10 episodes, seeds 0 to 9, deterministic policy (mean action, no exploration noise), in the MuJoCo Warp environment used for training; the GIF is rendered with native MuJoCo; the decision that a criterion is met is also checked on 100 other episodes, with other seeds, because the 10 starting postures are almost identical (the lesson says so); a common evaluator in native MuJoCo may compare policies across engines (D-023, which replaced D-015 on 2026-12-15) | "9/10 episodes without falling, mean speed 0.62 m/s" |
 | RM-04 | Every published result is approximately reproducible (not identically: parallel GPU computation and the variability of learning do not guarantee it): the lesson gives the exact command, the seed, the versions of MuJoCo, MuJoCo Warp, Warp and PyTorch, the hardware and the training duration | `python lessons/02-biped-walking/train.py --seed 1 --steps 20000000` on a Jetson AGX Thor, versions from the lesson's `requirements`, 25 min |
-| RM-05 | The success criterion of a lesson is set before writing it and checked with the evaluation protocol (RM-03) | Lesson 02: ≥ 0.5 m/s, no fall over 16 s, alternating feet, at least 9 episodes out of 10 |
+| RM-05 | The success criterion of a lesson is set before writing it and checked with the evaluation protocol (RM-03) | Lesson 02: 0.5 to 1.0 m/s, no fall over 16 s, upright, alternating feet, at least 9 episodes out of 10 |
 | RM-06 | Every technical term is defined when it first appears in a lesson and is listed in the tutorial glossary (`GLOSSARY.md`) | "*Policy*: the neural network that turns an observation into motor commands" |
-| RM-07 | The author's personal metrics (to be specified, Q3) can be computed in addition, but are not needed by the lessons | — |
+| RM-07 | The author's personal metrics can be computed in addition, but are not needed by the lessons. None for now: those Antoine asked for on 2026-12-17 became the criteria of lesson 02 (Q3) | — |
 | RM-08 | Lessons first drafted by the AI are reviewed and approved by Antoine before publication; every number, curve or GIF in a lesson comes from a real run, never from an estimate | The *Results* table of lesson 02 is copied from the output of the evaluation protocol |
 
 ## Quality requirements
@@ -111,7 +121,7 @@ Default requirements of the kit types "all projects", "data or AI" and "script o
 | EQ-08 | A script run again with the same options and the same seed gives a result of the same order (EQ-10), with no duplicated effect (nothing overwritten by accident) | Test of a second run |
 | EQ-09 | The execution log of a training run is readable and kept (settings, progress, final result) | Manual check |
 | EQ-10 | Approximate reproducibility (RM-04), reference: when a lesson is run again, the mean speed is within ±10 % of the published value and the number of successful episodes is the same within 1 | Run the training and the evaluation protocol again, compare with the lesson |
-| EQ-11 | The code runs on both architectures: ARM + NVIDIA GPU (Jetson) and x86_64 + NVIDIA GPU (Linux); the installation guide covers both. **Postponed** (D-018): milestones 1 to 3 target the Jetson only; x86 compatibility is handled afterwards | Full training on the Jetson AGX Thor; on the x86 PC (Ryzen 7 7700X, RTX 4070 Ti): `check_setup.py`, evaluation of the provided policy and a short training run without `nan` |
+| EQ-11 | The code runs on both architectures: ARM + NVIDIA GPU (Jetson) and x86_64 + NVIDIA GPU (Linux); the installation guide covers both. **Postponed** (D-018, D-034): milestones 1 to 3 target the Jetson only; x86 compatibility is milestone 4 (`v1.1`), after the repository is opened | Full training on the Jetson AGX Thor; on the x86 PC (Ryzen 7 7700X, RTX 4070 Ti): `check_setup.py`, evaluation of the provided policy and a short training run without `nan` |
 | EQ-12 | Training time is not limited, but each lesson gives the real duration on the Jetson and provides the pre-trained policy, to visualize and evaluate without training again | Review of the lesson; visualization and evaluation work with the provided policy |
 | EQ-13 | Every image, curve and GIF has an alt text that describes it, and important results are also written as text | Review of the lesson |
 
@@ -124,7 +134,7 @@ No personal data. The project's data are the artifacts of the experiments; what 
 | Artifact | Where | Rule |
 |---|---|---|
 | Robot models (MJCF) | git repository | Versioned with the lesson that uses them |
-| Final policy of a lesson (`.npz`, ~150 KB) | git repository | One per lesson, never overwritten afterwards |
+| Final policy of a lesson (`.npz`, ~150 KB) | git repository | One per lesson (lesson 02: one per gait, D-035), never overwritten afterwards |
 | Intermediate policies (checkpoints) | local (`checkpoints/`), outside git | Disposable |
 | Raw log of a reference training run | git repository as CSV if it stays small (a few KB), otherwise local | Optional |
 | Final learning curve (image) | git repository | One per reference training run; normally enough |
@@ -135,11 +145,13 @@ Backup: the GitHub repository is enough.
 
 ## First version (Première version)
 
-**Contains (Contient)**: the README, the installation guide, lesson 00 (MuJoCo, MuJoCo Warp and PyTorch basics on the pendulum), lesson 01 (introduction to reinforcement learning, PPO by hand in PyTorch), lesson 02 (walking of the 2D biped, PPO by hand) with its results shown; the evaluation and video tools they need (EF-01 to EF-09).
+**Contains (Contient)**: the README, the installation guide, lesson 00 (MuJoCo, MuJoCo Warp and PyTorch basics on the pendulum), lesson 01 (introduction to reinforcement learning, PPO by hand in PyTorch), lesson 02 (walking of the 2D biped, PPO by hand, then running if it works) with its results shown; the evaluation and video tools they need (EF-01 to EF-10).
 
 **Does not contain (Ne contient pas)** (deliberately excluded, so as not to come back to it at every discussion):
 - the 3D humanoid and the other more complex robots (later lessons);
 - a real robot;
+- PCs with an x86 processor: they come in `v1.1` (D-034);
+- MuJoCo 4: the first version stays on MuJoCo 3; MuJoCo 4 is explored in `v1.2` (D-036);
 - a Google Colab version or a run without a GPU (a reader without a GPU only reads);
 - an installable Python library (lessons stay scripts);
 - a French translation of the tutorial;
@@ -150,7 +162,7 @@ Backup: the GitHub repository is enough.
 
 ## Constraints
 
-- **Deadline**: no imposed date. Irregular pace, a few hours a week on average; many hours at the start of the project, fewer afterwards.
+- **Deadline**: no imposed date. Many hours at the start of the project; Antoine plans to keep this pace for milestones 2 and 3 (2026-12-17).
 - **Budget**: zero. No paid service and no cloud GPU; free GitHub.
 - **Hardware**: NVIDIA Jetson AGX Thor (ARM + GPU) for the work and full training runs, a personal x86 PC + NVIDIA GPU for checks (EQ-11); PC GPU model and JetPack version to be written in `INSTALL.md`. Readers: Linux or WSL2; native Windows is excluded by choice, even though PyTorch and Warp run on it: a single guide to write and test (D-025).
 - **Imposed technologies**: Python, MuJoCo (native and MuJoCo Warp), Warp, PyTorch (D-021, replaces MuJoCo/MJX and JAX).
@@ -162,34 +174,40 @@ Backup: the GitHub repository is enough.
 
 ## Milestones
 
-> A milestone ends with something that can be shown or used. Only one milestone "in progress" at a time. The target end is an estimate (a few hours a week, irregular pace), corrected at the end of each milestone.
+> A milestone ends with something that can be shown or used. Only one milestone "in progress" at a time. The target end is an estimate, corrected at the end of each milestone.
 
 | No. | Milestone | What can be shown at the end | Requirements | Target / actual end | Status |
 |---|---|---|---|---|---|
 | 1 | Foundations + lesson 00 | PyTorch, Warp and MuJoCo Warp checked on the Jetson GPU (`check_setup.py`); README, installation guide tested on the Jetson, lesson 00 published (environment, methods, pendulum in MuJoCo Warp + PyTorch), tests and ruff in place: a first complete reader journey | EF-01, EF-02, EF-03 | Target 2027-01-17, actual end 2026-12-17 (`v0.1`) | ✅ Done |
-| 2 | The biped walks | Evaluation (RM-03 protocol) and GIF tools, baseline measurement, then a biped that passes the lesson 02 criterion, with its GIF | EF-08, EF-09 | 2027-03-14 (uncertain) | 🔵 To do |
-| 3 | Lessons 01 and 02 published — first version | Introduction to reinforcement learning and walking lesson written, reviewed, checked on the Jetson | EF-04, EF-05, EF-06, EF-07 | 2027-04-25 | 🔵 To do |
+| 2 | The biped walks | PPO written by hand in PyTorch, first on the motorized pendulum, then on the biped; evaluation (RM-03 protocol), curves and GIF; a biped that passes the walking criterion, with its GIF; running tried afterwards | EF-08, EF-09, EF-10 (training) | 2027-01-17 (estimate, uncertain: work on the reward) | 🟡 In progress |
+| 3 | Lessons 01 and 02 published — first version | Introduction to reinforcement learning and walking lesson written, reviewed, checked on the Jetson; `v1.0`, the repository becomes public (D-032) | EF-04, EF-05, EF-06, EF-07, EF-10 (lesson) | 2027-02-14 (estimate) | 🔵 To do |
+| 4 | PCs with an x86 processor | Installation guide for Linux PCs and WSL2, each lesson checked on the x86 PC; `v1.1` | EQ-11 | to be set at the end of milestone 3 | 🔵 To do |
+| 5 | Exploring MuJoCo 4 | What changes in MuJoCo 4 and MuJoCo Warp 4, measured on the robots of the lessons; decision to move or not for the next lessons; `v1.2` | EQ-04, EQ-05 | to be set at the end of milestone 4 | 🔵 To do |
 
-Quality requirements (EQ-01 to EQ-13) apply to every milestone. The dates assume many hours at the start of the project. Lessons are only frozen at v1.0 (RM-02).
+Quality requirements (EQ-01 to EQ-13) apply to every milestone. The dates were moved forward on 2026-12-17: milestone 1 took six days, and Antoine plans to keep a similar pace. Lessons are only frozen at v1.0 (RM-02).
 
 **Testing a milestone**: run on the Jetson (the x86 PC will come later, D-018), pytest and ruff, a "beginner" review of each published lesson, evaluation protocol for the results.
-**Delivering a milestone**: security audit of the lessons' packages (`dev.md`, "Security audit", D-027), then push to `main` by Antoine, version tag and GitHub Release (`v0.1` milestone 1, `v0.2` milestone 2, `v1.0` first version); rollback through the previous tag. The README links to the latest published version, because `main` contains work in progress.
+**Delivering a milestone**: security audit of the lessons' packages (`dev.md`, "Security audit", D-027), then push to `main` by Antoine, version tag and GitHub Release (`v0.1` milestone 1, `v0.2` milestone 2, `v1.0` first version, `v1.1` x86 PCs, `v1.2` MuJoCo 4); rollback through the previous tag. The repository is private until `v1.0` (D-032): before that, "published" means tagged, and readers only come with `v1.0`. The README links to the latest published version, because `main` contains work in progress.
 
 ## Risks and unknowns
 
 | Risk or unknown | What we do to remove it, and when |
 |---|---|
-| The biped does not reach the criterion, especially the alternating feet (the current reward does not favour it) | Milestone 2, first: baseline measurement, then work on the reward; if it gets stuck, revise the criterion with a recorded decision |
+| The biped does not reach the criterion, especially the alternating feet (the current reward does not favour it) | Milestone 2, as soon as the biped is ported: baseline measurement, then work on the reward (D-033); if it gets stuck, revise the criterion with a recorded decision |
 | Headless rendering (EGL) does not work on the Jetson AGX Thor | **Lifted on 2026-12-14**: EGL renders on the Jetson GPU, checked by `check_setup.py` (`rendu-sans-ecran-egl.md`). OSMesa software rendering stays the fallback to try on the x86 PC (D-018) |
-| Installing PyTorch with CUDA differs between the Jetson (ARM) and the x86 PC; PyTorch comes from its own package index | Install guide restricted to the PyTorch index for `torch` only (backlog, milestone 1); x86 postponed (D-018): `check_setup.py` will validate the PC when x86 compatibility is handled |
+| Installing PyTorch with CUDA differs between the Jetson (ARM) and the x86 PC; PyTorch comes from its own package index | Install guide restricted to the PyTorch index for `torch` only (done in milestone 1); x86 in milestone 4 (D-034): `check_setup.py` will validate the PC |
 | Irregular available time | Short milestones, each one can be shown on its own; dates reviewed at the end of each milestone |
 | A lesson for complete beginners needs a lot of text | First draft by Claude, reviewed and edited by Antoine (RM-08) |
 | MuJoCo, MuJoCo Warp and PyTorch evolve fast, a frozen lesson may no longer install | Exact versions per lesson (D-011) |
 | Physics gap between MuJoCo Warp (training, evaluation) and native MuJoCo (GIF): a GIF that does not match the numbers | Measured on 2026-12-15 on the biped: about 1e-3 after 0.1 s, 2e-2 after 1 s (same order as MJX). Compare a few episodes in both engines at milestone 2; say so in the lesson if the gap is visible (D-023) |
-| The walking criterion can be gamed (stepping in place, crouched walk) | To be refined together at milestone 2 (Q4) |
-| MuJoCo Warp is recent and its API still changes between versions; the zero-copy link with PyTorch relies on Warp details (one CUDA stream, CUDA graphs) | Exact versions (D-011); check the state of MuJoCo Warp, PyTorch and RSL-RL before freezing the lessons at v1.0 (backlog, milestone 3, D-021) |
+| The walking criterion can be gamed (crouched or bent walk, stepping in place) | What is measured was written on 2026-12-17 (Success); thresholds set at milestone 2, after the baseline measurement and before the work on the reward (Q4, D-033) |
+| The current reward pushes the biped to go as fast as possible: the policies trained with MuJoCo Warp already move at 1.65 to 1.81 m/s (`features/choix-pile.md`), too fast for a walk, with a gait never measured | The reward asks to follow a target speed (milestone 2, D-035); the share of the time with both feet in the air is measured from the baseline on |
+| Running is new in the scope and may take time; the robot may not be strong enough for it | Optional, tried once the walk passes its criterion, three settings at most (D-035) |
+| Changing two things at once when the biped is ported would hide the cause of a gap | Port without any change first, compared with the RSL-RL numbers; then the time limit, measured before and after (EQ-05) |
+| At `v1.0`, most readers with an NVIDIA GPU have a PC, not a Jetson: they can read but have no guide to run the code | Accepted by Antoine on 2026-12-17 (D-034): `v1.1` covers PCs; the README and the guide say so |
+| MuJoCo Warp is recent and its API still changes between versions; the zero-copy link with PyTorch relies on Warp details (one CUDA stream, CUDA graphs) | Exact versions (D-011), kept until `v1.1` included; before the lessons are frozen at `v1.0`, only vulnerabilities and broken installs are checked (D-036) |
 | Readers on Windows or with a small GPU | "Linux or WSL2" guide; option to reduce the number of parallel environments (EF-07) |
-| The first version relies on PPO written by hand in PyTorch, never measured: the stack's measured gains (1.65 to 3.7 times faster, `features/choix-pile.md`) come from RSL-RL, and a hand-written PyTorch loop may lose part of them or learn less steadily | Accepted on 2026-12-16 (no dedicated trial): watched when the biped is ported (milestone 2), by comparing with the RSL-RL numbers of `choix-pile.md`; written in lesson 02 if the gap is large |
+| The first version relies on PPO written by hand in PyTorch, never measured: the stack's measured gains (1.65 to 3.7 times faster, `features/choix-pile.md`) come from RSL-RL, and a hand-written PyTorch loop may lose part of them or learn less steadily | Revised on 2026-12-17 (D-033): tried first on the motorized pendulum, at the start of milestone 2; then watched when the biped is ported, by comparing with the RSL-RL numbers of `choix-pile.md`; written in lesson 02 if the gap is large |
 | ~~Reinforcement learning library for later (Brax PPO or SB3, compatibility with MJX)~~ | **Lifted on 2026-12-15**: settled by D-022 (PPO by hand in PyTorch, then RSL-RL) after the measured comparison of `features/choix-pile.md` |
 
 ## Glossary

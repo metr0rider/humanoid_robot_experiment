@@ -27,7 +27,7 @@
 2. Should they be computed during training, during evaluation, or both?
 **Related sheet**: evaluation tool (EF-08), to be created
 **Raised on**: 2026-12-13
-**Answer**: (to be filled in by Antoine, who will explain them)
+**Answer** (2026-12-17): alternating feet, the biped upright (pelvis at a given height), walking without falling at least 9 times out of 10; then two gaits, walking and running. They became the criteria of lesson 02 (`cadrage.md` → Success) and can be revised if necessary. No separate personal metric for now.
 
 ## Q4 — A more precise walking criterion
 **Context**: the critical reviewer showed that the current criterion can be gamed (stepping in place or a very crouched walk would pass; "alternating feet" has no threshold). Antoine wants to refine it calmly, later, together.
@@ -36,7 +36,7 @@
 2. Minimum number of alternating steps per episode, and no phases where both feet are in the air?
 **Related sheet**: lesson 02 (milestone 2)
 **Raised on**: 2026-12-13
-**Answer**: (to be handled at milestone 2)
+**Partial answer** (2026-12-17): the robot walks upright and follows a target speed of 0.5 to 1.0 m/s; what is measured is listed in `cadrage.md` → Success; the numbers are set in milestone 2 after the baseline measurement, with the GIF in front of us, before the reward is changed (D-033).
 
 ## Q5 — When to handle x86 compatibility?
 **Context**: D-018 postpones x86 compatibility (EQ-11) until after the three lessons work on the Jetson. The scoping planned to check it before v1.0.
@@ -44,4 +44,4 @@
 1. Does v1.0 wait for x86 compatibility, or is it released "Jetson only" with a milestone 4 "x86 compatibility" afterwards?
 **Related sheet**: `documentation/features/verification-gpu-jax.md` (the script will also be used on the PC)
 **Raised on**: 2026-12-13
-**Answer**: (to be filled in)
+**Answer** (2026-12-17): `v1.0` is released for the Jetson only, with the repository made public; x86 compatibility is milestone 4, `v1.1` (D-034).

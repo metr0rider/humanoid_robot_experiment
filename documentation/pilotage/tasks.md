@@ -20,30 +20,29 @@
 
 ## 🔵 Backlog (prioritized)
 
-### Milestone 2 — The biped walks
-- [ ] Port the biped to MuJoCo Warp + PyTorch from the `choix-pile` prototype (`biped_warp.py`), with PyTorch's default initialization (the He-like initialization of `train_biped.py` was the cause of its slow, seed-dependent learning), tests that cross a reset and the 800-step limit, zero-copy check in the training setup (own stream + CUDA graph), full `.npz` export (actor, critic, `log_std`, D-005), update of `rules.md` and of the "Source de vérité" of `AGENTS.md` (they name `MjxBiped`, `NativeBiped` and the constants of `train_biped.py`) — milestone: 2 — priority: high — D-021, D-022
-- [ ] Move the JAX training of the biped (`scripts/train_biped.py`, its policy and its root test lines) to `jax-examples/` once the port is done, with its versions and a short README entry — milestone: 2 — depends on: port of the biped — D-026
-- [ ] Evaluation tool in MuJoCo Warp (D-023): RM-03 protocol, speed, falls, alternating feet (contacts) — milestone: 2 — EF-08
-- [ ] Headless GIF rendering (native MuJoCo, ≤ 2 MB) and curves (CSV + matplotlib); compare a few MuJoCo Warp / native episodes — milestone: 2 — EF-09, EQ-09 — D-023
-- [ ] Baseline measurement of the current policy — milestone: 2 — EQ-05
-- [ ] Separate the end by fall from the end by time limit in the GAE — milestone: 2
-- [ ] Reward that favours alternating feet and a real walk; refine the criterion together (Q4) — milestone: 2 — RM-05
-- [ ] Limit collisions to contacts with the ground (simulation speed) — milestone: 2
-- [ ] Initialize the last actor layer at a small scale — milestone: 2 — priority: low (measured in choix-pile.md: the initialization explains most of the learning gap; covered by the port of the biped)
-- [ ] Check the options and never overwrite a policy by accident; document an option to reduce `--num-envs` — milestone: 2 — EQ-07, EF-07
+### Milestone 2 — The biped walks (in this order, D-033)
+- [ ] 1. PPO written by hand in PyTorch on MuJoCo Warp, on the motorized pendulum (swing up and stay upright; an easy case first, end stop removed, success numbers in the sheet): network, GAE, loss, training, tests; code of the future lesson 01; names of `models/pendule_motorise.xml` translated in its copy (D-019) — milestone: 2 — priority: high — EQ-01, D-022
+- [ ] 2. Port the biped to MuJoCo Warp + PyTorch from the `choix-pile` prototype (`biped_warp.py`), with PyTorch's default initialization (the He-like initialization of `train_biped.py` was the cause of its slow, seed-dependent learning), tests that cross a reset and the 800-step limit, zero-copy check in the training setup (own stream + CUDA graph), full `.npz` export (actor, critic, `log_std`, D-005), update of `rules.md` and of the "Source de vérité" of `AGENTS.md` (they name `MjxBiped`, `NativeBiped` and the constants of `train_biped.py`); uses the PPO of task 1; reward, fall and time limit unchanged, so that a gap has a single cause; speed and learning compared with the RSL-RL numbers of `choix-pile.md` — milestone: 2 — depends on: 1 — EQ-01, EQ-05 — D-021, D-022
+- [ ] 2b. End by time limit separated from the end by fall in the GAE (keep the observation from before the reset), measured before and after; options checked, no policy overwritten by accident, option to reduce the number of environments documented — milestone: 2 — depends on: 2 — EF-07, EQ-05, EQ-07
+- [ ] 3. Evaluation in MuJoCo Warp (RM-03 protocol: all the measures of `cadrage.md` → Success, plus 100 other episodes), curves (CSV + matplotlib) and headless GIF (native MuJoCo, ≤ 2 MB); compare a few MuJoCo Warp / native episodes — milestone: 2 — depends on: 2b — EF-08, EF-09, EQ-09 — D-023
+- [ ] 4. Baseline measurement of the ported policy (current reward), gait and time with both feet in the air included; then thresholds of the walk and speed of the run set with Antoine (Q4) — milestone: 2 — depends on: 3 — EQ-05, RM-05, D-035
+- [ ] 5. Reward that follows a target speed (0.5 to 1.0 m/s): an upright walk with alternating feet, until the criterion is passed — milestone: 2 — depends on: 4 — RM-05, EQ-05
+- [ ] 6. Move the JAX training of the biped (`scripts/train_biped.py`, its policy and its root test lines) to `jax-examples/` once the port is done, with its versions and a short README entry; update the README and `rules.md`, which name the script and its policy — milestone: 2 — depends on: 2 — D-026
+- [ ] 7. Optional: running, by a second training with other settings of the reward, three at most; does not hold back `v0.2` — milestone: 2 — depends on: 5 — EF-10, D-035
+- [ ] Only if the simulation is too slow: limit collisions to contacts with the ground — milestone: 2 — priority: low
 
 ### Milestone 3 — Lessons 01 and 02 (first version)
-- [ ] Translate the names in `models/pendule_motorise.xml` when the model is copied into lesson 01 (D-019) — milestone: 3
 - [ ] Lesson 01: introduction to reinforcement learning, motorized pendulum learned with PPO written by hand in PyTorch on MuJoCo Warp (`pendule_motorise.xml`, D-022); first draft by Claude, review by Antoine — milestone: 3 — EF-04
 - [ ] Lesson 02: the biped's walk (PPO by hand in PyTorch, D-022; RSL-RL comes in lesson 03, after the first version), protocol results, GIF, curve — milestone: 3 — EF-05, EF-06
 - [ ] Check on the Jetson: full training, EQ-10 reproducibility — milestone: 3 — EF-07
-- [ ] Check the state of MuJoCo Warp, PyTorch and RSL-RL before freezing the lessons — milestone: 3 — D-021
-- [ ] Evaluate MuJoCo 4.x and MuJoCo Warp 4.x (MuJoCo 4.1.0, `mujoco-core`, `mujoco-studio` found 2026-12-15 in a `--upgrade brax` dry run): changes, effect on the pinned versions of the lessons — milestone: 3 — D-021, D-011
-- [ ] `v1.0` delivery (`/kit:livrer`), lessons frozen — milestone: 3
+- [ ] Check the pinned versions before freezing the lessons: vulnerabilities and broken installs only (D-036) — milestone: 3
+- [ ] `v1.0` delivery (`/kit:livrer`), lessons frozen; the repository becomes public (D-032): new security audit just before, then the clone command of the guide tried without a GitHub account — milestone: 3
 
-### Outside the first version
-- [ ] x86 compatibility (PC Ryzen 7 7700X + RTX 4070 Ti): installation, `check_setup.py`, evaluation and short training of each lesson, x86/WSL2 guide — EQ-11 — D-018, Q5
-- [ ] The author's personal metrics, once Q3 is answered
+### Milestone 4 — x86 PCs (`v1.1`, after the opening)
+- [ ] x86 compatibility (PC Ryzen 7 7700X + RTX 4070 Ti): installation, `check_setup.py`, evaluation and short training of each lesson, x86/WSL2 guide — EQ-11 — milestone: 4 — D-018, D-034
+
+### Milestone 5 — Exploring MuJoCo 4 (`v1.2`)
+- [ ] Evaluate MuJoCo 4.x and MuJoCo Warp 4.x (MuJoCo 4.1.0, `mujoco-core`, `mujoco-studio` found 2026-12-15 in a `--upgrade brax` dry run): changes, effect on the pinned versions of the lessons — milestone: 5 — D-036, D-011
 
 ## ✅ Recently done (Terminées récemment)
 

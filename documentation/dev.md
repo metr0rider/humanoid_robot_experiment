@@ -85,9 +85,9 @@ The two checks run by themselves in two places:
 - `jax-examples/` and `documentation/` are not checked by ruff (reasons in `ruff.toml`).
 - Start Claude Code from a terminal where the environment is active. Otherwise its `python` is the one of the system, without PyTorch, and the quick tests of `capteurs.json` fail whatever the code is worth.
 
-## Security audit (before each public version)
+## Security audit (before each version)
 
-Goal: no package of a lesson has a known vulnerability when a version of the tutorial is published (EQ-03). Run it before every public version (`v0.1`, `v0.2`…). It needs the network and [uv](https://docs.astral.sh/uv/), whose `uvx` command runs `pip-audit` without installing it in the environment of the tutorial.
+Goal: no package of a lesson has a known vulnerability when a version of the tutorial is published (EQ-03). Run it before every tagged version (`v0.1`, `v0.2`…), and again just before the repository becomes public (D-032). It needs the network and [uv](https://docs.astral.sh/uv/), whose `uvx` command runs `pip-audit` without installing it in the environment of the tutorial.
 
 **1. Audit the lock file of each lesson**, from the root of the repository:
 
