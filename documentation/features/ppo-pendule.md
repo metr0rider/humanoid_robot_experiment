@@ -1,6 +1,6 @@
 # Feature: PPO written by hand, tried on the motorized pendulum
 
-**Status**: 🟡 In progress
+**Status**: ✅ Done (2026-12-17)
 **Priority**: high
 **Milestone**: 2 — The biped walks (task 1, D-033)
 **Requirements covered**: EQ-01, EQ-03, EQ-04, EQ-05, EQ-06, EQ-07, EQ-08, EQ-09, EQ-10, RM-03, RM-05; prepares EF-04 (lesson 01, milestone 3) and EF-07
