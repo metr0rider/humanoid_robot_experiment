@@ -20,10 +20,6 @@
 
 ## 🔵 Backlog (prioritized)
 
-### Milestone 1 — Foundations + lesson 00
-- [ ] Tick criterion 8 of `documentation/features/ruff.md` once the closing commit has gone through the hook — milestone: 1
-- [ ] `v0.1` delivery (`/kit:livrer`): security audit, heavy tests, link of the README to the release — milestone: 1
-
 ### Milestone 2 — The biped walks
 - [ ] Port the biped to MuJoCo Warp + PyTorch from the `choix-pile` prototype (`biped_warp.py`), with PyTorch's default initialization (the He-like initialization of `train_biped.py` was the cause of its slow, seed-dependent learning), tests that cross a reset and the 800-step limit, zero-copy check in the training setup (own stream + CUDA graph), full `.npz` export (actor, critic, `log_std`, D-005), update of `rules.md` and of the "Source de vérité" of `AGENTS.md` (they name `MjxBiped`, `NativeBiped` and the constants of `train_biped.py`) — milestone: 2 — priority: high — D-021, D-022
 - [ ] Move the JAX training of the biped (`scripts/train_biped.py`, its policy and its root test lines) to `jax-examples/` once the port is done, with its versions and a short README entry — milestone: 2 — depends on: port of the biped — D-026
@@ -37,6 +33,7 @@
 - [ ] Check the options and never overwrite a policy by accident; document an option to reduce `--num-envs` — milestone: 2 — EQ-07, EF-07
 
 ### Milestone 3 — Lessons 01 and 02 (first version)
+- [ ] Translate the names in `models/pendule_motorise.xml` when the model is copied into lesson 01 (D-019) — milestone: 3
 - [ ] Lesson 01: introduction to reinforcement learning, motorized pendulum learned with PPO written by hand in PyTorch on MuJoCo Warp (`pendule_motorise.xml`, D-022); first draft by Claude, review by Antoine — milestone: 3 — EF-04
 - [ ] Lesson 02: the biped's walk (PPO by hand in PyTorch, D-022; RSL-RL comes in lesson 03, after the first version), protocol results, GIF, curve — milestone: 3 — EF-05, EF-06
 - [ ] Check on the Jetson: full training, EQ-10 reproducibility — milestone: 3 — EF-07
@@ -52,7 +49,6 @@
 
 | Date | Task |
 |---|---|
-| 2026-12-14 | Installation guide for the Jetson (`INSTALL.md`, troubleshooting test, README step 1) |
 | 2026-12-14 | Headless rendering (EGL) on the Jetson: offscreen check in `check_setup.py` |
 | 2026-12-15 | Lessons structure and glossary (`lessons/`, template, `GLOSSARY.md`, one pytest process per lesson) |
 | 2026-12-15 | Choice of the simulation and learning stack: MuJoCo Warp + PyTorch + RSL-RL, measured against all JAX on the biped (D-021 to D-023) |
@@ -62,3 +58,4 @@
 | 2026-12-17 | README: short front page with the table of the lessons, credits, MIT license confirmed (D-016) |
 | 2026-12-17 | Dependency files per lesson (direct packages and full list) and security audit before each public version (D-027) |
 | 2026-12-17 | Ruff and the quick tests before each commit, in a git hook (D-028) |
+| 2026-12-17 | `v0.1` delivery: milestone 1 done, first published version (`features/livraison-v0.1.md`) |

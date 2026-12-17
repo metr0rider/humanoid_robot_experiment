@@ -1,6 +1,6 @@
 # Feature: Code checks before each commit (ruff and quick tests)
 
-**Status**: ✅ Done on 2026-12-17 (plan approved by Antoine the same day); criterion 8 waits for the closing commit
+**Status**: ✅ Done on 2026-12-17 (plan approved by Antoine the same day)
 **Priority**: normal
 **Milestone**: 1 — Foundations + lesson 00 (last task)
 **Requirements covered**: EQ-01 (quick tests before each commit); "pytest and ruff" in *Testing a milestone* (`cadrage.md`); decisions D-012, D-024
@@ -66,7 +66,7 @@ Answers: Antoine, 2026-12-17 ("ok pour tes recommandations"). A real mistake fou
 | 5 | A commit with a mistake seen by ruff is refused, with the file and the line | Tried by Antoine with a prepared sabotage, then restored | ✅ proven on 2026-12-17 (step 5) |
 | 6 | A commit with a failing quick test is refused, with the name of the test | Same | ✅ proven on 2026-12-17 (step 5) |
 | 7 | Without the environment of the tutorial, the commit is refused with a message that says to activate it, and no Python traceback | Tried on the draft of the hook in a temporary clone | ✅ proven on 2026-12-17 (step 4) |
-| 8 | A correct commit passes, and `commit-msg` still checks the format of the message | The closing commit of this task | ⬜ waiting for the closing commit (agreed by Antoine, 2026-12-17): it is ticked in the next commit |
+| 8 | A correct commit passes, and `commit-msg` still checks the format of the message | The closing commit of this task | ✅ proven on 2026-12-17 by Antoine (`23cbfb2` went through the hook; a message "essai" was refused) |
 | 9 | `avant_commit` in `capteurs.json` runs the same two checks | File read with the Read tool; the commands run by hand at `/kit:validate` | ✅ proven on 2026-12-17 (file read; ruff and the quick tests run by hand, both pass) |
 | 10 | `dev.md` gives the commands, how to enable the hooks in a clone, and what to do when a commit is refused | Review; followed by Antoine in step 5 | ✅ proven on 2026-12-17 (reread; same commands as those Antoine ran in step 5) |
 
@@ -125,7 +125,7 @@ The second version of the hook was run in the temporary clone, again without any
 
 Antoine then installed this version; the file was read afterwards and is the one that was tried.
 
-**Closed with criterion 8 not proven yet**, as agreed by Antoine: only the closing commit can prove it, and this sheet is part of that commit. A line of the backlog (`tasks.md`, milestone 1) keeps track of it.
+Criterion 8 was proven just after the closing commit, as agreed by Antoine: `23cbfb2` passed (`All checks passed!`, `80 passed`), then Antoine tried an empty one with the message "essai", which was refused.
 
 ### Step 5 — Installed and tried by Antoine (2026-12-17)
 

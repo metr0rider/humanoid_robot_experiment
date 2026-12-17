@@ -196,7 +196,7 @@ Within a family, the pieces fit together. Across families, they mix badly: JAX c
 
 1. **It is the direction MuJoCo is taking.** MuJoCo Warp is developed by the MuJoCo team at Google DeepMind with NVIDIA. MJX itself can now run on MuJoCo Warp instead of JAX: its documentation says this Warp backend removes the bottlenecks of the JAX one on contacts and constraints, the JAX one staying a good option for small scenes. MuJoCo Playground, Google DeepMind's own collection of training environments, made the same move: up to its version 0.2, it was written in JAX for MJX and Brax; its version 1.0 is written in PyTorch, simulates with MuJoCo Warp (or native MuJoCo) and trains with RSL-RL, the old JAX code being kept apart. mjlab is built on MuJoCo Warp too.
 2. **MJX no longer has a maintained learning library of its own.** MJX is still maintained, but Brax, the library made to train on it, is in maintenance mode: its README says that only its training part is still maintained, and points to MJX, MuJoCo Warp and Playground for the rest. Its latest release did not even run with JAX 0.12: Brax 0.14.2 calls a function that JAX 0.12 removed (`jax.device_put_replicated`), and the example above needed a hand-written repair. On the PyTorch side, RSL-RL, Stable-Baselines3 and mjlab are active, and PyTorch is what most of robot learning uses.
-3. **It was measured, on the robot of this tutorial.** The 2D biped of lesson 02 was trained both ways on the Jetson, three times each: MJX with PPO written by hand in JAX, and MuJoCo Warp with RSL-RL's PPO in PyTorch. With the same starting network, both learned equally well: after 20 million steps, their rewards per step were the same within a few percent (2.19 to 2.31 and 2.20 to 2.22), and none of their policies fell. MuJoCo Warp + PyTorch trained 1.65 times faster with 1 024 robots in parallel, and 3.7 times faster with 4 096. On the physics alone, MuJoCo Warp computed 1.27 million biped steps per second, MJX 0.18 million. The full comparison is in [`documentation/features/choix-pile.md`](../../documentation/features/choix-pile.md).
+3. **It was measured, on the robot of this tutorial.** The 2D biped of lesson 02 was trained both ways on the Jetson, three times each: MJX with PPO written by hand in JAX, and MuJoCo Warp with RSL-RL's PPO in PyTorch. With the same starting network, both learned equally well: after 20 million steps, their rewards per step were the same within a few percent (2.19 to 2.31 and 2.20 to 2.22). None of the policies tested afterwards with 1 024 robots fell; those of MuJoCo Warp had trained longer, 50 million steps against 20 million. MuJoCo Warp + PyTorch trained 1.65 times faster with 1 024 robots in parallel, and 3.7 times faster with 4 096. On the physics alone, MuJoCo Warp computed 1.27 million biped steps per second, MJX 0.18 million. The full comparison is in [`documentation/features/choix-pile.md`](../../documentation/features/choix-pile.md).
 4. **Understanding before using** stays the rule. Lessons 01 and 02 write PPO, the network and Adam by hand, in a few hundred lines of PyTorch; RSL-RL comes in lesson 03, as a tool you then know from the inside.
 
 The price, honestly stated: MuJoCo Warp is young (a beta, whose interface still changes between versions) and runs only on NVIDIA GPUs; on a model as small as this pendulum, MJX is faster (measured below); and making PyTorch and Warp work together asks for some care, shown in this lesson (one shared CUDA stream, a CUDA graph).
@@ -375,7 +375,7 @@ Using PyTorch and Warp together asks for one precaution. Each sends its work to 
 
 | Pendulums | MJX, compilation + run | MJX, run | MJX, steps per second | MuJoCo Warp with a CUDA graph, steps per second |
 |---:|---:|---:|---:|---:|
-| 1 | 1.97 s | 0.18 s | 14 169 | 5 245 |
+| 1 | 1.97 s | 0.18 s | 14 169 | 5 236 |
 | 1 024 | 1.91 s | 0.22 s | 11 431 932 | 3 520 350 |
 | 16 384 | 2.78 s | 1.08 s | 37 879 216 | 11 777 700 |
 
@@ -461,7 +461,7 @@ python -m pytest              # quick tests: model, period versus theory, error 
 python -m pytest -m heavy     # MuJoCo Warp on the GPU versus MuJoCo, batch, zero copy
 ```
 
-**Changes since the first version.** 2026-12-17, security: `requirements-jetson.txt` now asks for `setuptools` 84.2.1, because the older version that comes with PyTorch has known vulnerabilities. If you installed the lesson before, run the `pip install -r` command above again. The code and the results are unchanged.
+**Changes since the first version.** 2026-12-17, security: `requirements-jetson.txt` now asks for `setuptools` 84.2.1, because the older version that comes with PyTorch has known vulnerabilities. If you installed the lesson before, run the `pip install -r` command above again. The code and the results are unchanged. Same day, two corrections in the text: the speed of one pendulum in the comparison with MJX (5 236 steps per second, as in `results/speed.csv`, not 5 245), and how long the compared biped policies had trained.
 
 ## Going further
 

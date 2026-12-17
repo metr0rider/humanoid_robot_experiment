@@ -6,7 +6,7 @@ A step-by-step tutorial, written as I learn, on how to train a robot in simulati
 
 *The pendulum of lesson 00, simulated and drawn with MuJoCo.*
 
-> **Status**: work in progress. The installation guide and lesson 00 are available; lessons 01 and 02 come next. The `main` branch holds the work in progress; published versions are listed in the [Releases](https://github.com/metr0rider/humanoid_robot_experiment/releases) page (the first one, `v0.1`, is being prepared).
+> **Status**: work in progress. The installation guide and lesson 00 are available; lessons 01 and 02 come next. The latest published version is [`v0.1`](https://github.com/metr0rider/humanoid_robot_experiment/releases/tag/v0.1), the one the installation guide installs; [`CHANGELOG.md`](CHANGELOG.md) says what each version brings. The `main` branch holds the work in progress.
 
 ## Lessons
 
@@ -37,7 +37,7 @@ New words are explained where they first appear, and gathered in the [glossary](
 
 ## Earlier experiments
 
-Before the tutorial, I trained a 2D biped to walk with PPO written by hand in JAX: [`scripts/train_biped.py`](scripts/train_biped.py), with its models in [`models/`](models/). It will be ported to MuJoCo Warp and PyTorch and become lesson 02; [a measured comparison](documentation/features/choix-pile.md) explains this choice of tools. Until then, it needs its own JAX environment, not the one of `INSTALL.md`: see [`jax-examples/`](jax-examples/README.md), which also keeps the other JAX code.
+Before the tutorial, I trained a 2D biped to move forward with PPO written by hand in JAX: [`scripts/train_biped.py`](scripts/train_biped.py), with its models in [`models/`](models/). Over 10 trials of 16 s, the policy kept here (`scripts/biped_policy.npz`) moves at 0.63 m/s on average and falls once; whether it really alternates its feet was not measured. The comments and messages of this script are still in French. It will be ported to MuJoCo Warp and PyTorch and become lesson 02; [a measured comparison](documentation/features/choix-pile.md) explains this choice of tools. Until then, it needs its own JAX environment, not the one of `INSTALL.md`: see [`jax-examples/`](jax-examples/README.md), which also keeps the other JAX code.
 
 ## Going behind the scenes
 

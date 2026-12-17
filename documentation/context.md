@@ -39,7 +39,6 @@ No personal data.
 ## Critical points / pitfalls
 
 - First of all, `python check_setup.py` tells whether PyTorch, Warp and MuJoCo Warp really run on the GPU: a torch installed from PyPI instead of PyTorch's index can be built for another CUDA version or for the CPU only; the check prints the CUDA version torch was built for. Its very first run takes about 30 s (Warp compiles and caches its kernels in `~/.cache/warp`).
-- Scripts `01_` to `03_` build the model path from the current folder (`os.getcwd()`): run them **from the root of the repository**. `train_biped.py` finds the models from its own location.
 - `bipede.xml` declares the RK4 integrator, but `load_model()` replaces it with `implicitfast` and 10 solver iterations: the simulated behaviour is the one of `load_model()`, not of the XML alone.
 - The biped is constrained to the sagittal plane (x and z slides, pitch rotation): it cannot fall sideways.
 - Changing the joints, actuators or observation changes `OBS_DIM`/`ACTION_DIM`: the old `biped_policy.npz` becomes incompatible.

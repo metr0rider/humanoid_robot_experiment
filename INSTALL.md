@@ -12,7 +12,7 @@ You need:
 
 - an NVIDIA Jetson already flashed with **JetPack 7.x** (CUDA 13). Flashing is not covered here: follow [NVIDIA's JetPack documentation](https://developer.nvidia.com/embedded/jetpack);
 - internet access during the installation (the packages are downloaded; an offline install is not covered);
-- about 7 GB of free disk space: PyTorch ships its own CUDA libraries, and the environment takes about 6 GB;
+- about 12 GB of free disk space, to be safe: PyTorch ships its own CUDA libraries, the environment takes about 6 GB, and `pip` also keeps a copy of what it downloads (`pip cache purge` deletes it afterwards);
 - a terminal on the Jetson (directly or over SSH).
 
 **JetPack 6 or older (CUDA 12)**: the commands below install packages built for CUDA 13 and will not work. Upgrade JetPack first.
@@ -27,7 +27,7 @@ python3 --version
 
 What you should see (your numbers can be slightly different):
 
-- `# R39 (release), REVISION: 2.2, …` : L4T release 39, which is JetPack 7.x. R36 or lower means JetPack 6 or older;
+- `# R39 (release), REVISION: 2.2, …` : L4T release 39. R38 and R39 are JetPack 7.x (this guide was only tested on R39). R36 or lower means JetPack 6 or older;
 - in the header of `nvidia-smi`: `CUDA Version: 13.2` (13.x is what matters);
 - `Python 3.12.3` (3.12 or newer).
 
@@ -36,13 +36,15 @@ What you should see (your numbers can be slightly different):
 A **virtual environment** is a private folder of Python packages for one project. It keeps this tutorial's exact versions apart from the rest of your system, and you can delete it at any time without breaking anything.
 
 ```bash
-git clone https://github.com/metr0rider/humanoid_robot_experiment.git
+git clone --branch v0.1 https://github.com/metr0rider/humanoid_robot_experiment.git
 cd humanoid_robot_experiment
 
 python3 -m venv ~/venvs/humanoid
 source ~/venvs/humanoid/bin/activate
 python -m pip install --upgrade pip
 ```
+
+`--branch v0.1` takes the latest published version, the one this guide was written for; without it, you would get the work in progress. Git then prints a long note about a "detached HEAD": this is expected, you are looking at a fixed version.
 
 After `source …/activate`, your prompt starts with `(humanoid)`: from now on, `python` and `pip` are the ones of the environment. **Activate it again in every new terminal** before running the tutorial.
 

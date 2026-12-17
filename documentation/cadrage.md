@@ -166,7 +166,7 @@ Backup: the GitHub repository is enough.
 
 | No. | Milestone | What can be shown at the end | Requirements | Target / actual end | Status |
 |---|---|---|---|---|---|
-| 1 | Foundations + lesson 00 | PyTorch, Warp and MuJoCo Warp checked on the Jetson GPU (`check_setup.py`); README, installation guide tested on the Jetson, lesson 00 published (environment, methods, pendulum in MuJoCo Warp + PyTorch), tests and ruff in place: a first complete reader journey | EF-01, EF-02, EF-03 | 2027-01-17 (kept on 2026-12-16 after the stack change) | 🟡 In progress |
+| 1 | Foundations + lesson 00 | PyTorch, Warp and MuJoCo Warp checked on the Jetson GPU (`check_setup.py`); README, installation guide tested on the Jetson, lesson 00 published (environment, methods, pendulum in MuJoCo Warp + PyTorch), tests and ruff in place: a first complete reader journey | EF-01, EF-02, EF-03 | Target 2027-01-17, actual end 2026-12-17 (`v0.1`) | ✅ Done |
 | 2 | The biped walks | Evaluation (RM-03 protocol) and GIF tools, baseline measurement, then a biped that passes the lesson 02 criterion, with its GIF | EF-08, EF-09 | 2027-03-14 (uncertain) | 🔵 To do |
 | 3 | Lessons 01 and 02 published — first version | Introduction to reinforcement learning and walking lesson written, reviewed, checked on the Jetson | EF-04, EF-05, EF-06, EF-07 | 2027-04-25 | 🔵 To do |
 

@@ -1,23 +1,24 @@
 #!/usr/bin/env python3
 """
-Entraînement PPO d'un bipède plan (MuJoCo MJX + JAX).
- 
-Différences avec la version MuJoCo native :
-- La physique tourne avec MJX, donc sur le GPU, avec des milliers
-  d'environnements en parallèle (jax.vmap).
-- L'environnement (reset / step / récompense / chute) est écrit en fonctions
-  JAX pures. La remise à zéro des épisodes terminés est faite dans le step.
-- La collecte (lax.scan), le GAE et la mise à jour PPO sont compilés (jit) :
-  plus aucun aller-retour CPU <-> GPU pendant l'entraînement.
-- MuJoCo natif n'est utilisé que pour l'affichage (--render).
- 
-Installation :
-  uv pip install --python ~/venvs/jax_thor_test/bin/python mujoco mujoco-mjx numpy
-  # JAX doit déjà être installé avec le plugin CUDA.
- 
-Exemples :
-  ~/venvs/jax_thor_test/bin/python train_biped.py --train --steps 20000000
-  ~/venvs/jax_thor_test/bin/python train_biped.py --render
+PPO training of a planar biped (MuJoCo MJX + JAX).
+
+An experiment from before the tutorial: its comments and messages are still in
+French, until it is ported to MuJoCo Warp and PyTorch (lesson 02).
+
+- The physics runs with MJX, so on the GPU, with thousands of environments in
+  parallel (jax.vmap).
+- The environment (reset / step / reward / fall) is written as pure JAX
+  functions. Finished episodes are reset inside the step.
+- Collection (lax.scan), GAE and the PPO update are compiled (jit): no more
+  CPU <-> GPU round trip during training.
+- Native MuJoCo is only used for display (--render).
+
+Install: it needs a JAX environment of its own, not the one of INSTALL.md.
+See jax-examples/README.md.
+
+Examples, from the root of the repository, with that environment active:
+  python scripts/train_biped.py --train --steps 20000000   # overwrites scripts/biped_policy.npz
+  python scripts/train_biped.py --render
 """
  
 from __future__ import annotations

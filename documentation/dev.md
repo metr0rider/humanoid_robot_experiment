@@ -115,6 +115,10 @@ done
 
 `jax-examples/` is not audited (D-026).
 
+## Publishing a version
+
+The version number is written in three places, changed together in the last commit before the tag: `CHANGELOG.md` (new entry at the top), `README.md` (link to the release) and `INSTALL.md` (`git clone --branch …`, D-030). Between that commit and the tag, the clone command of the guide does not work yet: create the tag right after. Then follow the guide's clone command once, to check it.
+
 ## Tests
 
 ```bash
