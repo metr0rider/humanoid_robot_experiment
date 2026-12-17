@@ -1,0 +1,227 @@
+"""Train the biped to move forward.
+
+    python biped.py train     train the networks from zero, and save their weights
+
+All the options are explained by: python biped.py -h
+
+train saves the weights in checkpoints/policy.npz, next to the log of the
+training, checkpoints/policy.csv.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import sys
+import time
+from dataclasses import asdict, fields
+from pathlib import Path
+
+import mujoco
+import torch
+
+import biped_env
+import ppo
+
+HERE = Path(__file__).resolve().parent
+TRAINED = HERE / "checkpoints" / "policy.npz"  # what you train yourself
+
+# The settings of PPO for this robot; the others are those of lesson 01.
+SETTINGS = ppo.Settings(gamma=0.99, entropy_weight=0.005)
+
+
+# --- Which files -------------------------------------------------------------
+
+
+def keep_previous(path: Path) -> None:
+    """Rename an existing file, policy.npz to policy.previous.npz, before a new one takes its place."""
+    if path.is_file():
+        previous = path.with_name(f"{path.stem}.previous{path.suffix}")
+        path.replace(previous)
+        print(f"The previous {path.name} is kept as {previous}")
+
+
+# --- Training ----------------------------------------------------------------
+
+
+class Log:
+    """Shows the progress on the screen, and writes every update into a CSV file.
+
+    CSV is a table in plain text, that any spreadsheet opens. Its first line,
+    after a #, says how the training was started.
+    """
+
+    def __init__(self, path: Path, description: str):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.path = path
+        # newline="" is what the csv module asks for; buffering=1 writes each
+        # line at once, so the log can be read during the training.
+        self.file = open(path, "w", newline="", buffering=1)
+        self.file.write(f"# {description}\n")
+        self.table = None
+        self.began = time.time()
+
+    def add(self, numbers: dict) -> None:
+        """One update is over: called by ppo.train with the numbers to show."""
+        seconds = time.time() - self.began
+        # How long an episode lasts, in actions: all the actions, shared between
+        # the episodes that ended. None when none did (an empty cell in the file).
+        ended = numbers["falls"] + numbers["time_limits"] + numbers["diverged"]
+        length = round(numbers["actions"] / ended) if ended else None
+        row = {**numbers, "episode_length": length, "seconds": round(seconds, 1)}
+        if self.table is None:  # the first row gives the names of the columns
+            # Without lineterminator, csv ends its lines as Windows does, and git complains.
+            self.table = csv.DictWriter(self.file, row.keys(), lineterminator="\n")
+            self.table.writeheader()
+        self.table.writerow(row)
+        if numbers["update"] % 10 == 0 or numbers["update"] in (1, numbers["updates"]):
+            print(f"Update {numbers['update']}/{numbers['updates']} | {numbers['steps']:,} steps "
+                  f"| mean reward {numbers['mean_reward']:.3f} | episodes of {length or '?'} actions "
+                  f"| noise {numbers['noise']:.2f} "
+                  f"| {numbers['steps'] / seconds:,.0f} steps/s | {seconds:.0f} s")
+
+    def close(self) -> None:
+        self.file.close()
+
+
+def train(args: argparse.Namespace) -> None:
+    """Train a new policy from zero with the settings of the command line, and save it."""
+    if args.out.suffix != ".npz":
+        sys.exit(f"The output file must end with .npz: {args.out}")
+    if args.out.is_dir():  # found now rather than after the training
+        sys.exit(f"The output file is an existing folder: {args.out}")
+    # vars turns the options into a dictionary; the settings of PPO are picked from it by name.
+    settings = ppo.Settings(**{f.name: vars(args)[f.name] for f in fields(ppo.Settings)})
+    try:
+        settings.check(args.num_envs)
+    except ValueError as error:
+        sys.exit(f"Impossible settings: {error}")
+
+    print(f"GPU: {biped_env.start_gpu()}")
+    options = {"seed": args.seed, "steps": args.steps, "num_envs": args.num_envs}
+    description = " ".join(f"{name}={value}" for name, value in {**options, **asdict(settings)}.items())
+    description += f" | PyTorch {torch.__version__}, MuJoCo {mujoco.__version__}"
+    print(f"Training: {description}")
+
+    # The log has another name during the training: an interrupted training must
+    # not replace the log of the last complete one.
+    running = args.out.with_suffix(".running.csv")
+    log = Log(running, description)
+    try:
+        env = biped_env.BipedEnv(args.num_envs, seed=args.seed)
+
+        def report(numbers: dict) -> None:
+            """One update is over: add what the environment counted, and write the log."""
+            actions = args.num_envs * settings.steps_per_collection
+            log.add({**numbers, **env.take_counts(), "actions": actions})
+
+        policy = ppo.train(env, settings, args.steps, args.seed, report)
+    except ppo.TrainingDiverged as error:
+        sys.exit(f"Training stopped: {error} Nothing was saved. Its log: {running}")
+    except KeyboardInterrupt:  # Ctrl+C
+        sys.exit(f"\nTraining interrupted. Nothing was saved. Its log: {running}")
+    finally:  # in every case, even after an error
+        log.close()
+
+    keep_previous(args.out)
+    ppo.save_policy(policy, args.out)
+    final_log = args.out.with_suffix(".csv")
+    keep_previous(final_log)
+    running.replace(final_log)
+    print(f"Weights saved: {args.out}")
+    print(f"Log saved: {final_log}")
+    print(f"Duration: {time.time() - log.began:.0f} s")
+
+
+# --- Command line ------------------------------------------------------------
+
+
+def positive(text: str) -> int:
+    """A whole number of at least 1, for the options that need one."""
+    number = int(text)  # not a number: ValueError, that argparse turns into a message
+    if number < 1:
+        raise argparse.ArgumentTypeError(f"must be at least 1, not {number}")
+    return number
+
+
+def seed_number(text: str) -> int:
+    """A number that PyTorch accepts as a seed, for --seed."""
+    number = int(text)
+    if not 0 <= number < 2**32:
+        raise argparse.ArgumentTypeError(f"must be between 0 and {2**32 - 1}, not {number}")
+    return number
+
+
+# What each setting of PPO does, in one line, for the help. More in ppo.py, class Settings.
+SETTINGS_HELP = {
+    "steps_per_collection": "actions of each robot before each update of the networks",
+    "epochs": "how many times each collection is used to learn",
+    "batches": "in how many parts a collection is cut; one change of the weights per part",
+    "learning_rate": "size of each change of the weights; too large, the training becomes unstable",
+    "reward_scale": "the rewards are multiplied by this for the learning",
+    "gamma": "how much the future counts, from 0 to 1; closer to 1 looks further ahead",
+    "gae_lambda": "how far the real rewards are followed before trusting the critic, from 0 to 1",
+    "clip": "beyond this change in the probability of an action, the actor gains nothing more; 0.2 is 20 percent",
+    "max_change": "a batch is skipped while the policy has moved further than this during the update",
+    "value_weight": "weight of the error of the critic in the total loss",
+    "entropy_weight": "bonus for keeping some noise in the actions; 0 is no bonus",
+    "critic_always": "the critic also learns on the skipped batches",
+}
+
+EXAMPLES = """examples:
+  python biped.py train                                  the training of the lesson
+  python biped.py train --seed 2 --learning-rate 0.001   another seed, another setting
+  python biped.py train --num-envs 256                   for a GPU with little memory; slower
+"""
+
+
+def command_line() -> argparse.ArgumentParser:
+    """Describe the commands and their options; argparse reads them and writes the help."""
+    # The "Raw" formatter keeps the lines of the examples as they are written.
+    parser = argparse.ArgumentParser(description="Train the biped to move forward.",
+                                     usage="python biped.py {train} [options]",
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", metavar="command")
+
+    summary = "train the networks from zero, and save their weights"
+    command = commands.add_parser("train", help=summary, description=f"train: {summary}.",
+                                  usage="python biped.py train [options]")
+    # argparse writes the default value in place of %(default)s.
+    command.add_argument("--seed", type=seed_number, default=1, metavar="N",
+                         help="another number gives another training (default: %(default)s)")
+    command.add_argument("--steps", type=positive, default=50_000_000, metavar="N",
+                         help="actions in all, every robot together; fewer is faster, but learns less "
+                              "(default: %(default)s)")
+    command.add_argument("--num-envs", type=positive, default=1024, metavar="N",
+                         help="robots simulated together; lower it if the GPU lacks memory "
+                              "(default: %(default)s)")
+    command.add_argument("--out", type=Path, metavar="FILE",
+                         help="file of the weights, the log goes next to it "
+                              "(default: checkpoints/policy.npz, in the folder of the lesson)")
+    command.set_defaults(run=train, out=TRAINED)
+    # One option per setting of PPO, with its type and default value: gae_lambda gives --gae-lambda.
+    group = command.add_argument_group("settings of PPO")
+    for name, value in asdict(SETTINGS).items():
+        option, text = "--" + name.replace("_", "-"), SETTINGS_HELP[name] + " (default: %(default)s)"
+        if isinstance(value, bool):  # a yes or no, without a value
+            group.add_argument(option, action="store_true", help=text)
+        else:
+            group.add_argument(option, type=type(value), default=value,
+                               metavar="N" if isinstance(value, int) else "X", help=text)
+
+    # The general help also shows the options of the command: one page for everything.
+    parser.epilog = "\n".join([command.format_help(), EXAMPLES])
+    return parser
+
+
+def main() -> None:
+    parser = command_line()
+    args = parser.parse_args()
+    if args.command is None:  # nothing was asked: show what can be
+        parser.print_help()
+    else:
+        args.run(args)
+
+
+if __name__ == "__main__":
+    main()

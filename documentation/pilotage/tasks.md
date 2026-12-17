@@ -12,7 +12,7 @@
 - Port of the biped to MuJoCo Warp and PyTorch, with the hand-written PPO, then time limit separated from the fall (milestone 2, tasks 2 and 2b, D-033) — see `documentation/features/portage-bipede.md`
   - [x] Step 1 — Folder of lesson 02: `biped.xml` (copy with the solver settings of D-003 written in it), `pytest.ini`, dependency files, `README.md` ("being written"), state in the root README (criterion 1)
   - [x] Step 2 — `biped_env.py`: observation, reward, fall, ends, complete restart recorded as a CUDA graph, count of the diverged simulations; compared with the JAX recording and with native MuJoCo (criteria 2 to 7)
-  - [ ] Step 3 — `ppo.py` (copy, size of the networks, version c as an option) and `biped.py train`; short training, speed and memory with 1 024 and 256 environments (criteria 8, 12, 13)
+  - [x] Step 3 — `ppo.py` (copy, size of the networks, version c as an option) and `biped.py train`; short training, speed and memory with 1 024 and 256 environments (criteria 8, 12, 13)
   - [ ] Step 4 — Comparison of the three versions of the PPO, 9 trainings of 20 M steps, choice by the rule of Q4; what is not kept is removed from the code (criterion 9; about 1 h of computation)
   - [ ] Step 5 — The exact port measured: 3 trainings of 50 M steps, goal of Q3 (criterion 10; about 45 min)
   - [ ] Step 6 — Time limit separated from the fall: one change in the environment, its test, 3 trainings of 50 M steps (criterion 11; about 45 min)

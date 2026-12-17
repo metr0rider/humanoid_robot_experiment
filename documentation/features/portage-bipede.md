@@ -77,12 +77,12 @@ Answered by Antoine on 2026-12-17 (every proposal accepted):
 | 5 | A biped that restarts keeps nothing of its previous episode | Heavy test `test_a_restarted_biped_remembers_nothing`: same movement as in a new simulation | ✅ proven on 2026-12-17 |
 | 6 | MuJoCo Warp and PyTorch share the same memory in the environment of the training, and the recorded physics gives the same result as the direct calls | Heavy tests `test_pytorch_shares_the_memory_of_the_simulation`, `test_the_graphs_give_the_same_states_as_the_plain_calls` | ✅ proven on 2026-12-17 |
 | 7 | MuJoCo Warp and native MuJoCo give the same beginning of episode | Heavy test `test_the_beginning_of_an_episode_follows_native_mujoco` (0.4 s, feet on the ground, gap below 0.005) | ✅ proven on 2026-12-17 |
-| 8 | The `.npz` file holds the actor, the critic and `log_std`, and is read back identically | Quick test | ⬜ |
+| 8 | The `.npz` file holds the actor, the critic and `log_std`, and is read back identically | Quick tests `test_saved_weights_give_the_same_actions`, `test_the_file_can_be_read_without_pytorch` (`test_ppo.py`); read by `choix-pile/evaluate.py` too | ✅ proven on 2026-12-17 |
 | 9 | The three versions of Q4 are measured on 3 seeds, with the same evaluator; the choice follows the rule written beforehand | Table and logs | ⬜ |
 | 10 | The exact port (time limit treated as a failure, as in JAX) reaches the goal of Q3 | 3 trainings of 50 M steps, evaluator | ⬜ |
 | 11 | The time limit separated from the fall is measured against criterion 10, same seeds and same steps; it is kept if the goal of Q3 is still reached | 3 trainings of 50 M steps, evaluator, table and logs | ⬜ |
-| 12 | Wrong options, missing files and the absence of GPU or screen give a clear message; an earlier result is never lost | Quick tests | ⬜ |
-| 13 | Memory used by the GPU and speed are noted for fewer environments (256) (EF-07) | Measure, in Notes | ⬜ |
+| 12 | Wrong options, missing files and the absence of GPU or screen give a clear message; an earlier result is never lost | Quick tests of `test_biped.py` for `train` (done on 2026-12-17); screen and missing weights: with `render`, step 7 | ⬜ |
+| 13 | Memory used by the GPU and speed are noted for fewer environments (256) (EF-07) | Measure, in Notes (step 3) | ✅ proven on 2026-12-17 |
 | 14 | `render` shows the trained biped at real speed; the window closes without freezing | Antoine watches | ⬜ |
 | 15 | `rules.md`, `AGENTS.md`, `architecture.md`, `context.md` and `dev.md` describe the new code; ruff and all the tests, quick and heavy, pass | Commands of `dev.md` | ⬜ |
 
@@ -92,7 +92,7 @@ EQ-02 (secrets) and EQ-13 (alt texts): nothing specific here. EQ-11 (x86): miles
 
 - [x] Step 1 — Folder of lesson 02: `biped.xml` (copy with the solver settings of D-003 written in it), `pytest.ini`, dependency files, `README.md` ("being written"), state in the root README (criterion 1)
 - [x] Step 2 — `biped_env.py`: observation, reward, fall, ends, complete restart recorded as a CUDA graph, count of the diverged simulations; compared with the JAX recording and with native MuJoCo (criteria 2 to 7)
-- [ ] Step 3 — `ppo.py` (copy, size of the networks, version c as an option) and `biped.py train`; short training, speed and memory with 1 024 and 256 environments (criteria 8, 12, 13)
+- [x] Step 3 — `ppo.py` (copy, size of the networks, version c as an option) and `biped.py train`; short training, speed and memory with 1 024 and 256 environments (criteria 8, 12, 13)
 - [ ] Step 4 — Comparison of the three versions of the PPO, 9 trainings of 20 M steps, choice by the rule of Q4; what is not kept is removed from the code (criterion 9; about 1 h of computation)
 - [ ] Step 5 — The exact port measured: 3 trainings of 50 M steps, goal of Q3 (criterion 10; about 45 min)
 - [ ] Step 6 — Time limit separated from the fall: one change in the environment, its test, 3 trainings of 50 M steps (criterion 11; about 45 min)
@@ -106,3 +106,13 @@ If a goal is missed (steps 5 and 6): stop, look for the cause with the JAX and R
 - Step 1 (2026-12-17): `biped.xml` has the physics of `models/bipede.xml` with the settings of D-003; new in it: comments, a camera that follows the robot, the sky, tiles on the ground and a darker right leg, all for the images only. The lesson is "In progress" in the root README. Its dependency files are those of lesson 01.
 - Step 2 (2026-12-17): `biped_env.py`, the rules of `MjxBiped` rewritten. Speed of the environment alone (physics, reward, restarts), random actions: 88 700 actions/s with 256 robots, 264 000 with 1 024, 471 500 with 4 096; no diverged simulation. The 4 096 case suggests that more robots would train faster; not changed here, the comparison with RSL-RL uses 1 024.
   Only difference with the JAX version: a diverged simulation always costs exactly 10 points (before: 10 points taken from the reward when that one was still a number).
+- Step 3 (2026-12-17): `ppo.py` (copy of lesson 01; `HIDDEN`, the constant at the top of the file, is 128 instead of 64; no new setting was needed for it) and `biped.py train`. The settings of this robot are in `biped.SETTINGS`: those used with RSL-RL, with the two additions of D-039 until step 4 decides. The log counts, at each update, the falls, the time limits and the diverged simulations, and gives the length of the episodes.
+
+  | Short training, seed 1 | Speed | Duration | Memory of the GPU, PyTorch / Warp |
+  |---|---|---|---|
+  | 1 024 robots, 6.6 M steps, version b | 139 000 steps/s | 47 s | 98 / 161 MiB |
+  | 1 024 robots, 6.6 M steps, version a | 139 000 steps/s | 47 s | 98 / 161 MiB |
+  | 256 robots, 3.3 M steps, version b | 43 000 steps/s | 76 s | 96 / 40 MiB |
+
+  RSL-RL was at about 60 000 steps/s with 1 024 robots. The goal of 50 000 steps/s (Q3) should be reached easily; proven at step 5. The trainings of steps 4 to 6 will take about 25 min for the nine of 20 M steps, and 6 min for each of 50 M steps.
+  The two slowest tests of `test_ppo.py` are marked heavy here: the same code is already checked by the quick tests of lesson 01.

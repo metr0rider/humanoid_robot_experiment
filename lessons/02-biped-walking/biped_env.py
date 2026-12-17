@@ -229,8 +229,9 @@ class BipedEnv:
         # for how many actions in a row it has been falling.
         self.steps = torch.zeros(num_envs, dtype=torch.long, device="cuda")
         self.falling_steps = torch.zeros(num_envs, dtype=torch.long, device="cuda")
-        # How many simulations gave impossible numbers since the beginning.
-        self.diverged = torch.zeros((), dtype=torch.long, device="cuda")
+        # How many episodes ended in each way, for the log (see take_counts).
+        self.counts = {name: torch.zeros((), dtype=torch.long, device="cuda")
+                       for name in ("falls", "time_limits", "diverged")}
 
         self.run_physics, self.run_reset = self._physics, self._reset_data
         if use_graph:
@@ -267,11 +268,12 @@ class BipedEnv:
         # isfinite is false for "nan" (not a number) and for infinity. all(dim=1):
         # for the 9 numbers of the robot.
         diverged = ~(torch.isfinite(self.positions) & torch.isfinite(self.speeds)).all(dim=1)
-        self.diverged += diverged.sum()
         # One more action spent falling, or back to 0 if the robot caught itself.
         self.falling_steps = torch.where(is_falling(self.positions), self.falling_steps + 1, 0)
-        fallen = self.falling_steps >= FALL_STEPS
-        time_over = self.steps >= EPISODE_STEPS
+        fallen = (self.falling_steps >= FALL_STEPS) & ~diverged
+        time_over = (self.steps >= EPISODE_STEPS) & ~fallen & ~diverged
+        for name, ended in ("falls", fallen), ("time_limits", time_over), ("diverged", diverged):
+            self.counts[name] += ended.sum()
 
         score = reward(self.positions, self.speeds, orders)
         score = torch.where(fallen, score - FALL_PENALTY, score)
@@ -284,6 +286,13 @@ class BipedEnv:
         timed_out = torch.zeros_like(failed)
         self._restart(failed | timed_out)
         return observe(self.positions, self.speeds), score, failed, timed_out, final_obs
+
+    def take_counts(self) -> dict[str, int]:
+        """How many episodes ended by a fall, by the time limit and by a diverged simulation since the last call."""
+        numbers = {name: int(count) for name, count in self.counts.items()}
+        for count in self.counts.values():
+            count.zero_()
+        return numbers
 
     def _physics(self) -> None:
         """Four physics steps of MuJoCo Warp, for every robot."""

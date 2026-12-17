@@ -272,6 +272,7 @@ def test_a_fall_at_the_last_action_is_a_fall(gpu):
     _, score, failed, timed_out, _ = env.step(still(env))
     assert failed[0] and not timed_out[0]
     assert score[0] < -9 and score[1] > 0
+    assert env.take_counts() == {"falls": 1, "time_limits": 1, "diverged": 0}
 
 
 @pytest.mark.heavy
@@ -284,12 +285,12 @@ def test_a_broken_simulation_fails_alone_and_recovers(gpu, broken):
     assert score[1] == -benv.FALL_PENALTY
     assert (final_obs[1] == 0).all()
     assert is_a_start(env, 1)
-    assert env.diverged == 1
+    assert env.take_counts() == {"falls": 0, "time_limits": 0, "diverged": 1}
     for _ in range(20):
         obs, score, failed, _, final_obs = env.step(still(env))
         assert all(torch.isfinite(x).all() for x in (obs, score, final_obs))
         assert not failed.any()
-    assert env.diverged == 1
+    assert env.take_counts() == {"falls": 0, "time_limits": 0, "diverged": 0}
 
 
 @pytest.mark.heavy
