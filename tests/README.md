@@ -24,7 +24,7 @@ short training) are skipped; run them with `python -m pytest -m heavy`. These
 settings are in [`pytest.ini`](../pytest.ini). The JAX examples of
 [`jax-examples/`](../jax-examples/) are not tested: they are not maintained.
 
-Expected output: a last line such as `82 passed, 1 deselected in 13.04s`, with no `failed` and
+Expected output: a last line such as `82 passed, 1 deselected in 37.25s`, with no `failed` and
 no `error`; `deselected` counts the heavy tests, skipped on purpose.
 
 If PyTorch is not installed, the tests of `test_check_setup.py` are

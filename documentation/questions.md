@@ -47,7 +47,7 @@
 **Answer** (2026-12-17): `v1.0` is released for the Jetson only, with the repository made public; x86 compatibility is milestone 4, `v1.1` (D-034).
 
 ## Q6 — Success criterion for the motorized pendulum
-**Context**: RM-05 asks for a criterion set before the lesson. Measured on 2026-12-17: a controller written by hand gets the hanging pendulum upright for good in 3.8 s on average, 5.12 s at most (100 starts; a first measure on three starts gave 3.4 s).
+**Context**: RM-05 asks for a criterion set before the lesson. Measured on 2026-12-17: a controller written by hand gets the hanging pendulum upright for good in 3.8 s on average, 5.14 s at most (100 starts; a first measure on three starts gave 3.4 s).
 **Questions**:
 1. Is this right: upright (less than 0.2 rad, 11°) after 5 s at the latest, then until the end of a 10 s episode?
 2. Is this strict enough: 10 episodes out of 10, at least 95 out of 100 others, for each of 3 training seeds?

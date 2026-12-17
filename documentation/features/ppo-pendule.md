@@ -28,7 +28,7 @@ Native MuJoCo 3.17.0, `models/pendule_motorise.xml` without its `range`, action 
 
 - torque needed to hold the pendulum horizontal: 8.33 N·m; motor: 2 N·m. It must build up momentum;
 - near the top, the motor can hold it up to 13.9° (0.24 rad) from the vertical, no further;
-- from hanging at rest, within ±0.2 rad (100 starts): upright for good after 3.8 s on average, 5.12 s at most, 100 out of 100. About 1 start in 100 takes more than 5 s;
+- from hanging at rest, within ±0.2 rad (100 starts): upright for good after 3.8 s on average, 5.14 s at most, 100 out of 100. About 1 start in 100 takes more than 5 s;
 - from any angle, speed up to 1 rad/s (100 starts): 1.9 s on average, 3.7 s at most, 100 out of 100.
 
 The task can therefore be done, and these times are the reference for the success criterion. (A first measure from three starts only, 0 and ±0.05 rad, gave 3.4 s at most: too few starts.)
@@ -148,7 +148,7 @@ Answered by Antoine on 2026-12-17: recommendations accepted, with one request (6
 - [x] 4. Success: 10 s episodes, started hanging (within ±0.2 rad, at rest); the pendulum is less than 0.2 rad (11°) from the vertical after 6 s at the latest (answer 7), and stays there until the end. 10 episodes out of 10, at least 95 out of 100 others, for each of 3 training seeds (Q6).
 - [x] 5. A GIF in this task; the image of the learning curve waits for milestone 3.
 - [x] 6. Antoine's request: the file of the pendulum has two functions, `train` (trains the weights again, with its settings) and `render` (shows the pendulum with the weights trained and saved before), chosen when the file is started.
-- [x] 7. Time to get upright: 6 s instead of 5 s, then upright for the last 4 s: the controller written by hand needs up to 5.12 s. Approved by Antoine with the plan, 2026-12-17.
+- [x] 7. Time to get upright: 6 s instead of 5 s, then upright for the last 4 s: the controller written by hand needs up to 5.14 s. Approved by Antoine with the plan, 2026-12-17.
 
 ## Acceptance criteria (Critères d'acceptation)
 
@@ -209,7 +209,7 @@ Each step ends with its tests passing. Each file is commented for a beginner, as
   | 2 | 10/10 | 100/100 | 3.83 s on average, 5.14 s at most | 0.723 |
   | 3 | 10/10 | 100/100 | 3.76 s on average, 5.60 s at most | 0.727 |
 
-  The controller written by hand needs 3.8 s on average and 5.12 s at most, on 100 other starts of the same range: the networks found by themselves a movement about as fast.
+  The controller written by hand needs 3.8 s on average and 5.14 s at most, on 100 other starts of the same range: the networks found by themselves a movement about as fast.
 - Duration: 101 s for seed 1 alone (198 000 actions per second with the learning); 233 s each when the three trainings share the GPU.
 - Same command, same seed, run again: exactly the same weights, even though the first run shared the GPU with two others. This is better than the approximate reproducibility promised (RM-04), and is not guaranteed on another GPU or with other versions.
 - Reference: the second run of seed 1, copied in `policy.npz`, `results/training.csv` and `results/evaluation.txt`. A heavy test checks that these weights reach the goal.
@@ -220,3 +220,11 @@ Each step ends with its tests passing. Each file is commented for a beginner, as
 - Left for criteria 17 and 20: Antoine runs `train` then `render`, and looks at the window and at the GIF.
 - Asked by Antoine on 2026-12-17, after step 6: `python pendulum.py -h` explains every option of both commands on one page, with examples; `render --angle DEGREES` begins at an exact angle, at rest. Tried in native MuJoCo with the weights of the lesson, every 30 degrees from -180 to 180: upright every time, after 4.14 s at most (from 0, hanging).
 - Step 7 (2026-12-17): documentation updated (D-038, D-039, pitfalls in `context.md`, commands in `dev.md`, goal reached in `cadrage.md`), first results and GIF in the `README.md` of the lesson. The quick tests before each commit now take about 37 s, against 15 s before this task: the 84 tests of lesson 01 take 21 s.
+- Validation (2026-12-17): every proof that a command can give was replayed in a new clone, except seeds 2 and 3 and the trial with 256 pendulums; seed 1 trained again gives exactly the reference weights. Independent review (`kit:critique`): no security flaw, no error in the computations. Corrected after it, without any change to the learning (no new training needed):
+  - three settings of the PPO (`gae_lambda`, `value_weight`, sign of the entropy bonus) could be broken without any quick test failing: two tests added;
+  - `--out` naming an existing folder, a seed too large and a single action per collection are refused before the training, with a clear message;
+  - `clip` and `max_change` were described as strict limits: texts corrected here, in the code and in D-039. In the reference training, batches are skipped in 61 updates out of 305;
+  - the times of the controller written by hand were counted 20 ms shorter than those of the networks: same rule now (5.14 s at most instead of 5.12 s);
+  - the page of the lesson says that the training starts from any position;
+  - durations of the tests corrected in `dev.md` and `tests/README.md`.
+  Found while rereading: a simulation that gave `nan` would have counted as a success in `evaluate.py --native`. It never happened; it is now a failure, with a test.

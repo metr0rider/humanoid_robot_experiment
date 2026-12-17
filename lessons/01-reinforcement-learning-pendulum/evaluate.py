@@ -40,7 +40,9 @@ def upright_since(distances: torch.Tensor) -> torch.Tensor:
     `distances` holds the angle from the vertical after each action: shape
     (actions, episodes). The result is infinite if it is not upright at the end.
     """
-    late = distances.abs() >= UPRIGHT
+    # "not below" rather than "above": an impossible number (nan) is neither, and
+    # must count as a failure.
+    late = ~(distances.abs() < UPRIGHT)
     # The number of the last action after which it is not upright (0 if there is
     # none): numbers from 1 to 500, kept where `late` is true.
     numbers = torch.arange(1, len(distances) + 1, device=distances.device)[:, None]

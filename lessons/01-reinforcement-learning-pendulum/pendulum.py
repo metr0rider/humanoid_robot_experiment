@@ -100,6 +100,8 @@ def train(args: argparse.Namespace) -> None:
     """Train a new policy from zero with the settings of the command line, and save it."""
     if args.out.suffix != ".npz":
         sys.exit(f"The output file must end with .npz: {args.out}")
+    if args.out.is_dir():  # found now rather than after the training
+        sys.exit(f"The output file is an existing folder: {args.out}")
     # vars turns the options into a dictionary; the settings of PPO are picked from it by name.
     settings = ppo.Settings(**{f.name: vars(args)[f.name] for f in fields(ppo.Settings)})
     try:
@@ -216,6 +218,14 @@ def positive(text: str) -> int:
     return number
 
 
+def seed_number(text: str) -> int:
+    """A number that PyTorch accepts as a seed, for --seed."""
+    number = int(text)
+    if not 0 <= number < 2**32:
+        raise argparse.ArgumentTypeError(f"must be between 0 and {2**32 - 1}, not {number}")
+    return number
+
+
 def degrees(text: str) -> float:
     """An angle in degrees, for --angle."""
     number = float(text)
@@ -233,8 +243,8 @@ SETTINGS_HELP = {
     "reward_scale": "the rewards are multiplied by this for the learning",
     "gamma": "how much the future counts, from 0 to 1; closer to 1 looks further ahead",
     "gae_lambda": "how far the real rewards are followed before trusting the critic, from 0 to 1",
-    "clip": "how much an update can change the probability of an action; 0.2 is 20 percent",
-    "max_change": "an update stops when the policy has moved further than this",
+    "clip": "beyond this change in the probability of an action, the actor gains nothing more; 0.2 is 20 percent",
+    "max_change": "a batch is skipped while the policy has moved further than this during the update",
     "value_weight": "weight of the error of the critic in the total loss",
     "entropy_weight": "bonus for keeping some noise in the actions; 0 is no bonus",
 }
@@ -264,7 +274,7 @@ def command_line() -> argparse.ArgumentParser:
     command.add_argument("--start", choices=pendulum_env.STARTS, default="anywhere",
                          help="where the episodes begin; upright is the easy case: only stay up "
                               "(default: %(default)s)")
-    command.add_argument("--seed", type=int, default=1, metavar="N",
+    command.add_argument("--seed", type=seed_number, default=1, metavar="N",
                          help="another number gives another training (default: %(default)s)")
     command.add_argument("--steps", type=positive, default=20_000_000, metavar="N",
                          help="actions in all, every pendulum together; fewer is faster, but learns less "
@@ -296,7 +306,7 @@ def command_line() -> argparse.ArgumentParser:
     position.add_argument("--angle", type=degrees, metavar="DEGREES",
                           help="begin exactly here, at rest: 0 hangs down, 90 is horizontal, 180 is upright, "
                                "-90 is horizontal on the other side")
-    watch.add_argument("--seed", type=int, default=0, metavar="N",
+    watch.add_argument("--seed", type=seed_number, default=0, metavar="N",
                        help="number of the first episode, with --start (default: 0)")
 
     # The general help also shows the options of both commands: one page for everything.

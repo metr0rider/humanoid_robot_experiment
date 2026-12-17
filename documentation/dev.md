@@ -59,7 +59,7 @@ Two checks must pass before every commit, from the root of the repository, with 
 
 ```bash
 ruff check                # common mistakes in the Python code (settings: ruff.toml)
-python -m pytest -q       # quick tests, about 15 s
+python -m pytest -q       # quick tests, about 40 s
 ```
 
 **Getting ruff**, in the version written in `ruff.toml` (it refuses to check with another one). Choose one:

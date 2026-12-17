@@ -282,6 +282,44 @@ def test_the_actor_receives_advantages_of_mean_0_and_spread_1(monkeypatch):
     assert received[0].std().item() == pytest.approx(1, abs=1e-3)
 
 
+def test_the_update_uses_gamma_and_lambda(monkeypatch):
+    torch.manual_seed(0)
+    policy = ppo.Policy(1, 1)
+    data, _ = ppo.collect(CountingEnv(), policy, torch.zeros(2, 1), steps=8)
+    received, compute = [], ppo.compute_advantages
+
+    def spy(*arguments):
+        received.append(arguments[-2:])
+        return compute(*arguments)
+
+    monkeypatch.setattr(ppo, "compute_advantages", spy)
+    ppo.update(policy, torch.optim.Adam(policy.parameters()), data, ppo.Settings(gamma=0.7, gae_lambda=0.3))
+    assert received == [(0.7, 0.3)]
+
+
+def test_the_weights_of_the_critic_and_of_the_entropy_in_the_loss():
+    # The gradients of a single batch, with different weights in the loss.
+    torch.manual_seed(0)
+    start = ppo.Policy(1, 1)
+    data, _ = ppo.collect(CountingEnv(), start, torch.zeros(2, 1), steps=8)
+
+    def gradients(**weights):
+        policy = ppo.Policy(1, 1)
+        policy.load_state_dict(start.state_dict())
+        ppo.update(policy, torch.optim.SGD(policy.parameters(), lr=1e-6), data,
+                   ppo.Settings(epochs=1, batches=1, **weights))
+        return policy.critic[0].weight.grad, policy.log_std.grad
+
+    critic, noise = gradients(value_weight=0.5, entropy_weight=0)
+    critic_twice, noise_same = gradients(value_weight=1.0, entropy_weight=0)
+    assert critic.abs().max() > 0
+    assert torch.allclose(critic_twice, 2 * critic)
+    assert torch.allclose(noise_same, noise)
+    # The bonus pushes the noise up: the loss goes down when log_std grows.
+    _, noise_bonus = gradients(value_weight=0.5, entropy_weight=0.1)
+    assert torch.allclose(noise_bonus, noise - 0.1)
+
+
 def test_the_seed_decides_the_training():
     def weights(seed):
         policy = ppo.train(TargetEnv(), ppo.Settings(), total_steps=1, seed=seed, report=lambda line: None)
@@ -317,6 +355,12 @@ def test_a_nan_stops_the_training():
 def test_impossible_settings_are_refused(wrong, message):
     with pytest.raises(ValueError, match=message):
         ppo.train(CountingEnv(), ppo.Settings(**wrong), total_steps=100, seed=0, report=print)
+
+
+def test_a_single_action_per_collection_is_refused():
+    with pytest.raises(ValueError, match="At least 2 actions per collection"):
+        ppo.Settings(steps_per_collection=1, batches=1).check(num_envs=1)
+    ppo.Settings(steps_per_collection=2, batches=1).check(num_envs=1)
 
 
 def test_total_steps_must_be_positive():

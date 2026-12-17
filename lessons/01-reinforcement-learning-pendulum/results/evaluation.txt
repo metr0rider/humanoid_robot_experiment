@@ -1,5 +1,5 @@
 Policy: policy.npz
-Start: hanging
+Start: hanging | simulated with MuJoCo Warp (GPU)
   seed 0: upright for good after 4.14 s -> success
   seed 1: upright for good after 4.58 s -> success
   seed 2: upright for good after 4.06 s -> success

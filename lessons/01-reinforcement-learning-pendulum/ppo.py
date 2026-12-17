@@ -56,8 +56,8 @@ class Settings:
     reward_scale: float = 0.1  # the rewards are multiplied by this, for the learning only (see update)
     gamma: float = 0.995  # what a reward is worth one step later: the future counts, a little less each step
     gae_lambda: float = 0.95  # how far an advantage looks at the real rewards before trusting the critic
-    clip: float = 0.2  # an update changes the probability of an action by about 20 % at most
-    max_change: float = 0.02  # beyond this distance from the policy that collected, stop changing it
+    clip: float = 0.2  # beyond 20 % of change in the probability of an action, the actor gains nothing more
+    max_change: float = 0.02  # a batch is skipped while the policy is further than this from the one that collected
     value_weight: float = 0.5  # weight of the error of the critic in the total loss
     entropy_weight: float = 0.0  # bonus for keeping some noise in the actions; 0 = no bonus
 
@@ -74,6 +74,8 @@ class Settings:
             if not getattr(self, name) >= 0:
                 raise ValueError(f"{name} cannot be negative ({getattr(self, name)}).")
         transitions = num_envs * self.steps_per_collection
+        if transitions < 2:  # a spread cannot be computed from a single advantage
+            raise ValueError("At least 2 actions per collection are needed: more pendulums, or more steps.")
         if transitions < self.batches:
             raise ValueError(f"{transitions} actions per collection cannot be cut into {self.batches} batches.")
 
@@ -285,7 +287,10 @@ def update(policy: Policy, optimizer: torch.optim.Optimizer, data: Collection, s
             log_probs = log_probability(actions[batch], policy.actor(obs[batch]), policy.log_std)
             # The first batch always passes: the policy has not changed yet.
             if policy_change(log_probs, old_log_probs[batch]) > settings.max_change:
-                continue  # too far already: skip this batch
+                # Too far already: skip this batch, for the actor and for the critic.
+                # The next one is tried: on other observations, the policy may
+                # have moved less.
+                continue
             batches_used += 1
             loss_actor = actor_loss(log_probs, old_log_probs[batch], advantages[batch], settings.clip)
             loss_critic = critic_loss(policy.value(obs[batch]), targets[batch])

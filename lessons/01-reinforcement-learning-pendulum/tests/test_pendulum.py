@@ -144,7 +144,9 @@ def test_an_interrupted_training_saves_nothing(run, tmp_path, monkeypatch):
     (["--num-envs", "-3"], "must be at least 1"),
     (["--num-envs", "many"], "invalid"),
     (["--start", "sideways"], "invalid choice"),
-    (["--seed", "x"], "invalid int"),
+    (["--seed", "x"], "invalid seed_number"),
+    (["--seed", "-1"], "must be between 0 and 4294967295"),
+    (["--seed", str(10**30)], "must be between 0 and 4294967295"),
 ])
 def test_invalid_options_are_refused(run, tmp_path, capsys, options, message):
     with pytest.raises(SystemExit):
@@ -162,6 +164,13 @@ def test_impossible_settings_are_refused(run, tmp_path, options, message):
     with pytest.raises(SystemExit, match=message):
         run(*train_options(tmp_path, *options))
     assert not list(tmp_path.iterdir())
+
+
+def test_an_output_file_that_is_a_folder_is_refused_before_the_training(run, tmp_path):
+    (tmp_path / "policy.npz").mkdir()
+    with pytest.raises(SystemExit, match="is an existing folder"):
+        run(*train_options(tmp_path))
+    assert [path.name for path in tmp_path.iterdir()] == ["policy.npz"]  # not even a log
 
 
 def test_which_weights_are_used(tmp_path, monkeypatch):

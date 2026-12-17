@@ -43,6 +43,7 @@ def test_not_upright_at_the_end_is_never_a_success():
         movement((1, 0.0), (LAST, 0.2)),  # falls at the last action (0.2 rad is already too far)
         movement((200, 0.21)),  # almost upright
         movement((1, math.pi)),  # hanging
+        movement((1, 0.0), (300, math.nan)),  # a simulation that broke
         movement((1, -0.5)),  # leaning the other way, where the angle is negative
     )
     assert found.isinf().all()

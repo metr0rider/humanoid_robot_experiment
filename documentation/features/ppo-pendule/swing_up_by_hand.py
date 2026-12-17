@@ -52,7 +52,9 @@ def upright_after(model, inertia, gravity_torque, angle, speed):
     if not upright[-1]:
         return None
     late = np.flatnonzero(~np.array(upright))
-    return (late[-1] + 1) * action_seconds if len(late) else 0.0
+    # Counted as in evaluate.py of lesson 01: late[-1] is the index, from 0, of
+    # the last action that did not leave it upright; the next one does.
+    return (late[-1] + 2) * action_seconds if len(late) else 0.0
 
 
 def main():

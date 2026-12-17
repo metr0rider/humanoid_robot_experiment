@@ -16,7 +16,7 @@ The pendulum of lesson 00, with a motor at its pivot: [`motorized_pendulum.xml`]
 
 ## Results
 
-Nobody showed this movement to the pendulum: it found it by itself.
+Nobody showed this movement to the pendulum: it found it by itself. One thing helped: during the training, it starts from any position, sometimes already close to the top, so it meets every situation from the beginning. The results below are measured from the bottom only.
 
 ![Animation of the trained pendulum: hanging at first, it swings left and right, higher each time, then stops upright and stays there](results/swing_up.gif)
 
