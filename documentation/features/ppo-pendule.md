@@ -169,11 +169,11 @@ Answered by Antoine on 2026-12-17: recommendations accepted, with one request (6
 | 13 | Same command, same seed, run twice: results of the same order, successful episodes the same within 1 (EQ-08, EQ-10) | Second run of one seed, output in Notes (seed 1 trained twice: 10/10 and 100/100 both times, see Notes) | ✅ proven on 2026-12-17 |
 | 14 | The log of a training (settings, progress, result) is readable and kept as CSV (EQ-09) | Reading the file; quick test of its columns (`test_training_saves_weights_that_can_be_loaded_and_a_log`; file read) | ✅ proven on 2026-12-17 |
 | 15 | The number of environments can be reduced by an option (EF-07) | Short training with 256 environments, output in Notes (10/10 and 100/100 with 256, see Notes) | ✅ proven on 2026-12-17 |
-| 16 | ruff and all the tests, quick and heavy, pass; the lesson has its dependency files with the audited versions (EQ-03) | `uvx ruff@0.17.7 check`, `python -m pytest`, `python -m pytest -m heavy` | ⬜ |
-| 17 | `python pendulum.py train` trains and saves; `python pendulum.py render` shows the pendulum with these weights, without training, and prints which file it uses; without a choice, the help is printed | Quick test of the choice and of the help; **Antoine** runs both on the Jetson and watches the window | ⬜ |
+| 16 | ruff and all the tests, quick and heavy, pass; the lesson has its dependency files with the audited versions (EQ-03) | `uvx ruff@0.17.7 check`, `python -m pytest`, `python -m pytest -m heavy` (ruff: no mistake; root 82 quick and 1 heavy, lesson 01 84 quick and 16 heavy, all passed; same versions as lesson 00, audited for `v0.1`) | ✅ proven on 2026-12-17 |
+| 17 | `python pendulum.py train` trains and saves; `python pendulum.py render` shows the pendulum with these weights, without training, and prints which file it uses; without a choice, the help is printed | Quick test of the choice and of the help; **Antoine** runs both on the Jetson and watches the window (`test_without_a_command_the_help_is_shown`, `test_render_shows_the_episodes_at_real_speed`; Antoine: "le mouvement me convient") | ✅ proven on 2026-12-17 |
 | 18 | `render` without weights or without a display gives a clear message (EQ-06) | Quick tests (`test_render_without_weights_gives_a_clear_message`, `test_render_without_a_screen_gives_a_clear_message`) | ✅ proven on 2026-12-17 |
 | 19 | The pendulum drawn in native MuJoCo succeeds as in MuJoCo Warp (D-023) | The 10 episodes of the protocol replayed in native MuJoCo, output in Notes (same as MuJoCo Warp, see Notes; `test_the_weights_of_the_lesson_succeed_in_native_mujoco`) | ✅ proven on 2026-12-17 |
-| 20 | The GIF shows the swing-up, without a display, 2 MB at most | `python make_gif.py`; Antoine looks at it | ⬜ |
+| 20 | The GIF shows the swing-up, without a display, 2 MB at most | `python make_gif.py`; Antoine looks at it (464 KB, `test_the_gif_lasts_8_seconds_and_stays_small`; Antoine: same answer) | ✅ proven on 2026-12-17 |
 
 Not applicable here: EQ-11 (milestone 4), EQ-12 and EQ-13 (text of the lesson, milestone 3; the GIF gets its alt text when it is shown on a page).
 
@@ -186,8 +186,8 @@ Each step ends with its tests passing. Each file is commented for a beginner, as
 - [x] Step 3 — `ppo.py`: network, collection, GAE, loss, update, training loop, saving and loading; tests against values computed by hand (criteria 6, 7, 11, 12)
 - [x] Step 4 — `pendulum.py train` and `evaluate.py`; easy case trained and measured; motor at rest and untrained policy measured; speed measured, then the total number of steps is set (criteria 1, 3, 12, 14, 15)
 - [x] Step 5 — Swing-up: at most six settings tried and written down, then frozen; three seeds, then one run again; seed 1 copied as the reference (criteria 2, 10, 13)
-- [ ] Step 6 — `pendulum.py render`, `make_gif.py`, comparison with native MuJoCo; Antoine runs `train` and `render` and watches (criteria 17 to 20)
-- [ ] Step 7 — Documentation (`architecture.md`, with the name of the folder, `context.md`), ruff, all the tests quick and heavy (criterion 16)
+- [x] Step 6 — `pendulum.py render`, `make_gif.py`, comparison with native MuJoCo; Antoine runs `train` and `render` and watches (criteria 17 to 20)
+- [x] Step 7 — Documentation (`architecture.md`, with the name of the folder, `context.md`), ruff, all the tests quick and heavy (criterion 16)
 
 ## Notes / Decisions
 
@@ -219,3 +219,4 @@ Each step ends with its tests passing. Each file is commented for a beginner, as
 - The window froze when stopped with Ctrl+C: it draws in its own thread, `close()` does not wait for it, and the program ended while it was still drawing. `render` now waits for this thread. Tried on a real screen: closed 3 times out of 3 in 0.6 s.
 - Left for criteria 17 and 20: Antoine runs `train` then `render`, and looks at the window and at the GIF.
 - Asked by Antoine on 2026-12-17, after step 6: `python pendulum.py -h` explains every option of both commands on one page, with examples; `render --angle DEGREES` begins at an exact angle, at rest. Tried in native MuJoCo with the weights of the lesson, every 30 degrees from -180 to 180: upright every time, after 4.14 s at most (from 0, hanging).
+- Step 7 (2026-12-17): documentation updated (D-038, D-039, pitfalls in `context.md`, commands in `dev.md`, goal reached in `cadrage.md`), first results and GIF in the `README.md` of the lesson. The quick tests before each commit now take about 37 s, against 15 s before this task: the 84 tests of lesson 01 take 21 s.

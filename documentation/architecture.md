@@ -13,7 +13,8 @@ jax-examples/                JAX code kept as examples, not maintained (D-026)
 tests/                       tests of the root scripts (see tests/README.md)
 lessons/
   00-mujoco-warp-pytorch-basics/ README.md (the lesson), code, models, requirements-*.txt, tests/
-  01-reinforcement-learning/ README.md, motorized pendulum + PPO, requirements-*.txt, tests/
+  01-reinforcement-learning-pendulum/ README.md, motorized pendulum + PPO, policy.npz, results/,
+                             requirements-*.txt, tests/
   02-biped-walking/          README.md, model, env, train.py, evaluate.py, policy.npz,
                              results/ (curve, GIF, CSV), requirements-*.txt, tests/
 documentation/               project management
@@ -35,8 +36,12 @@ lessons/
   _template/             lesson template: README.md (RM-01 sections), pytest.ini
   00-mujoco-warp-pytorch-basics/  lesson 00: README.md, pendulum.xml, pendulum.py, 01_ to 07_ scripts,
                          results/, requirements-jetson.txt, requirements-jetson-lock.txt, pytest.ini, tests/
+  01-reinforcement-learning-pendulum/  lesson 01, code ready, text to be written (milestone 3): README.md,
+                         motorized_pendulum.xml, pendulum.py (train, render), pendulum_env.py, ppo.py, evaluate.py,
+                         make_gif.py, policy.npz (reference weights), results/, requirements-*.txt, pytest.ini, tests/;
+                         checkpoints/ (what the reader trains) is outside git
 models/                  MJCF physical models
-  pendule_motorise.xml   pendulum with a motor (for lesson 01)
+  pendule_motorise.xml   pendulum with a motor (the first model; lesson 01 has its own copy)
   bipede.xml             planar biped, 6 actuators
 scripts/
   train_biped.py         PPO training of the biped (MJX + JAX) and visualization
@@ -50,6 +55,9 @@ documentation/           project management and documentation
 |---|---|---|
 | `models/` | Describes the bodies, joints, contacts, actuators and simulation options | No learning logic; the GPU solver settings are in `load_model()` |
 | `lessons/00-mujoco-warp-pytorch-basics/` | Lesson 00: MuJoCo, MuJoCo Warp and PyTorch basics on the pendulum (JAX and MJX presented as the alternative); `pendulum.py` holds the code shared by its scripts and tested by its tests | Depends on no other folder (D-009); no learning |
+| `lessons/01-…/pendulum_env.py` | The exercise of the motorized pendulum: observation, reward, starts, ends; the batch on the GPU (`PendulumEnv`), and one pendulum in native MuJoCo for the window and the GIF | Knows nothing about the learning |
+| `lessons/01-…/ppo.py` | PPO by hand in PyTorch: networks, collection, GAE, losses, update, training loop, `.npz` files | Knows nothing about the pendulum: only the contract of the environment (D-038) |
+| `lessons/01-…/pendulum.py`, `evaluate.py`, `make_gif.py` | Commands: `train` and `render`; RM-03 protocol, on the GPU or in native MuJoCo (`--native`); GIF without a screen | Never write the reference files of the lesson (`policy.npz`, `results/`) by default |
 | `train_biped.py` — `MjxBiped` | Environment as pure JAX functions: reset, simulation step, reward, fall, automatic reset | Keeps no state outside `EnvState` |
 | `train_biped.py` — network and PPO | Actor/critic MLP, Adam, GAE, PPO loss, compiled collection | No external RL library |
 | `train_biped.py` — `NativeBiped` / `play` | Replays the policy in native MuJoCo with the viewer | Does not train; must stay identical to `MjxBiped` for the observation, the reset and the fall |
@@ -110,3 +118,5 @@ documentation/           project management and documentation
 | D-035 | 2026-12-17 | Walking and running are defined by a target speed that the reward asks to follow, instead of going as fast as possible: 0.5 to 1.0 m/s for the walk, the running speed set after the baseline measurement. Two trainings, one policy per gait, same robot and same code. Running is optional, in lesson 02, tried once the walk passes its criterion, with three settings at most | The policies of `choix-pile.md` already move at 1.65 to 1.81 m/s: "faster than the walk" meant nothing; going from one gait to the other becomes a change of settings, which is what Antoine wants to show | One policy with a commanded speed (changes the observation, harder to train; possible later lesson); running in a later lesson | Approved by Antoine |
 | D-036 | 2026-12-17 | The first version and the x86 version stay on MuJoCo 3 and its pinned versions; MuJoCo 4 is explored in `v1.2` (milestone 5). At milestone 3, only vulnerabilities and broken installs are checked | Changing version after milestone 2 would mean redoing the trainings, the thresholds and the results | Evaluate MuJoCo 4 at milestone 3 | Approved by Antoine |
 | D-037 | 2026-12-17 | A frozen lesson can also change to support a new platform, if its published results stay the same (RM-02) | `v1.1` adds x86 dependency files to lessons frozen at `v1.0` | Separate lessons for PCs | Approved by Antoine |
+| D-038 | 2026-12-17 | Contract between an environment and the hand-written PPO: `num_envs`, `obs_dim`, `action_dim`, `reset()`, `step(action)` that returns `(obs, reward, failed, timed_out, final_obs)`. `failed` and `timed_out` are never both true; `final_obs` is the observation from before the new start, always finite; the environment restarts finished episodes by itself and applies `tanh` to the action | The GAE needs the value of the state reached at a time limit; a pendulum only ends that way. The same `ppo.py` will serve the biped | A single `done` (wrong values at the time limit); RSL-RL's correction added to the reward (approximate, hard to explain) | Approved by Antoine with the plan of `features/ppo-pendule.md` |
+| D-039 | 2026-12-17 | Three additions to the textbook PPO, all settings of `ppo.Settings`: a batch is skipped when the estimated KL divergence from the policy that collected is above 0.02; rewards multiplied by 0.1 for the learning; a number of batches (8) instead of a batch size | Measured (`features/ppo-pendule.md`): without the first, a solved exercise was lost again once the noise was small; without the second, the easy case failed at 12 M actions on 3 seeds out of 3; the third lets the number of environments be lowered alone (EF-07) | Entropy bonus (no better); minimum noise (dips on the way); adaptive learning rate as RSL-RL (not tried) | In use since 2026-12-17, to be confirmed by Antoine; to be checked on the biped |

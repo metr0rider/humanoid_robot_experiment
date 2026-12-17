@@ -15,8 +15,8 @@
   - [x] Step 3 — `ppo.py`: network, collection, GAE, loss, update, training loop, saving and loading; tests against values computed by hand (criteria 6, 7, 11, 12)
   - [x] Step 4 — `pendulum.py train` and `evaluate.py`; easy case trained and measured; motor at rest and untrained policy measured; speed measured, then the total number of steps is set (criteria 1, 3, 12, 14, 15)
   - [x] Step 5 — Swing-up: at most six settings tried and written down, then frozen; three seeds, then one run again; seed 1 copied as the reference (criteria 2, 10, 13)
-  - [ ] Step 6 — `pendulum.py render`, `make_gif.py`, comparison with native MuJoCo; Antoine runs `train` and `render` and watches (criteria 17 to 20)
-  - [ ] Step 7 — Documentation (`architecture.md`, with the name of the folder, `context.md`), ruff, all the tests quick and heavy (criterion 16)
+  - [x] Step 6 — `pendulum.py render`, `make_gif.py`, comparison with native MuJoCo; Antoine runs `train` and `render` and watches (criteria 17 to 20)
+  - [x] Step 7 — Documentation (`architecture.md`, with the name of the folder, `context.md`), ruff, all the tests quick and heavy (criterion 16)
 
 ## 🐛 Open bugs (Bugs ouverts)
 

@@ -25,12 +25,18 @@ Biped training (`scripts/train_biped.py --train`):
 
 Visualization (`--render`): the policy is replayed in native MuJoCo with the viewer, because MJX displays nothing.
 
+Motorized pendulum, lesson 01 (`lessons/01-reinforcement-learning-pendulum/`), on the new stack:
+1. `python pendulum.py train`: 1 024 pendulums in MuJoCo Warp, PPO by hand in PyTorch, everything on the GPU; 20 M actions in 101 s on the Jetson. Writes `checkpoints/policy.npz` and its log, and keeps those of the training before.
+2. `python evaluate.py`: 10 episodes then 100 others, against the goal set beforehand (reached: 10/10 and 100/100 with 3 training seeds).
+3. `python pendulum.py render` (window) or `python make_gif.py` (no screen): the same episodes in native MuJoCo. All the options: `python pendulum.py -h`.
+
 ## Data
 
 | Object | Where it lives | Role |
 |---|---|---|
-| MJCF models | `models/pendule_motorise.xml`, `bipede.xml`; each lesson has its own copy (`lessons/00-…/pendulum.xml`) | Physical description of the simulated systems |
+| MJCF models | `models/pendule_motorise.xml`, `bipede.xml`; each lesson has its own copy (`lessons/00-…/pendulum.xml`, `lessons/01-…/motorized_pendulum.xml`) | Physical description of the simulated systems |
 | Trained policy | `scripts/biped_policy.npz` | Actor and critic weights (17→128→128→6 / →1) and `log_std`; overwritten at every save |
+| Pendulum policy | `lessons/01-…/policy.npz` (reference), `checkpoints/policy.npz` next to it (yours, outside git) | Same key names as the biped's (3→64→64→1 / →1); (inputs, outputs) matrices, the transpose of PyTorch's |
 | Biped observation | computed in `train_biped.py` | 17 values: pelvis height, tilt and velocities, 6 joint angles and 6 joint velocities |
 | MuJoCo log | `MUJOCO_LOG.TXT` (created by MuJoCo on error) | Engine errors, for example a window that cannot open |
 
@@ -48,6 +54,10 @@ No personal data.
 - MuJoCo Warp with PyTorch: a CUDA graph cannot be captured on PyTorch's default stream, the null stream ("Warp error: unknown stream", rechecked 2026-12-16; Warp alone captures fine on its own default stream). Create one stream for both (`torch.cuda.set_stream(torch.cuda.Stream())`, then `wp.stream_from_torch(...)`), run Warp's kernels inside `wp.ScopedStream` on it, capture with `wp.ScopedCapture`, replay with `wp.capture_launch` (seen 2026-12-15, `features/choix-pile/b/biped_warp.py`).
 - `pip install --force-reinstall --index-url https://download.pytorch.org/whl/cu132 torch==…` also reinstalls torch's dependencies from PyTorch's index, which holds an old setuptools (78.1.0, known vulnerabilities): run the PyPI install of `INSTALL.md` section 5 again afterwards, it pins `setuptools==84.2.1` (found by the review of the install guide, 2026-12-16).
 - `pip-audit --path <site-packages>` skips torch `+cu132` ("Dependency not found on PyPI"): audit it by name and version instead, `pip-audit --no-deps -r` on a file containing `torch==2.15.0` (2026-12-16: no known vulnerability). The full procedure, which covers torch, is in `dev.md`, section "Security audit".
+- `mujoco_warp.reset_data` is slow when called at each step (6.4 ms for 1 024 pendulums, more than 10 physics steps). It is only needed by a robot that touches something (remembered contacts); measure it on the biped (2026-12-17).
+- PPO by hand: once the noise of the actions is small, an update can move the policy very far and lose a solved exercise; and a critic that must predict large scores (gamma 0.995, 1 point per step: up to 200) learns very slowly. Look at `noise`, `batches_used` and `critic_loss` in the CSV log (D-039).
+- The window of `mujoco.viewer.launch_passive` draws in its own thread, and `close()` does not wait for it: a program that ends right after can freeze (`GLXBadDrawable`, seen 2026-12-17). Wait for the thread, as `render` of lesson 01 does.
+- `0 × nan` is `nan`: to ignore a value after a failure, use `torch.where`, not a multiplication by a mask.
 - MJX with `impl="warp"` in a `vmap`ped environment with automatic reset inside `step` (the structure of `scripts/train_biped.py`) fails with `jax.errors.UnexpectedTracerError` (a contact-sized array escapes the transformation); building the data outside, reusing it at reset and unrolling the physics loop did not help (2026-12-15, `features/choix-pile/results/a_mjx_warp_error.txt`). MuJoCo Playground runs MJX `warp` with a different structure (Brax wrappers).
 - The He-like initialization of `scripts/train_biped.py` (Gaussian √(2/fan_in), also on the output layers) makes the biped learn slowly and very differently from one seed to the next; PyTorch's default initialization (uniform ±1/√fan_in) reached the same reward in 2 to 5 times fewer steps, steadily over 3 seeds (`features/choix-pile.md`, initialization test).
 - RSL-RL weighs the value loss as `value_loss_coef × squared error`, while `scripts/train_biped.py` uses `vf_coef × 0.5 × squared error`: with the same coefficient 0.5, RSL-RL's value loss weighs twice as much. Halve `value_loss_coef` to reproduce the JAX script exactly.

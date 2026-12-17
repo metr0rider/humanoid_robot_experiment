@@ -29,6 +29,11 @@ git config core.hooksPath .githooks
 # Lesson 00 (pendulum): seven scripts, run in order, from any folder
 python lessons/00-mujoco-warp-pytorch-basics/01_model.py   # ... to 07_render_gif.py
 
+# Lesson 01 (motorized pendulum, PPO by hand): train, watch, measure; all the options with -h
+python lessons/01-reinforcement-learning-pendulum/pendulum.py train     # 101 s on the Jetson
+python lessons/01-reinforcement-learning-pendulum/pendulum.py render    # needs a screen; otherwise make_gif.py
+python lessons/01-reinforcement-learning-pendulum/evaluate.py           # --native: without GPU
+
 # Train the biped, in a JAX environment until its port (overwrites scripts/biped_policy.npz)
 python scripts/train_biped.py --train --steps 20000000
 
@@ -127,4 +132,4 @@ python -m pytest              # root tests, then each lesson's quick tests in it
 python -m pytest -m heavy     # heavy tests (MuJoCo Warp on the GPU, short training), end of milestone
 ```
 
-`tests/test_check_setup.py` checks that `check_setup.py` fails cleanly without a GPU, without its packages and when offscreen rendering cannot load or draw; the tests are skipped if PyTorch is missing. `tests/test_install_guide.py` reads every failure cause from the code of `check_setup.py` and checks its troubleshooting entry in `INSTALL.md`, and that torch comes from PyTorch's index only. Each test is explained in `tests/README.md`. `tests/test_lessons_structure.py` checks the lesson rules (RM-01 sections, `NN-name` folders, dependency files with exact versions) and the glossary format; `tests/test_readme.py` checks the README (lessons table, local links, alt texts); `tests/test_pytest_config.py` checks the pytest settings (root and lesson template); `tests/test_lessons_run.py` runs each lesson's tests. Lesson tests go in `lessons/NN-name/tests/` (see `lessons/README.md`). The rest is checked by running the scripts and reading their output (mean reward, episode length). `ruff` checks the code itself (section "Checks").
+`tests/test_check_setup.py` checks that `check_setup.py` fails cleanly without a GPU, without its packages and when offscreen rendering cannot load or draw; the tests are skipped if PyTorch is missing. `tests/test_install_guide.py` reads every failure cause from the code of `check_setup.py` and checks its troubleshooting entry in `INSTALL.md`, and that torch comes from PyTorch's index only. Each test is explained in `tests/README.md`. `tests/test_lessons_structure.py` checks the lesson rules (RM-01 sections, `NN-name` folders, dependency files with exact versions) and the glossary format; `tests/test_readme.py` checks the README (lessons table, local links, alt texts); `tests/test_pytest_config.py` checks the pytest settings (root and lesson template); `tests/test_lesson_models.py` compares the pendulum of lesson 01 with the first model; `tests/test_lessons_run.py` runs each lesson's tests. Lesson tests go in `lessons/NN-name/tests/` (see `lessons/README.md`). The rest is checked by running the scripts and reading their output (mean reward, episode length). `ruff` checks the code itself (section "Checks").
