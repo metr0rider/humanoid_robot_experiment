@@ -84,7 +84,7 @@ Answered by Antoine on 2026-12-17 (every proposal accepted):
 | 12 | Wrong options, missing files and the absence of GPU or screen give a clear message; an earlier result is never lost | Quick tests of `test_biped.py` for `train` (done on 2026-12-17); screen and missing weights: with `render`, step 7 | ✅ proven 2026-12-18 (quick tests of `test_biped.py`: no screen, no weights, missing or unreadable weights file) |
 | 13 | Memory used by the GPU and speed are noted for fewer environments (256) (EF-07) | Measure, in Notes (step 3) | ✅ proven on 2026-12-17 |
 | 14 | `render` shows the trained biped at real speed; the window closes without freezing | Antoine watches | ✅ proven 2026-12-18 (Antoine watched it: "the robot walks well"; tests of real speed, Ctrl+C and the end of the window thread) |
-| 15 | `rules.md`, `AGENTS.md`, `architecture.md`, `context.md` and `dev.md` describe the new code; ruff and all the tests, quick and heavy, pass | Commands of `dev.md` | ⬜ |
+| 15 | `rules.md`, `AGENTS.md`, `architecture.md`, `context.md` and `dev.md` describe the new code; ruff and all the tests, quick and heavy, pass | Commands of `dev.md` | ✅ proven 2026-12-18 (ruff: all checks passed; `python -m pytest`: 85 passed; `python -m pytest -m heavy`: 2 passed, every lesson's heavy tests) |
 
 EQ-02 (secrets) and EQ-13 (alt texts): nothing specific here. EQ-11 (x86): milestone 4.
 
@@ -97,7 +97,7 @@ EQ-02 (secrets) and EQ-13 (alt texts): nothing specific here. EQ-11 (x86): miles
 - [x] Step 5 — The exact port measured: 3 trainings of 50 M steps, goal of Q3 (criterion 10; about 45 min)
 - [x] Step 6 — Time limit separated from the fall: one change in the environment, its test, 3 trainings of 50 M steps (criterion 11; about 45 min)
 - [x] Step 7 — `biped.py render`; Antoine trains if they wish, and watches (criterion 14)
-- [ ] Step 8 — Documentation: D-039 completed with the result of step 4, note on `reset_data` corrected, `rules.md` and `AGENTS.md`; ruff, all the tests quick and heavy (criterion 15)
+- [x] Step 8 — Documentation: D-039 completed with the result of step 4, note on `reset_data` corrected, `rules.md` and `AGENTS.md`; ruff, all the tests quick and heavy (criterion 15)
 
 If a goal is missed (steps 5 and 6): stop, look for the cause with the JAX and RSL-RL numbers, and ask Antoine; no setting is tuned to hide a gap.
 
@@ -160,3 +160,4 @@ If a goal is missed (steps 5 and 6): stop, look for the cause with the JAX and R
 - Step 7 (2026-12-18): `biped.py render`, as for the pendulum, with three functions for one robot on the CPU in `biped_env.py` (`episode_start`, `put_at`, `act_once`; the heavy test that compares native MuJoCo and MuJoCo Warp now goes through them). An episode ends as in the training, by a fall or after 16 s; one line per episode in the terminal. No weights come with the lesson (Q5): without any, the message says to train first. With the weights of step 6, seed 1, on the CPU: 25.8 m in 16 s, 0.7 ms of computation per action of 20 ms. Antoine watched it and found it good.
 
   Antoine noticed that this robot alternates its feet, unlike the one trained with JAX. Measured over 12 s (seconds 4 to 16 of episode 0, native MuJoCo): correlation between the left and right hip angles −0.90 (exact port) and −0.84 (time limit separated), the legs crossing 40 and 37 times; the old `scripts/biped_policy.npz` (2026-12-13), +0.45 and 0 crossings, the legs moving together, 0.63 m/s, mean return 748.6 with 1 fall in 10 episodes. Both new policies alternate, so it is not the change of step 6. The reward does not ask for alternating feet; it pays the speed up to 1.5 m/s, and hopping with the legs together does not reach it. The old policy had stopped at a slow way of moving; its exact settings and length of training are not known.
+- Step 8 (2026-12-18): D-039 completed with the result of step 4; new decisions D-040 (time limit separated, step 6) and D-041 (no reference weights yet, Q5); D-029 and the root README now give the gait of the old policy. `context.md`: lesson 02 in "How it works" and "Data", the note on `reset_data` corrected (cheap inside a CUDA graph), the time-limit pitfall limited to `scripts/train_biped.py`. `rules.md`: one copy of each rule in `biped_env.py`, the two `ppo.py` kept equal, what to do after a change of `biped.xml`. `dev.md` and `AGENTS.md`: the commands and the place of lesson 02. One comment of `lessons/01-…/pendulum_env.py` corrected the same way (comment only).

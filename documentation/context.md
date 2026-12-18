@@ -2,7 +2,7 @@
 
 ## Description
 
-Personal experimentation repository to learn physics simulation with MuJoCo and GPU reinforcement learning, with the aim of making humanoid robots walk. It moves forward in steps: a pendulum simulated on CPU, batched simulation on GPU, then a planar biped trained by PPO entirely on GPU. The stack moves from JAX + MJX to MuJoCo Warp + PyTorch (D-021, 2026-12-15): the code below still describes the JAX version until each part is ported (backlog of `pilotage/tasks.md`). Each experiment must document its goal, method, implementation and results (`features/`).
+Personal experimentation repository to learn physics simulation with MuJoCo and GPU reinforcement learning, with the aim of making humanoid robots walk. It moves forward in steps: a pendulum simulated on CPU, batched simulation on GPU, then a planar biped trained by PPO entirely on GPU. The stack moves from JAX + MJX to MuJoCo Warp + PyTorch (D-021, 2026-12-15): `scripts/train_biped.py` below is still the JAX version; its port is lesson 02. Each experiment must document its goal, method, implementation and results (`features/`).
 
 ## Technologies
 
@@ -30,6 +30,11 @@ Motorized pendulum, lesson 01 (`lessons/01-reinforcement-learning-pendulum/`), o
 2. `python evaluate.py`: 10 episodes then 100 others, against the goal set beforehand (reached: 10/10 and 100/100 with 3 training seeds).
 3. `python pendulum.py render` (window) or `python make_gif.py` (no screen): the same episodes in native MuJoCo. All the options: `python pendulum.py -h`.
 
+Biped, lesson 02 (`lessons/02-biped-walking/`), the port of `scripts/train_biped.py`, code ready, text to be written:
+1. `python biped.py train`: 1 024 bipeds in MuJoCo Warp, the PPO of lesson 01 with 128 neurons; 50 M actions in about 5.5 min on the Jetson (151 000 actions/s). Writes `checkpoints/policy.npz` and its log, and keeps those of the training before.
+2. `python biped.py render`: the trained biped in a window, native MuJoCo, real speed. No weights come with the lesson yet (D-041).
+3. Measured on 2026-12-18, 3 seeds, native evaluator of `features/choix-pile/evaluate.py`: no fall in 30 episodes, mean return 2 060.3, 1.55 to 1.61 m/s; the robot alternates its feet (`features/portage-bipede.md`).
+
 ## Data
 
 | Object | Where it lives | Role |
@@ -37,7 +42,8 @@ Motorized pendulum, lesson 01 (`lessons/01-reinforcement-learning-pendulum/`), o
 | MJCF models | `models/pendule_motorise.xml`, `bipede.xml`; each lesson has its own copy (`lessons/00-…/pendulum.xml`, `lessons/01-…/motorized_pendulum.xml`) | Physical description of the simulated systems |
 | Trained policy | `scripts/biped_policy.npz` | Actor and critic weights (17→128→128→6 / →1) and `log_std`; overwritten at every save |
 | Pendulum policy | `lessons/01-…/policy.npz` (reference), `checkpoints/policy.npz` next to it (yours, outside git) | Same key names as the biped's (3→64→64→1 / →1); (inputs, outputs) matrices, the transpose of PyTorch's |
-| Biped observation | computed in `train_biped.py` | 17 values: pelvis height, tilt and velocities, 6 joint angles and 6 joint velocities |
+| Biped policy, lesson 02 | `lessons/02-…/checkpoints/policy.npz` (yours, outside git); measured ones in `features/portage-bipede/` | Same key names, 17→128→128→6 / →1 |
+| Biped observation | computed in `train_biped.py` and in `lessons/02-…/biped_env.py` (`observe`) | 17 values: pelvis height, tilt and velocities, 6 joint angles and 6 joint velocities |
 | MuJoCo log | `MUJOCO_LOG.TXT` (created by MuJoCo on error) | Engine errors, for example a window that cannot open |
 
 No personal data.
@@ -54,7 +60,7 @@ No personal data.
 - MuJoCo Warp with PyTorch: a CUDA graph cannot be captured on PyTorch's default stream, the null stream ("Warp error: unknown stream", rechecked 2026-12-16; Warp alone captures fine on its own default stream). Create one stream for both (`torch.cuda.set_stream(torch.cuda.Stream())`, then `wp.stream_from_torch(...)`), run Warp's kernels inside `wp.ScopedStream` on it, capture with `wp.ScopedCapture`, replay with `wp.capture_launch` (seen 2026-12-15, `features/choix-pile/b/biped_warp.py`).
 - `pip install --force-reinstall --index-url https://download.pytorch.org/whl/cu132 torch==…` also reinstalls torch's dependencies from PyTorch's index, which holds an old setuptools (78.1.0, known vulnerabilities): run the PyPI install of `INSTALL.md` section 5 again afterwards, it pins `setuptools==84.2.1` (found by the review of the install guide, 2026-12-16).
 - `pip-audit --path <site-packages>` skips torch `+cu132` ("Dependency not found on PyPI"): audit it by name and version instead, `pip-audit --no-deps -r` on a file containing `torch==2.15.0` (2026-12-16: no known vulnerability). The full procedure, which covers torch, is in `dev.md`, section "Security audit".
-- `mujoco_warp.reset_data` is slow when called at each step (6.4 ms for 1 024 pendulums, more than 10 physics steps). It is only needed by a robot that touches something (remembered contacts); measure it on the biped (2026-12-17).
+- `mujoco_warp.reset_data` is slow when called directly at each step (6.4 ms for 1 024 pendulums, more than 10 physics steps), but almost free when recorded as a CUDA graph (0.02 ms against 6.3 ms on the biped, 2026-12-17). It is needed by a robot that touches something (remembered contacts): `BipedEnv` records it, as the physics.
 - PPO by hand: once the noise of the actions is small, an update can move the policy very far and lose a solved exercise; and a critic that must predict large scores (gamma 0.995, 1 point per step: up to 200) learns very slowly. Look at `noise`, `batches_used` and `critic_loss` in the CSV log (D-039).
 - The window of `mujoco.viewer.launch_passive` draws in its own thread, and `close()` does not wait for it: a program that ends right after can freeze (`GLXBadDrawable`, seen 2026-12-17). Wait for the thread, as `render` of lesson 01 does.
 - `0 × nan` is `nan`: to ignore a value after a failure, use `torch.where`, not a multiplication by a mask.
@@ -66,4 +72,4 @@ No personal data.
 - The `avant_commit` checks of the kit start on any shell command of the assistant with a line that holds the word "git" and then "commit", even inside a text to write; they use the `python` Claude Code was started with. Without the active environment, such a command is refused because of PyTorch missing, not because of the code (seen 2026-12-17). Start Claude Code from the active environment.
 - `--render` opens a window: without a display (SSH session), MuJoCo fails with "could not create window" (see `MUJOCO_LOG.TXT`).
 - Running `train_biped.py` without an option while a policy exists does nothing.
-- The end of an episode by time limit (800 steps) is treated as a fall in the GAE (no estimate of what comes next).
+- In `scripts/train_biped.py`, the end of an episode by time limit (800 steps) is treated as a fall in the GAE (no estimate of what comes next). Lesson 02 separates them (D-040): +5.5 % of mean return.

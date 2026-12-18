@@ -37,7 +37,7 @@ New words are explained where they first appear, and gathered in the [glossary](
 
 ## Earlier experiments
 
-Before the tutorial, I trained a 2D biped to move forward with PPO written by hand in JAX: [`scripts/train_biped.py`](scripts/train_biped.py), with its models in [`models/`](models/). Over 10 trials of 16 s, the policy kept here (`scripts/biped_policy.npz`) moves at 0.63 m/s on average and falls once; whether it really alternates its feet was not measured. The comments and messages of this script are still in French. It will be ported to MuJoCo Warp and PyTorch and become lesson 02; [a measured comparison](documentation/features/choix-pile.md) explains this choice of tools. Until then, it needs its own JAX environment, not the one of `INSTALL.md`: see [`jax-examples/`](jax-examples/README.md), which also keeps the other JAX code.
+Before the tutorial, I trained a 2D biped to move forward with PPO written by hand in JAX: [`scripts/train_biped.py`](scripts/train_biped.py), with its models in [`models/`](models/). Over 10 trials of 16 s, the policy kept here (`scripts/biped_policy.npz`) moves at 0.63 m/s on average and falls once; its legs move together, they never cross (measured on 2026-12-18). The comments and messages of this script are still in French. Its port to MuJoCo Warp and PyTorch is lesson 02, in progress, whose robot alternates its feet; [a measured comparison](documentation/features/choix-pile.md) explains this choice of tools. Until then, it needs its own JAX environment, not the one of `INSTALL.md`: see [`jax-examples/`](jax-examples/README.md), which also keeps the other JAX code.
 
 ## Going behind the scenes
 

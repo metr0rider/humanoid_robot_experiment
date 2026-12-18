@@ -5,7 +5,7 @@
 - Linux with an NVIDIA GPU and CUDA (developed on an NVIDIA Jetson, aarch64).
 - A Python virtual environment with PyTorch built for CUDA, from PyTorch's own index (the build must match the CUDA version of the machine): see `INSTALL.md`.
 - `mujoco`, `mujoco-warp`, `warp-lang`. Configuration on 2026-12-16 (by hand for JetPack, L4T, CUDA, driver; by `check_setup.py` for Python and packages): Jetson AGX Thor, JetPack 7.2.2 (L4T R39.2.2), CUDA 13.2, driver 595.113, Python 3.12.3, torch 2.15.0+cu132, warp-lang 1.18.0, MuJoCo and MuJoCo Warp 3.17.0, NumPy 2.5.4, PyOpenGL 3.1.10. Each lesson lists its own exact versions in its `requirements-jetson.txt`.
-- `scripts/train_biped.py` is still in JAX + MJX until its port: it runs in a separate JAX environment (`jax-examples/requirements-jetson.txt`, D-026).
+- `scripts/train_biped.py` is still in JAX + MJX (its port is lesson 02): it runs in a separate JAX environment (`jax-examples/requirements-jetson.txt`, D-026).
 - To commit: `ruff`, from pip or uv (section "Checks").
 - A graphical display for `--render` (local desktop, X11 forwarding or remote desktop).
 
@@ -34,7 +34,11 @@ python lessons/01-reinforcement-learning-pendulum/pendulum.py train     # 101 s 
 python lessons/01-reinforcement-learning-pendulum/pendulum.py render    # needs a screen; otherwise make_gif.py
 python lessons/01-reinforcement-learning-pendulum/evaluate.py           # --native: without GPU
 
-# Train the biped, in a JAX environment until its port (overwrites scripts/biped_policy.npz)
+# Lesson 02 (biped, PPO by hand): train, watch; all the options with -h
+python lessons/02-biped-walking/biped.py train      # about 5.5 min on the Jetson
+python lessons/02-biped-walking/biped.py render     # needs a screen; train first: no weights come with the lesson
+
+# The first biped, in a JAX environment (overwrites scripts/biped_policy.npz)
 python scripts/train_biped.py --train --steps 20000000
 
 # Watch the trained policy

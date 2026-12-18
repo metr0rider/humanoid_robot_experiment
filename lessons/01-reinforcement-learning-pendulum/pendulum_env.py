@@ -314,7 +314,7 @@ class PendulumEnv:
         # The angle and the speed say everything about a pendulum: writing new ones
         # is enough. For a robot that touches the ground, MuJoCo Warp also
         # remembers the contacts: mujoco_warp.reset_data must then be called
-        # first (here, it would more than double the time of a step).
+        # first, recorded as a CUDA graph to stay fast (lesson 02 does it).
         angles, speeds = draw_starts(self.start, self.num_envs, self.generator)
         # where(condition, a, b) takes a where the condition is true, b elsewhere.
         self.angle.copy_(torch.where(ended, angles, self.angle))
