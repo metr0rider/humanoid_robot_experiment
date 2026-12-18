@@ -67,8 +67,8 @@ Not touched: `ppo.py` (the contract D-038 does not change), the observation (17 
 | 8 | Symmetry on: alike steps cost nothing, unequal steps cost more as they differ; no cost at the first step; memory cleared at a new episode | `test_unequal_steps_cost`, `test_a_new_episode_forgets_the_steps` | ✅ proven on 2026-12-18 |
 | 8b | Lift on: one foot in the air while the other stands earns points, for at most `longest_lift`; both feet in the air, or both on the ground, earn nothing | `test_lifting_one_foot_earns_points` | ✅ proven on 2026-12-18 |
 | 9 | The settings are in the first line of the log and saved with the weights; `render` uses them, and says when there are none (EQ-09) | `test_the_settings_are_kept_with_the_weights`, `test_watching_uses_the_rules_of_the_training` | ⬜ to prove |
-| 10 | A real training with the three new terms on runs to the end without nan, at no less than 90 % of today's speed (151 000 actions/s) | Measure: `biped.py train --steps 20000000 --step-points … --lift-points … --symmetry-cost …`, log and duration noted here | ⬜ to prove |
-| 11 | Before and after, same measure (EQ-05): one training with the defaults gives the result of the port (2 060 ± 6 %) | Measure: `biped.py train` seed 1, mean return over 30 episodes, noted here | ⬜ to prove |
+| 10 | A real training with the three new terms on runs to the end without nan, at no less than 90 % of today's speed (151 000 actions/s) | Measure: `biped.py train --steps 20000000 --step-points … --lift-points … --symmetry-cost …`, log and duration noted here | ✅ proven on 2026-12-18 (152 563 actions/s, 101 % of the port; no nan; no fall in 10 episodes) |
+| 11 | Before and after, same measure (EQ-05): one training with the defaults gives the result of the port (2 060 ± 6 %) | Measure: `biped.py train` seed 1, mean return over 30 episodes, noted here | ✅ proven on 2026-12-18 (1 998.4 against 2 047.0 for the same seed, −2.4 %) |
 | 12 | Root quick and heavy tests, ruff | `python -m pytest -q`, `python -m pytest -q -m heavy`, `uvx ruff@0.17.7 check` | ⬜ to prove |
 
 Without object: accessibility and screen sizes (no new screen; the window is unchanged), access control (local script).
@@ -79,7 +79,7 @@ Without object: accessibility and screen sizes (no new screen; the window is unc
 - [x] Step 2 — Options of `train` (groups "settings of the reward" and "settings of the fall" in the help), settings in the first line of the log and in `policy.json` next to the weights (kept as `.previous` like the weights); `render` reads them, or says it uses the defaults. Tests: criteria 4, 5, 9
 - [x] Step 3 — Position of the feet from the angles (forward position, height of the sole). Test: criterion 6
 - [x] Step 4 — The three new terms in `BipedEnv`: memory per robot (which foot is ahead, time since the last step, largest gap, time in the air), step points, lift points, symmetry cost; memory cleared at each new start. Tests: criteria 7, 8, 8b
-- [ ] Step 5 — Measures: one training with the defaults compared with the port (criterion 11); one training with the three terms on, speed and absence of nan (criterion 10); logs in `reglages-recompense/`, numbers here
+- [x] Step 5 — Measures: one training with the defaults compared with the port (criterion 11); one training with the three terms on, speed and absence of nan (criterion 10); logs in `reglages-recompense/`, numbers here
 - [ ] Step 6 — Documentation: decision on the settings file in `architecture.md`, `AGENTS.md` (source of truth: the settings in `biped_env.py`), `dev.md` and the docstrings if a command changes; ruff, quick and heavy tests (criterion 12)
 
 ## Notes / Decisions
@@ -93,3 +93,12 @@ Out of scope: the target speed (task 5), the gait measures of the evaluation (ta
   On the walk of `portage-bipede/time-limit/seed1.npz` (episode 0, 16 s, native MuJoCo, never paid for any of this): 49 steps (about 3 per second), 0.54 s of paid lift per second, and a mean symmetry difference of 0.83 per step (0.56 to 1.69): its left and right steps are far from alike, which the terms let us now measure and ask for.
   Environment alone, 1 024 robots: 268 000 actions/s, the same with the three terms on (267 000); the speed of a whole training is measured at step 5.
   One heavy test first compared two environments with the same actions; it failed once in three runs, because two GPU simulations do not follow exactly the same path (parallel sums are not always rounded the same way). It now compares the score with the reward recomputed on the same robots. Tests: lesson 02 quick 155 passed, heavy 21 passed; root quick 85 passed; ruff.
+- Step 5 (2026-12-18): two trainings of 50 M steps, seed 1, one after the other (`python biped.py train --steps 50000000 --seed 1 --out …`), evaluated with `choix-pile/evaluate.py` (10 episodes, the reward of the port, which leaves out the new terms) and measured with `reglages-recompense/gait.py` (episodes 0 to 9, 16 s, native MuJoCo). Weights, logs, settings and results in `reglages-recompense/`.
+
+  | Training | Falls | Speed (m/s) | Mean return | Actions/s | Steps/s | One foot up (s/s) | Difference between steps | Left foot in front | Right foot in front |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Port, step 6 (`portage-bipede/time-limit/seed1.npz`) | 0/10 | 1.614 | 2 047.0 | 151 000 | 3.04 | 0.55 | 0.83 | 0.36 m, 0.25 s | 0.51 m, 0.41 s |
+  | Defaults (`defaults/`) | 0/10 | 1.659 | 1 998.4 | 153 076 | 2.69 | 0.50 | 1.17 | 0.37 m, 0.26 s | 0.69 m, 0.48 s |
+  | `--step-points 0.5 --lift-points 1 --symmetry-cost 0.2` (`walk-terms/`) | 0/10 | 1.706 | 2 017.5 | 152 563 | 2.50 | 0.62 | 0.66 | 0.52 m, 0.32 s | 0.69 m, 0.48 s |
+
+  The defaults give the result of the port within the spread between seeds (−2.4 % for the same seed; two GPU trainings with the same seed are not identical). With the three terms on, the training runs at the same speed, without nan, and the robot still walks without falling. All three robots limp: the steps with the right foot in front are longer and slower. With the terms on, the difference between steps drops from 1.17 to 0.66 and the lift time rises, but on one seed only, with small settings chosen without trying: no conclusion yet, it is the work of the exploration and of task 5.

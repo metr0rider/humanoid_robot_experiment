@@ -242,6 +242,10 @@ def reward(positions: torch.Tensor, speeds: torch.Tensor, orders: torch.Tensor,
 
     Two small costs are taken away: strong orders to the motors, and rocking
     the torso back and forth.
+
+    This function only looks at the present moment. The terms of the walk
+    (steps, lifted feet, alike steps) need to remember the past steps: they
+    are in gait_reward below, and BipedEnv.step adds both scores.
     """
     s = settings
     upright = torch.exp(-s.pitch_strictness * positions[:, PITCH] ** 2)
