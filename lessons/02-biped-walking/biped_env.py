@@ -41,6 +41,7 @@ MODEL_PATH = Path(__file__).resolve().parent / "biped.xml"
 
 PHYSICS_STEPS = 4  # physics steps of 5 ms per action: the motors receive new orders every 20 ms
 EPISODE_STEPS = 800  # actions per episode at most: 800 x 20 ms = 16 s
+ACTION_SECONDS = 0.02  # time between two actions: 4 physics steps of 5 ms
 OBS_DIM = 17  # numbers in an observation (see observe)
 ACTION_DIM = 6  # numbers in an action: one order per motor
 
@@ -81,13 +82,23 @@ class RewardSettings:
     fastest: float = 1.5  # m/s: going faster than this brings nothing more
     order_cost: float = 0.015  # cost of strong orders to the motors
     rocking_cost: float = 0.05  # cost of rocking the torso back and forth
+    # The walk (see gait_reward below), off by default.
+    step_points: float = 0.0  # points for each step: the foot behind passes in front
+    step_gap: float = 0.10  # m: by at least this much
+    lift_points: float = 0.0  # points for each second with one foot in the air and the other on the ground
+    lift_height: float = 0.03  # m: a foot higher than this is in the air
+    longest_lift: float = 0.5  # s: a foot in the air longer than this brings nothing more
+    symmetry_cost: float = 0.0  # cost of a step unlike the previous one, in length and in duration
 
     def check(self) -> None:
         """Stop with ValueError if a setting is impossible."""
         check_numbers(self)
-        for name in "pitch_strictness", "height_strictness", "order_cost", "rocking_cost":
+        for name in "pitch_strictness", "height_strictness", "order_cost", "rocking_cost", "symmetry_cost":
             if getattr(self, name) < 0:
                 raise ValueError(f"{name} cannot be negative, not {getattr(self, name)}: 0 switches it off.")
+        for name in "step_gap", "lift_height", "longest_lift":
+            if getattr(self, name) <= 0:
+                raise ValueError(f"{name} must be above 0, not {getattr(self, name)}.")
         if self.slowest >= self.fastest:
             raise ValueError(f"slowest ({self.slowest}) must be lower than fastest ({self.fastest}).")
 
@@ -238,6 +249,84 @@ def reward(positions: torch.Tensor, speeds: torch.Tensor, orders: torch.Tensor,
     progress = s.alive_points + s.speed_points * speeds[:, X].clamp(s.slowest, s.fastest)
     costs = s.order_cost * (orders**2).sum(dim=1) + s.rocking_cost * speeds[:, PITCH] ** 2
     return upright * tall * progress - costs
+
+
+@dataclass
+class Gait:
+    """What each robot remembers of its last steps, one value per robot.
+
+    The reward of the walk needs it: a step is a movement that lasts, not
+    something seen in a single position.
+    """
+
+    ahead: torch.Tensor  # 1: the left foot is in front, -1: the right one, 0: not known yet
+    step_time: torch.Tensor  # s since the last step began
+    widest: torch.Tensor  # m, largest gap between the feet since the last step began
+    last_length: torch.Tensor  # m, widest gap of the last complete step; 0: none yet
+    last_duration: torch.Tensor  # s, duration of the last complete step
+    air_time: torch.Tensor  # s in the air of each foot, two columns: left, right
+
+    @staticmethod
+    def start(count: int, device: torch.device | str = "cpu") -> Gait:
+        """The memory of `count` robots that have not moved yet."""
+        zeros = [torch.zeros(count, device=device) for _ in range(5)]
+        return Gait(*zeros, air_time=torch.zeros(count, 2, device=device))
+
+    def forget(self, ended: torch.Tensor) -> None:
+        """Clear the memory of the robots where `ended` is true: they begin a new episode."""
+        for memory in vars(self).values():
+            memory.masked_fill_(ended if memory.dim() == 1 else ended[:, None], 0)
+
+
+def gait_reward(gait: Gait, forward: torch.Tensor, height: torch.Tensor,
+                settings: RewardSettings = RewardSettings()) -> tuple[torch.Tensor, Gait]:
+    """The points of the walk for one action, and the memory that follows.
+
+    forward and height: where the feet are now (see feet_of). Three terms,
+    each one switched off by 0:
+    - a step: the foot that was behind passes in front by at least step_gap.
+      The first foot that goes in front also counts. Moving the feet by a few
+      millimetres around the same place brings nothing;
+    - a lift: one foot in the air, the other on the ground, paid for each
+      second, during longest_lift seconds at most. Both feet in the air is a
+      jump: nothing;
+    - symmetry: when a step ends, it is compared with the previous one, made
+      by the other foot. Their difference in length (widest gap between the
+      feet) and in duration, each divided by their mean, costs symmetry_cost.
+      Alike steps cost nothing; the first complete step has nothing to be
+      compared with.
+    """
+    s = settings
+    gap = forward[:, 0] - forward[:, 1]  # positive when the left foot is in front
+    # Which foot is clearly in front now: 1, -1, or 0 when they are close.
+    now = torch.where(gap >= s.step_gap, 1.0, torch.where(gap <= -s.step_gap, -1.0, 0.0))
+    stepped = (now != 0) & (now != gait.ahead)
+    step_time = gait.step_time + ACTION_SECONDS
+    # A step is complete when the next one begins: from one change of the front foot to the next.
+    complete = stepped & (gait.ahead != 0)
+    length, duration = gait.widest, step_time
+    compared = complete & (gait.last_length > 0)
+    difference = ((length - gait.last_length).abs() / ((length + gait.last_length) / 2)
+                  + (duration - gait.last_duration).abs() / ((duration + gait.last_duration) / 2))
+    # where computes both sides: the division is done even where nothing is compared (0/0 there).
+    symmetry = torch.where(compared, difference, 0.0)
+
+    up = height > s.lift_height
+    air_time = torch.where(up, gait.air_time + ACTION_SECONDS, 0.0)
+    one_foot_up = up[:, 0] ^ up[:, 1]  # ^: one or the other, not both
+    lifted = one_foot_up & (air_time.max(dim=1).values <= s.longest_lift + 1e-6)
+
+    score = (s.step_points * stepped + s.lift_points * ACTION_SECONDS * lifted
+             - s.symmetry_cost * symmetry)
+    memory = Gait(
+        ahead=torch.where(stepped, now, gait.ahead),
+        step_time=torch.where(stepped, 0.0, step_time),
+        widest=torch.where(stepped, gap.abs(), torch.maximum(gait.widest, gap.abs())),
+        last_length=torch.where(complete, length, gait.last_length),
+        last_duration=torch.where(complete, duration, gait.last_duration),
+        air_time=air_time,
+    )
+    return score, memory
 
 
 def is_falling(positions: torch.Tensor, fall: FallSettings = FallSettings()) -> torch.Tensor:
@@ -420,6 +509,7 @@ class BipedEnv:
         # for how many actions in a row it has been falling.
         self.steps = torch.zeros(num_envs, dtype=torch.long, device="cuda")
         self.falling_steps = torch.zeros(num_envs, dtype=torch.long, device="cuda")
+        self.gait = Gait.start(num_envs, "cuda")  # what each robot remembers of its steps
         # How many episodes ended in each way, for the log (see take_counts).
         self.counts = {name: torch.zeros((), dtype=torch.long, device="cuda")
                        for name in ("falls", "time_limits", "diverged")}
@@ -463,6 +553,8 @@ class BipedEnv:
             self.counts[name] += ended.sum()
 
         score = reward(self.positions, self.speeds, orders, self.reward_settings)
+        walk, self.gait = gait_reward(self.gait, *feet_of(self.positions), self.reward_settings)
+        score = score + walk
         score = torch.where(fallen, score - self.fall.fall_penalty, score)
         # The results must always be usable numbers: one broken simulation must
         # not spoil the computations made on the whole batch.
@@ -521,3 +613,4 @@ class BipedEnv:
         self.positions.copy_(torch.where(ended[:, None], starts, self.positions))
         self.steps.masked_fill_(ended, 0)  # writes 0 where `ended` is true
         self.falling_steps.masked_fill_(ended, 0)
+        self.gait.forget(ended)

@@ -33,6 +33,7 @@ def test_model_matches_the_constants():
     assert model.nu == benv.ACTION_DIM
     assert model.body("pelvis").pos[2] == benv.STANDING_HEIGHT
     assert model.opt.timestep * benv.PHYSICS_STEPS * benv.EPISODE_STEPS == pytest.approx(16)  # seconds
+    assert model.opt.timestep * benv.PHYSICS_STEPS == pytest.approx(benv.ACTION_SECONDS)
 
 
 def test_observation_has_each_number_at_its_place():
@@ -93,6 +94,12 @@ def test_the_default_settings_change_nothing():
                 - 0.015 * (orders**2).sum(dim=1) - 0.05 * speeds[:, benv.PITCH] ** 2)
     assert torch.allclose(benv.reward(positions, speeds, orders), expected, atol=1e-6)
     assert torch.equal(benv.is_falling(positions), (height < 0.5) | (positions[:, benv.PITCH].abs() > 0.7))
+    # The terms of the walk are off: exactly 0, whatever the feet do.
+    gait = benv.Gait.start(500)
+    for _ in range(30):
+        walk, gait = benv.gait_reward(gait, *benv.feet_of(positions), benv.RewardSettings())
+        assert torch.equal(walk, torch.zeros(500))
+        positions[:, benv.JOINTS] = torch.randn(500, 6, generator=generator)
 
 
 @pytest.mark.parametrize("setting, change, expected", [
@@ -157,6 +164,10 @@ def test_each_fall_setting_changes_the_fall():
     (benv.RewardSettings(order_cost=-0.1), "order_cost cannot be negative"),
     (benv.RewardSettings(rocking_cost=-0.1), "rocking_cost cannot be negative"),
     (benv.RewardSettings(slowest=1.0, fastest=1.0), "slowest .* must be lower than fastest"),
+    (benv.RewardSettings(symmetry_cost=-1.0), "symmetry_cost cannot be negative"),
+    (benv.RewardSettings(step_gap=0.0), "step_gap must be above 0"),
+    (benv.RewardSettings(lift_height=-0.01), "lift_height must be above 0"),
+    (benv.RewardSettings(longest_lift=0.0), "longest_lift must be above 0"),
     (benv.RewardSettings(speed_points=math.nan), "speed_points must be a finite number"),
     (benv.RewardSettings(alive_points=math.inf), "alive_points must be a finite number"),
     (benv.RewardSettings(alive_points="1"), "alive_points must be a number"),
@@ -228,6 +239,98 @@ def test_a_standing_robot_has_its_feet_on_the_ground():
     assert forward[0, 0] > forward[0, 1] and height[0, 0] > 0.03  # the heel goes down a little
 
 
+def walk(gaps, heights=None, **settings):
+    """Play a walk of one robot, action after action: the gap between the feet
+    (left minus right) and their heights. Returns the points of each action."""
+    settings = benv.RewardSettings(**settings)
+    gait, points = benv.Gait.start(1), []
+    for i, gap in enumerate(gaps):
+        forward = torch.tensor([[gap / 2, -gap / 2]])
+        height = torch.tensor([heights[i] if heights else (0.0, 0.0)])
+        score, gait = benv.gait_reward(gait, forward, height, settings)
+        points.append(round(score.item(), 6))
+    return points, gait
+
+
+def swing(amplitude, actions_per_step, steps):
+    """The gap between the feet of a robot that walks: a sine, one foot then the other in front."""
+    count = actions_per_step * steps
+    return [amplitude * math.sin(math.pi * (i + 1) / actions_per_step) for i in range(count)]
+
+
+def test_alternating_feet_earn_points():
+    # 0.3 m, a step every 25 actions (0.5 s), 8 steps: 8 changes of the foot in front.
+    points, _ = walk(swing(0.3, 25, 8), step_points=1.0)
+    assert sum(points) == 8 and set(points) == {0, 1}
+    assert walk([0.0] * 200, step_points=1.0)[0] == [0] * 200  # feet together: nothing
+    assert sum(walk(swing(0.05, 25, 8), step_points=1.0)[0]) == 0  # shuffling: nothing
+    assert sum(walk(swing(0.05, 25, 8), step_points=1.0, step_gap=0.04)[0]) == 8  # unless step_gap allows it
+    # One foot that goes in front and stays there: one step, the first.
+    assert sum(walk([0.3] * 200, step_points=1.0)[0]) == 1
+    # A foot that goes back and forth on the same side makes no step.
+    assert sum(walk([0.3, 0.0, 0.3, 0.0, 0.3], step_points=1.0)[0]) == 1
+
+
+def test_lifting_one_foot_earns_points():
+    dt = benv.ACTION_SECONDS
+    one_up = [(0.05, 0.0)] * 40
+    points, _ = walk([0.0] * 40, one_up, lift_points=1.0)
+    assert points == [dt] * 25 + [0] * 15  # paid during 0.5 s, then nothing
+    points, _ = walk([0.0] * 40, one_up, lift_points=1.0, longest_lift=0.2)
+    assert points == [dt] * 10 + [0] * 30
+    assert walk([0.0] * 5, [(0.05, 0.05)] * 5, lift_points=1.0)[0] == [0] * 5  # a jump: nothing
+    assert walk([0.0] * 5, [(0.02, 0.0)] * 5, lift_points=1.0)[0] == [0] * 5  # under lift_height: on the ground
+    # The other foot up: its own time in the air begins at 0.
+    points, _ = walk([0.0] * 50, [(0.05, 0.0)] * 25 + [(0.0, 0.05)] * 25, lift_points=1.0)
+    assert points == [dt] * 50
+
+
+def steps(*steps):
+    """The gap between the feet for steps given as (length in m, actions), the left foot in front first.
+
+    The gap jumps from one side to the other: each step begins exactly at its first action.
+    """
+    gaps = []
+    for number, (length, actions) in enumerate(steps):
+        gaps += [length if number % 2 == 0 else -length] * actions
+    return gaps
+
+
+def test_unequal_steps_cost():
+    # Alike steps cost nothing.
+    points, gait = walk(steps(*[(0.3, 25)] * 8), symmetry_cost=1.0)
+    assert points == [0] * 200
+    assert gait.last_length.item() == pytest.approx(0.3)
+    assert gait.last_duration.item() == pytest.approx(0.5)
+    # A longer step, then a step as before: each one is compared with the previous one, when it ends.
+    # The cost of a step is paid at the first action of the next one.
+    points, _ = walk(steps((0.3, 25), (0.3, 25), (0.45, 25), (0.3, 25), (0.3, 1)), symmetry_cost=1.0)
+    assert [i for i, x in enumerate(points) if x] == [75, 100]
+    assert [-points[75], -points[100]] == pytest.approx([0.15 / 0.375] * 2, abs=1e-5)  # 0.4
+    # The same length, but a slower step: the duration counts too.
+    points, _ = walk(steps((0.3, 25), (0.3, 25), (0.3, 50), (0.3, 1)), symmetry_cost=2.0)
+    assert -sum(points) == pytest.approx(2 * 0.5 / 0.75, abs=1e-5)  # 1 s against 0.5 s
+    # The more they differ, the more it costs.
+    small, large = (-sum(walk(steps((0.3, 25), (0.3, 25), (a, 25), (0.3, 1)), symmetry_cost=1.0)[0])
+                    for a in (0.35, 0.5))
+    assert 0 < small < large
+    # The first complete step is compared with nothing.
+    assert walk(steps((0.3, 25), (0.3, 1)), symmetry_cost=1.0)[0] == [0] * 26
+
+
+def test_a_new_episode_forgets_the_steps():
+    _, gait = walk(swing(0.3, 25, 4) + [0.06] * 3, [(0.05, 0.0)] * 103)
+    assert all(memory.abs().sum() > 0 for memory in vars(gait).values())
+    gait.forget(torch.tensor([True]))
+    assert all((memory == 0).all() for memory in vars(gait).values())
+    # Two robots: only the one that ended forgets.
+    two = benv.Gait.start(2)
+    two.ahead[:] = 1
+    two.air_time[:] = 0.1
+    two.forget(torch.tensor([False, True]))
+    assert two.ahead.tolist() == [1, 0] and two.air_time.flatten().tolist() == pytest.approx([0.1, 0.1, 0, 0])
+
+
 def test_falling_is_too_low_or_too_tilted():
     positions, _ = standing(7)
     positions[:3, benv.Z] = torch.tensor([-0.24, -0.25, 0.5])  # height 0.505, 0.495, and a jump
@@ -282,7 +385,8 @@ def is_a_start(env, robot):
     """Is this robot at a starting posture, with everything forgotten?"""
     expected = torch.tensor([0, 0, 0, *benv.START_JOINTS], device="cuda")
     return bool(torch.allclose(env.positions[robot], expected, atol=0.1)
-                and (env.speeds[robot] == 0).all() and env.steps[robot] == 0 and env.falling_steps[robot] == 0)
+                and (env.speeds[robot] == 0).all() and env.steps[robot] == 0 and env.falling_steps[robot] == 0
+                and all((memory[robot] == 0).all() for memory in vars(env.gait).values()))
 
 
 @pytest.mark.heavy
@@ -314,6 +418,26 @@ def test_the_environment_follows_its_settings(gpu):
     assert -4.0 < score[0].item() < -3.0
     env.speeds[1, benv.X] = math.nan
     assert env.step(still(env))[1][1].item() == -3.0  # a diverged simulation costs the same
+
+
+@pytest.mark.heavy
+def test_the_environment_pays_the_walk(gpu):
+    reward = benv.RewardSettings(step_points=1.0, lift_points=2.0, symmetry_cost=0.5)
+    env = benv.BipedEnv(16, seed=3, reward=reward)
+    generator = torch.Generator(device="cuda").manual_seed(0)
+    differences = []
+    for _ in range(60):
+        action = torch.randn(16, 6, device="cuda", generator=generator)
+        before = benv.Gait(**{name: memory.clone() for name, memory in vars(env.gait).items()})
+        _, score, failed, timed_out, _ = env.step(action)
+        # The robots that go on: their score is the reward of before, plus the points of the walk.
+        # (The others have restarted: their positions are no longer those of the score.)
+        kept = ~(failed | timed_out)
+        expected_walk, _ = benv.gait_reward(before, *benv.feet_of(env.positions), reward)
+        others = benv.reward(env.positions, env.speeds, benv.orders_of(action), reward)
+        assert torch.allclose(score[kept], (others + expected_walk)[kept], atol=1e-5)
+        differences.append(expected_walk[kept].abs().sum().item())
+    assert sum(differences) > 0  # random actions move the feet: some points were given
 
 
 @pytest.mark.heavy

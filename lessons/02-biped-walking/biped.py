@@ -329,6 +329,12 @@ REWARD_HELP = {
     "fastest": "m/s: going faster than this brings nothing more",
     "order_cost": "cost of strong orders to the motors",
     "rocking_cost": "cost of rocking the torso back and forth",
+    "step_points": "points for each step: the foot behind passes in front",
+    "step_gap": "m: a step counts when the foot passes in front by at least this",
+    "lift_points": "points for each second with one foot in the air and the other on the ground",
+    "lift_height": "m: a foot higher than this is in the air",
+    "longest_lift": "s: a foot in the air longer than this brings nothing more",
+    "symmetry_cost": "cost of a step unlike the previous one, in length and in duration",
 }
 FALL_HELP = {
     "lowest_height": "m: a pelvis lower than this is falling",
