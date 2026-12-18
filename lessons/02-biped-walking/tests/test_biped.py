@@ -4,7 +4,7 @@ The training runs on a small fake environment, on the CPU: no GPU is needed.
 """
 
 import csv
-import functools
+import json
 import math
 import subprocess
 import sys
@@ -28,8 +28,9 @@ class FakeEnv:
     obs_dim, action_dim = biped_env.OBS_DIM, biped_env.ACTION_DIM
     reward, counts = 1.0, {"falls": 3, "time_limits": 1, "diverged": 0}
 
-    def __init__(self, num_envs, seed):
+    def __init__(self, num_envs, seed, reward, fall):
         self.num_envs = num_envs
+        FakeEnv.settings = reward, fall  # what train asked for
 
     def reset(self):
         return torch.randn(self.num_envs, self.obs_dim)
@@ -80,10 +81,16 @@ def test_the_help_explains_every_option(run, capsys):
     assert stop.value.code == 0
     shown = capsys.readouterr().out
     options = ["--seed", "--steps", "--num-envs", "--out", "--weights"]
-    options += ["--" + name.replace("_", "-") for name in vars(ppo.Settings())]
+    for kind in ppo.Settings, biped_env.RewardSettings, biped_env.FallSettings:
+        options += ["--" + name.replace("_", "-") for name in vars(kind())]
     for option in options:
         assert f"  {option} " in shown, option
     assert biped.SETTINGS_HELP.keys() == vars(ppo.Settings()).keys()
+    assert biped.REWARD_HELP.keys() == vars(biped_env.RewardSettings()).keys()
+    assert biped.FALL_HELP.keys() == vars(biped_env.FallSettings()).keys()
+    for title in "settings of PPO", "settings of the reward", "settings of the fall":
+        assert title in shown
+    assert "(default: 0.015)" in shown and "(default: 3)" in shown  # order_cost, fall_steps
     assert str(biped.HERE) not in shown  # no path of this computer
 
 
@@ -106,12 +113,39 @@ def test_training_saves_weights_that_can_be_loaded_and_a_log(run, tmp_path, caps
     assert "Update 3/3" in capsys.readouterr().out
 
 
+def test_every_setting_is_an_option_given_to_the_environment(run, tmp_path):
+    run(*train_options(tmp_path))
+    assert FakeEnv.settings == (biped_env.RewardSettings(), biped_env.FallSettings())  # the lesson by default
+    run(*train_options(tmp_path, "--speed-points", "2", "--order-cost", "0", "--fastest", "1.0",
+                       "--lowest-height", "0.6", "--fall-steps", "5", "--fall-penalty", "4"))
+    assert FakeEnv.settings == (biped_env.RewardSettings(speed_points=2.0, order_cost=0.0, fastest=1.0),
+                                biped_env.FallSettings(lowest_height=0.6, fall_steps=5, fall_penalty=4.0))
+
+
+def test_the_settings_are_kept_with_the_weights(run, tmp_path, capsys):
+    run(*train_options(tmp_path, "--seed", "7", "--rocking-cost", "0", "--largest-pitch", "0.5"))
+    # In the first line of the log (EQ-09)...
+    settings = rows_of(tmp_path / "policy.csv")[0]
+    assert "reward: pitch_strictness=3.0 " in settings and " rocking_cost=0.0 " in settings
+    assert "fall: lowest_height=0.5 largest_pitch=0.5 fall_steps=3 fall_penalty=10.0 " in settings
+    # ... and in a file next to the weights, that render reads.
+    saved = json.loads((tmp_path / "policy.json").read_text())
+    assert (saved["seed"], saved["steps"], saved["num_envs"]) == (7, 1536, 8)
+    assert saved["ppo"] == vars(biped.SETTINGS) and saved["ppo"]["max_change"] == math.inf
+    assert saved["reward"] == vars(biped_env.RewardSettings(rocking_cost=0.0))
+    assert saved["fall"] == vars(biped_env.FallSettings(largest_pitch=0.5))
+    assert set(saved["versions"]) == {"PyTorch", "MuJoCo"}
+    assert biped.fall_of(tmp_path / "policy.npz") == biped_env.FallSettings(largest_pitch=0.5)
+    assert f"Settings saved: {tmp_path / 'policy.json'}" in capsys.readouterr().out
+
+
 def test_a_second_training_keeps_the_first_one(run, tmp_path, capsys):
     run(*train_options(tmp_path, "--seed", "1"))
-    first = {name: (tmp_path / name).read_bytes() for name in ("policy.npz", "policy.csv")}
+    first = {name: (tmp_path / name).read_bytes() for name in ("policy.npz", "policy.csv", "policy.json")}
     run(*train_options(tmp_path, "--seed", "2"))
     assert (tmp_path / "policy.previous.npz").read_bytes() == first["policy.npz"]
     assert (tmp_path / "policy.previous.csv").read_bytes() == first["policy.csv"]
+    assert (tmp_path / "policy.previous.json").read_bytes() == first["policy.json"]
     assert (tmp_path / "policy.npz").read_bytes() != first["policy.npz"]
     assert "seed=2" in rows_of(tmp_path / "policy.csv")[0]
     assert "is kept as" in capsys.readouterr().out
@@ -143,6 +177,7 @@ def test_an_interrupted_training_saves_nothing(run, tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="interrupted. Nothing was saved"):
         run(*train_options(tmp_path))
     assert not (tmp_path / "policy.npz").exists() and not (tmp_path / "policy.csv").exists()
+    assert not (tmp_path / "policy.json").exists()
 
 
 @pytest.mark.parametrize("options, message", [
@@ -152,6 +187,8 @@ def test_an_interrupted_training_saves_nothing(run, tmp_path, monkeypatch):
     (["--seed", "x"], "invalid seed_number"),
     (["--seed", "-1"], "must be between 0 and 4294967295"),
     (["--seed", str(10**30)], "must be between 0 and 4294967295"),
+    (["--fall-steps", "2.5"], "invalid int value"),
+    (["--alive-points", "a lot"], "invalid float value"),
 ])
 def test_invalid_options_are_refused(run, tmp_path, capsys, options, message):
     with pytest.raises(SystemExit):
@@ -164,6 +201,11 @@ def test_invalid_options_are_refused(run, tmp_path, capsys, options, message):
     (["--gamma", "2"], "gamma must be between 0 and 1"),
     (["--batches", "1000"], "cannot be cut into 1000 batches"),
     (["--out", "policy.txt"], "must end with .npz"),
+    (["--order-cost", "-1"], "order_cost cannot be negative"),
+    (["--slowest", "2"], "slowest .* must be lower than fastest"),
+    (["--speed-points", "nan"], "speed_points must be a finite number"),
+    (["--lowest-height", "0.9"], "lowest_height must be between 0 and the standing height"),
+    (["--fall-steps", "0"], "fall_steps must be at least 1"),
 ])
 def test_impossible_settings_are_refused(run, tmp_path, options, message):
     with pytest.raises(SystemExit, match=message):
@@ -172,7 +214,7 @@ def test_impossible_settings_are_refused(run, tmp_path, options, message):
 
 
 def test_a_gpu_without_enough_memory_gives_a_clear_message(run, tmp_path, monkeypatch):
-    def lacks_memory(num_envs, seed):
+    def lacks_memory(num_envs, seed, reward, fall):
         raise torch.cuda.OutOfMemoryError("CUDA out of memory")
 
     monkeypatch.setattr(biped_env, "BipedEnv", lacks_memory)
@@ -281,10 +323,15 @@ def test_render_shows_the_episodes_at_real_speed(run, window, weights, monkeypat
     assert "Training" not in printed
 
 
+def save_fall(weights, **fall):
+    """Write the settings file train would have written, with these settings of the fall."""
+    biped.settings_file(weights).write_text(json.dumps({"fall": fall}))
+
+
 @pytest.mark.parametrize("fall_steps", [3, 5])
 def test_a_fall_ends_the_episode_by_the_rules_of_the_training(run, window, weights, monkeypatch, capsys, fall_steps):
-    # The window has no rule of its own: change the settings of the fall, and the window follows.
-    monkeypatch.setattr(biped_env, "FallSettings", functools.partial(biped_env.FallSettings, fall_steps=fall_steps))
+    # The window has no rule of its own: it uses the settings of the fall the weights were trained with.
+    save_fall(weights, fall_steps=fall_steps)
     windows = window(2 * fall_steps + 1)
     monkeypatch.setattr(biped.time, "sleep", lambda seconds: None)
     monkeypatch.setattr(biped_env, "act_once", robot(pitch=1.2))  # always falling
@@ -293,6 +340,39 @@ def test_a_fall_ends_the_episode_by_the_rules_of_the_training(run, window, weigh
     printed = capsys.readouterr().out
     assert f"Episode 0: 0.0 m in {seconds:.1f} s, fell\nEpisode 1: 0.0 m in {seconds:.1f} s, fell\n" in printed
     assert np.allclose(windows[0].positions[-1], biped_env.episode_start(2).numpy())
+
+
+def test_watching_uses_the_rules_of_the_training(run, window, weights, monkeypatch, capsys):
+    window(3)
+    monkeypatch.setattr(biped.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(biped_env, "act_once", robot(pitch=0.5))  # leaning, but not falling for the lesson
+    run("render", "--weights", str(weights))
+    printed = capsys.readouterr().out
+    assert "No settings file next to the weights (policy.json): the fall of the lesson is used." in printed
+    assert "fell" not in printed
+    save_fall(weights, largest_pitch=0.4, fall_steps=1)  # the other settings: those of the lesson
+    window(3)
+    run("render", "--weights", str(weights))
+    printed = capsys.readouterr().out
+    assert "Fall: lowest_height=0.5 largest_pitch=0.4 fall_steps=1 fall_penalty=10.0" in printed
+    assert "Episode 0: 0.0 m in 0.0 s, fell" in printed
+
+
+@pytest.mark.parametrize("content, message", [
+    ("not json", "Expecting value"),
+    ("[1, 2]", "list indices"),
+    ('{"reward": {}}', "'fall'"),
+    ('{"fall": 3}', 'part "fall" is not a list'),
+    ('{"fall": {"fall_steps": 2, "height": 1}}', "unknown settings of the fall: height"),
+    ('{"fall": {"fall_steps": 0}}', "fall_steps must be at least 1"),
+    ('{"fall": {"largest_pitch": "high"}}', "largest_pitch must be a number"),
+    ("x" * 100_001, "far too large"),
+])
+def test_a_wrong_settings_file_gives_a_clear_message(run, window, weights, content, message):
+    biped.settings_file(weights).write_text(content)
+    window(3)
+    with pytest.raises(SystemExit, match=f"Could not read the settings file .*{message}"):
+        run("render", "--weights", str(weights))
 
 
 def test_the_time_limit_of_the_window_is_the_one_of_the_training(run, window, weights, monkeypatch, capsys):

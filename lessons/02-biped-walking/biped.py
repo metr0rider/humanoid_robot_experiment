@@ -6,7 +6,8 @@
 All the options are explained by: python biped.py -h
 
 train saves the weights in checkpoints/policy.npz, next to the log of the
-training, checkpoints/policy.csv. render uses them. No weights are given with
+training, checkpoints/policy.csv, and to its settings, checkpoints/policy.json.
+render uses the weights, and the settings of the fall. No weights are given with
 this lesson: the training takes about 6 minutes on a Jetson AGX Thor.
 """
 
@@ -15,6 +16,7 @@ from __future__ import annotations
 import argparse
 import csv
 import itertools
+import json
 import math
 import os
 import sys
@@ -49,6 +51,40 @@ def find_weights(chosen: Path | None = None) -> Path:
     if TRAINED.is_file():
         return TRAINED
     sys.exit("There are no weights yet. Train the biped first (about 6 minutes): python biped.py train")
+
+
+def settings_file(weights: Path) -> Path:
+    """The file of the settings of a training, next to its weights: policy.npz gives policy.json."""
+    return weights.with_suffix(".json")
+
+
+def fall_of(weights: Path) -> biped_env.FallSettings:
+    """The settings of the fall the weights were trained with, read from their settings file.
+
+    A robot is watched with the rules of its training: a robot trained with a
+    stricter fall would otherwise seem to fall less. Weights without a settings
+    file (trained before it existed) are watched with the fall of the lesson.
+    """
+    path = settings_file(weights)
+    if not path.is_file():
+        print(f"No settings file next to the weights ({path.name}): the fall of the lesson is used.")
+        return biped_env.FallSettings()
+    try:
+        if path.stat().st_size > 100_000:  # a few hundred bytes are expected: not read
+            raise ValueError("the file is far too large")
+        values = json.loads(path.read_text())["fall"]
+        if not isinstance(values, dict):
+            raise ValueError("its part \"fall\" is not a list of names and values")
+        names = {field.name for field in fields(biped_env.FallSettings)}
+        if unknown := sorted(set(values) - names):  # := names the result, to use it in the message
+            raise ValueError(f"unknown settings of the fall: {', '.join(unknown)}")
+        fall = biped_env.FallSettings(**values)  # a missing setting keeps the value of the lesson
+        fall.check()
+    # JSONDecodeError and UnicodeDecodeError are kinds of ValueError; KeyError: no "fall";
+    # TypeError: the file holds a list or a number instead of names.
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        sys.exit(f"Could not read the settings file {path}: {error}")
+    return fall
 
 
 def keep_previous(path: Path) -> None:
@@ -112,17 +148,25 @@ def train(args: argparse.Namespace) -> None:
         args.out.parent.mkdir(parents=True, exist_ok=True)  # the folder of the output, made now
     except OSError as error:
         sys.exit(f"Cannot make the folder of the output file {args.out}: {error}")
-    # vars turns the options into a dictionary; the settings of PPO are picked from it by name.
-    settings = ppo.Settings(**{f.name: vars(args)[f.name] for f in fields(ppo.Settings)})
+    # vars turns the options into a dictionary; the settings are picked from it by name.
+    settings, reward, fall = (kind(**{f.name: vars(args)[f.name] for f in fields(kind)})
+                              for kind in (ppo.Settings, biped_env.RewardSettings, biped_env.FallSettings))
     try:
         settings.check(args.num_envs)
+        reward.check()
+        fall.check()
     except ValueError as error:
         sys.exit(f"Impossible settings: {error}")
 
     print(f"GPU: {biped_env.start_gpu()}")
     options = {"seed": args.seed, "steps": args.steps, "num_envs": args.num_envs}
-    description = " ".join(f"{name}={value}" for name, value in {**options, **asdict(settings)}.items())
-    description += f" | PyTorch {torch.__version__}, MuJoCo {mujoco.__version__}"
+    everything = {**options, "ppo": asdict(settings), "reward": asdict(reward), "fall": asdict(fall),
+                  "versions": {"PyTorch": torch.__version__, "MuJoCo": mujoco.__version__}}
+    description = " | ".join([
+        " ".join(f"{name}={value}" for name, value in {**options, **asdict(settings)}.items()),
+        "reward: " + " ".join(f"{name}={value}" for name, value in asdict(reward).items()),
+        "fall: " + " ".join(f"{name}={value}" for name, value in asdict(fall).items()),
+        f"PyTorch {torch.__version__}, MuJoCo {mujoco.__version__}"])
     print(f"Training: {description}")
 
     # The log has another name during the training: an interrupted training must
@@ -130,7 +174,7 @@ def train(args: argparse.Namespace) -> None:
     running = args.out.with_suffix(".running.csv")
     log = Log(running, description)
     try:
-        env = biped_env.BipedEnv(args.num_envs, seed=args.seed)
+        env = biped_env.BipedEnv(args.num_envs, seed=args.seed, reward=reward, fall=fall)
 
         def report(numbers: dict) -> None:
             """One update is over: add what the environment counted, and write the log."""
@@ -149,10 +193,15 @@ def train(args: argparse.Namespace) -> None:
 
     keep_previous(args.out)
     ppo.save_policy(policy, args.out)
+    # The settings go with the weights, kept and replaced together.
+    keep_previous(settings_file(args.out))
+    # inf (max_change) is written Infinity: Python reads it back, strict JSON readers may not.
+    settings_file(args.out).write_text(json.dumps(everything, indent=2) + "\n")
     final_log = args.out.with_suffix(".csv")
     keep_previous(final_log)
     running.replace(final_log)
     print(f"Weights saved: {args.out}")
+    print(f"Settings saved: {settings_file(args.out)}")
     print(f"Log saved: {final_log}")
     print(f"Duration: {time.time() - log.began:.0f} s")
 
@@ -210,6 +259,8 @@ def render(args: argparse.Namespace) -> None:
     path = find_weights(args.weights)
     policy = ppo.load_policy(path, biped_env.OBS_DIM, biped_env.ACTION_DIM)
     print(f"Weights: {path}")
+    fall = fall_of(path)
+    print("Fall: " + " ".join(f"{name}={value}" for name, value in asdict(fall).items()))
 
     import mujoco.viewer  # only here: the training needs no window
 
@@ -225,7 +276,7 @@ def render(args: argparse.Namespace) -> None:
         window.cam.trackbodyid = model.body("pelvis").id
         window.cam.distance, window.cam.azimuth, window.cam.elevation = 3.0, 90, -10
         try:
-            play_episodes(window, model, data, policy, args.seed, biped_env.FallSettings())
+            play_episodes(window, model, data, policy, args.seed, fall)
         except KeyboardInterrupt:  # Ctrl+C in the terminal: close the window too
             print()
     # Leaving "with" asks the window to close, but does not wait. If the program
@@ -268,13 +319,41 @@ SETTINGS_HELP = {
     "entropy_weight": "bonus for keeping some noise in the actions; 0 is no bonus",
 }
 
+# What each setting of the reward and of the fall does. More in biped_env.py.
+REWARD_HELP = {
+    "pitch_strictness": "how fast the points drop when the torso leans",
+    "height_strictness": "how fast the points drop when the pelvis is not at its standing height",
+    "alive_points": "points for each action, standing still included",
+    "speed_points": "points for each m/s forward",
+    "slowest": "m/s: going back faster than this costs nothing more",
+    "fastest": "m/s: going faster than this brings nothing more",
+    "order_cost": "cost of strong orders to the motors",
+    "rocking_cost": "cost of rocking the torso back and forth",
+}
+FALL_HELP = {
+    "lowest_height": "m: a pelvis lower than this is falling",
+    "largest_pitch": "rad: a torso leaning more than this is falling",
+    "fall_steps": "actions in a row spent falling that make a fall",
+    "fall_penalty": "points lost at a fall",
+}
+
 EXAMPLES = """examples:
   python biped.py train                                  the training of the lesson
   python biped.py train --seed 2 --learning-rate 0.001   another seed, another setting
   python biped.py train --num-envs 256                   for a GPU with little memory; slower
+  python biped.py train --order-cost 0 --fall-steps 5    another reward, another fall
   python biped.py render                                 watch the robot you trained
   python biped.py render --seed 5                        from other starting positions
 """
+
+
+def add_settings(command: argparse.ArgumentParser, title: str, defaults, helps: dict) -> None:
+    """One option per setting, with its type and default value: gae_lambda gives --gae-lambda."""
+    group = command.add_argument_group(title)
+    for name, value in asdict(defaults).items():
+        group.add_argument("--" + name.replace("_", "-"), type=type(value), default=value,
+                           metavar="N" if isinstance(value, int) else "X",
+                           help=helps[name] + " (default: %(default)s)")
 
 
 def command_line() -> argparse.ArgumentParser:
@@ -298,15 +377,12 @@ def command_line() -> argparse.ArgumentParser:
                          help="robots simulated together; lower it if the GPU lacks memory "
                               "(default: %(default)s)")
     command.add_argument("--out", type=Path, metavar="FILE",
-                         help="file of the weights, the log goes next to it "
+                         help="file of the weights, the log and the settings go next to it "
                               "(default: checkpoints/policy.npz, in the folder of the lesson)")
     command.set_defaults(run=train, out=TRAINED)
-    # One option per setting of PPO, with its type and default value: gae_lambda gives --gae-lambda.
-    group = command.add_argument_group("settings of PPO")
-    for name, value in asdict(SETTINGS).items():
-        group.add_argument("--" + name.replace("_", "-"), type=type(value), default=value,
-                           metavar="N" if isinstance(value, int) else "X",
-                           help=SETTINGS_HELP[name] + " (default: %(default)s)")
+    add_settings(command, "settings of PPO", SETTINGS, SETTINGS_HELP)
+    add_settings(command, "settings of the reward (points, a cost or a strictness at 0: term off)", biped_env.RewardSettings(), REWARD_HELP)
+    add_settings(command, "settings of the fall", biped_env.FallSettings(), FALL_HELP)
 
     summary = "open a window, and show the biped driven by the saved weights"
     watch = commands.add_parser("render", help=summary, description=f"render: {summary}.",
