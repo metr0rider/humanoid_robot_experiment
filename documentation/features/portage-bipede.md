@@ -60,7 +60,7 @@ The recorded version really resets the chosen simulations (position, remembered 
 Answered by Antoine on 2026-12-17 (every proposal accepted):
 
 - [x] Q1 — Task 2b (time limit separated from the fall) is done in this sheet, as a second measured stage. The order of D-033 is kept: first the exact port, measured; then this change alone, measured.
-- [x] Q2 — `ppo.py` is copied into lesson 02 (D-009), with the size of the networks as a setting (64 neurons for the pendulum, 128 for the biped). A root test checks that the rest is the same as in lesson 01, apart from the differences written down here.
+- [x] Q2 — `ppo.py` is copied into lesson 02 (D-009), with the size of the networks as a setting (the constant `HIDDEN`, at the top of the file) (64 neurons for the pendulum, 128 for the biped). A root test checks that the rest is the same as in lesson 01, apart from the differences written down here.
 - [x] Q3 — The port is a success if, for 3 seeds at 50 M steps: no fall in 30 episodes; mean return over the 3 seeds at most 10 % below RSL-RL's (at least 1 764); at least 50 000 steps/s on average.
 - [x] Q4 — Three versions of the PPO are compared on 20 M steps, seeds 1 to 3, all the other settings being those used with RSL-RL: (a) textbook (`reward_scale` 1, no limit on the change of the policy); (b) with the two additions of D-039 (0.1 and 0.02); (c) as b, the critic still learning on the skipped batches.
   Rule, written before the runs: the best is the highest mean return over the 3 seeds; among the versions within 5 % of it, the simplest is kept (a, then b, then c).
@@ -78,7 +78,7 @@ Answered by Antoine on 2026-12-17 (every proposal accepted):
 | 6 | MuJoCo Warp and PyTorch share the same memory in the environment of the training, and the recorded physics gives the same result as the direct calls | Heavy tests `test_pytorch_shares_the_memory_of_the_simulation`, `test_the_graphs_give_the_same_states_as_the_plain_calls` | ✅ proven on 2026-12-17 |
 | 7 | MuJoCo Warp and native MuJoCo give the same beginning of episode | Heavy test `test_the_beginning_of_an_episode_follows_native_mujoco` (0.4 s, feet on the ground, gap below 0.005) | ✅ proven on 2026-12-17 |
 | 8 | The `.npz` file holds the actor, the critic and `log_std`, and is read back identically | Quick tests `test_saved_weights_give_the_same_actions`, `test_the_file_can_be_read_without_pytorch` (`test_ppo.py`); read by `choix-pile/evaluate.py` too | ✅ proven on 2026-12-17 |
-| 9 | The three versions of Q4 are measured on 3 seeds, with the same evaluator; the choice follows the rule written beforehand | Table and logs | ⬜ |
+| 9 | The three versions of Q4 are measured on 3 seeds, with the same evaluator; the choice follows the rule written beforehand | Table in Notes (step 4), logs in `portage-bipede/ppo-comparison/` | ✅ proven on 2026-12-17 |
 | 10 | The exact port (time limit treated as a failure, as in JAX) reaches the goal of Q3 | 3 trainings of 50 M steps, evaluator | ⬜ |
 | 11 | The time limit separated from the fall is measured against criterion 10, same seeds and same steps; it is kept if the goal of Q3 is still reached | 3 trainings of 50 M steps, evaluator, table and logs | ⬜ |
 | 12 | Wrong options, missing files and the absence of GPU or screen give a clear message; an earlier result is never lost | Quick tests of `test_biped.py` for `train` (done on 2026-12-17); screen and missing weights: with `render`, step 7 | ⬜ |
@@ -93,7 +93,7 @@ EQ-02 (secrets) and EQ-13 (alt texts): nothing specific here. EQ-11 (x86): miles
 - [x] Step 1 — Folder of lesson 02: `biped.xml` (copy with the solver settings of D-003 written in it), `pytest.ini`, dependency files, `README.md` ("being written"), state in the root README (criterion 1)
 - [x] Step 2 — `biped_env.py`: observation, reward, fall, ends, complete restart recorded as a CUDA graph, count of the diverged simulations; compared with the JAX recording and with native MuJoCo (criteria 2 to 7)
 - [x] Step 3 — `ppo.py` (copy, size of the networks, version c as an option) and `biped.py train`; short training, speed and memory with 1 024 and 256 environments (criteria 8, 12, 13)
-- [ ] Step 4 — Comparison of the three versions of the PPO, 9 trainings of 20 M steps, choice by the rule of Q4; what is not kept is removed from the code (criterion 9; about 1 h of computation)
+- [x] Step 4 — Comparison of the three versions of the PPO, 9 trainings of 20 M steps, choice by the rule of Q4; what is not kept is removed from the code (criterion 9; about 1 h of computation)
 - [ ] Step 5 — The exact port measured: 3 trainings of 50 M steps, goal of Q3 (criterion 10; about 45 min)
 - [ ] Step 6 — Time limit separated from the fall: one change in the environment, its test, 3 trainings of 50 M steps (criterion 11; about 45 min)
 - [ ] Step 7 — `biped.py render`; Antoine trains if they wish, and watches (criterion 14)
@@ -116,3 +116,24 @@ If a goal is missed (steps 5 and 6): stop, look for the cause with the JAX and R
 
   RSL-RL was at about 60 000 steps/s with 1 024 robots. The goal of 50 000 steps/s (Q3) should be reached easily; proven at step 5. The trainings of steps 4 to 6 will take about 25 min for the nine of 20 M steps, and 6 min for each of 50 M steps.
   The two slowest tests of `test_ppo.py` are marked heavy here: the same code is already checked by the quick tests of lesson 01.
+- Step 4 (2026-12-17): the three versions of the PPO, `python biped.py train --steps 20000000 --seed N`, run three at a time (293 s each, so the speed is not measured here), then `choix-pile/evaluate.py`. No fall in 90 episodes, no diverged simulation.
+
+  | Version | Options | Mean return, seeds 1, 2, 3 | Mean | Speed (m/s) |
+  |---|---|---|---|---|
+  | a, textbook | `--reward-scale 1 --max-change inf` | 1 793.0, 1 736.3, 1 762.9 | 1 764.1 | 1.32 to 1.43 |
+  | b, with the additions of D-039 | `--reward-scale 0.1 --max-change 0.02` | 1 682.5, 1 909.8, 1 828.2 | 1 806.8 | 1.28 to 1.70 |
+  | c, as b, the critic always learning | as b, with `--critic-always` (removed since) | 1 874.5, 1 876.1, 1 778.1 | 1 842.9 | 1.33 to 1.66 |
+
+  **Choice: a.** The best mean is c's; a is 4.3 % below, within the 5 % of the rule, and it is the simplest. With 3 seeds, such a gap cannot be told from chance. a becomes the default of `biped.py`; the two additions stay available as options, because `ppo.py` is the one of lesson 01 (root test `test_the_lessons_share_the_same_ppo`); version c is removed. The limit on the change of the policy almost never acted here: batches skipped in 9 to 11 updates out of 305 for b. On the pendulum, it was needed when the noise became small; here the noise stays above 0.45.
+
+  **Check made before concluding.** Version a has RSL-RL's settings, but its reward per action was lower at the end of the 20 M steps (2.01 to 2.04 against 2.20 for the runs of 2026-12-15). The parts were swapped (`portage-bipede/cross.py`), mean reward per action over the last 10 updates:
+
+  | PPO | Environment | Seeds | Mean | Standard deviation |
+  |---|---|---|---|---|
+  | RSL-RL | prototype | 2.133, 2.151 | 2.14 | 0.01 |
+  | RSL-RL | lesson 02 | 2.220, 2.189 | 2.20 | 0.02 |
+  | by hand | prototype | 2.199, 2.179, 2.272, 2.211, 2.272 | 2.23 | 0.04 |
+  | by hand | lesson 02 | 2.042, 2.010, 2.040, 1.791, 2.254, 2.262, 2.086, 2.218, 2.239, 2.034, 2.102, 2.158 | 2.10 | 0.13 |
+
+  Each part is as good as RSL-RL's when used with the other. On the same states and the same actions, both environments answer the same (`portage-bipede/same_env.py`, 1 536 000 actions: the same 1 075 ends, rewards within 0.03, usually within 0.00002). So no error was found. The last line is still lower, because of a few slow seeds; chance is the most likely reason, but these numbers do not prove it. Step 5 decides, with 50 M steps and the goal set beforehand.
+  To remember: between two seeds, the result after 20 M steps varies by about 6 %. Three seeds cannot show smaller gains (tasks 4 and 5).

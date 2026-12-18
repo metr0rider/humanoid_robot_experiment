@@ -63,7 +63,6 @@ class Settings:
     max_change: float = 0.02  # a batch is skipped while the policy is further than this from the one that collected
     value_weight: float = 0.5  # weight of the error of the critic in the total loss
     entropy_weight: float = 0.0  # bonus for keeping some noise in the actions; 0 = no bonus
-    critic_always: bool = False  # being compared: the critic also learns on the skipped batches
 
     def check(self, num_envs: int) -> None:
         """Refuse impossible settings before the training starts."""
@@ -290,21 +289,18 @@ def update(policy: Policy, optimizer: torch.optim.Optimizer, data: Collection, s
         for batch in order.tensor_split(settings.batches):
             log_probs = log_probability(actions[batch], policy.actor(obs[batch]), policy.log_std)
             # The first batch always passes: the policy has not changed yet.
-            if too_far := bool(policy_change(log_probs, old_log_probs[batch]) > settings.max_change):
+            if policy_change(log_probs, old_log_probs[batch]) > settings.max_change:
                 # Too far already: skip this batch, for the actor and for the critic.
                 # The next one is tried: on other observations, the policy may
                 # have moved less.
-                if not settings.critic_always:
-                    continue
-            batches_used += not too_far
+                continue
+            batches_used += 1
             loss_actor = actor_loss(log_probs, old_log_probs[batch], advantages[batch], settings.clip)
             loss_critic = critic_loss(policy.value(obs[batch]), targets[batch])
             # The entropy measures the amount of noise: for a bell curve, it is
             # log_std plus a constant, which changes nothing in the learning.
             entropy = policy.log_std.sum()
-            loss = settings.value_weight * loss_critic
-            if not too_far:
-                loss = loss + loss_actor - settings.entropy_weight * entropy
+            loss = loss_actor + settings.value_weight * loss_critic - settings.entropy_weight * entropy
 
             optimizer.zero_grad()  # forget the gradients of the previous batch
             loss.backward()  # compute how each weight changes the loss

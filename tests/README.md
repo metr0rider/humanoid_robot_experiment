@@ -24,7 +24,7 @@ short training) are skipped; run them with `python -m pytest -m heavy`. These
 settings are in [`pytest.ini`](../pytest.ini). The JAX examples of
 [`jax-examples/`](../jax-examples/) are not tested: they are not maintained.
 
-Expected output: a last line such as `84 passed, 2 deselected in 39.43s`, with no `failed` and
+Expected output: a last line such as `85 passed, 2 deselected in 42.07s`, with no `failed` and
 no `error`; `deselected` counts the heavy tests, skipped on purpose.
 
 If PyTorch is not installed, the tests of `test_check_setup.py` are
@@ -203,6 +203,13 @@ comparisons are here because a lesson reads nothing outside its own folder.
   60 actions recorded with `scripts/train_biped.py` in the environment of
   lesson 02: same fall, at the same action, and the same observations and
   rewards at the beginning.
+
+## `test_lesson_ppo.py`
+
+- **`test_the_lessons_share_the_same_ppo`**: lessons 01 and 02 each have a copy
+  of `ppo.py`. Apart from the comments, the messages and the size of the
+  networks, the code must be the same: a correction made in one copy has to be
+  made in the other.
 
 ## `test_lessons_run.py`
 

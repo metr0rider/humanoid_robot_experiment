@@ -133,21 +133,6 @@ def test_a_policy_that_moved_too_far_stops_changing():
     assert 0 < used[1] < 0.5
 
 
-def test_the_critic_can_learn_on_the_skipped_batches():
-    torch.manual_seed(0)
-    policy = ppo.Policy(1, 1)
-    data, _ = ppo.collect(CountingEnv(), policy, torch.zeros(2, 1), steps=8)
-    optimizer = torch.optim.Adam(policy.parameters(), lr=0.05)
-    before = [weights.clone() for weights in (*policy.actor.parameters(), policy.log_std)]
-    critic = policy.critic[0].weight.clone()
-    # Every collected action is said to have been much more likely: too far from the start.
-    data.log_probs = data.log_probs + 5
-    numbers = ppo.update(policy, optimizer, data, ppo.Settings(critic_always=True))
-    assert numbers["batches_used"] == 0
-    assert all(torch.equal(x, y) for x, y in zip(before, (*policy.actor.parameters(), policy.log_std)))
-    assert not torch.equal(policy.critic[0].weight, critic)
-
-
 @pytest.mark.parametrize("advantage, more_likely", [(1.0, True), (-1.0, False)])
 def test_learning_makes_good_actions_more_likely(advantage, more_likely):
     torch.manual_seed(0)

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import math
 import sys
 import time
 from dataclasses import asdict, fields
@@ -26,8 +27,11 @@ import ppo
 HERE = Path(__file__).resolve().parent
 TRAINED = HERE / "checkpoints" / "policy.npz"  # what you train yourself
 
-# The settings of PPO for this robot; the others are those of lesson 01.
-SETTINGS = ppo.Settings(gamma=0.99, entropy_weight=0.005)
+# The settings of PPO for this robot; the others are those of lesson 01. The
+# pendulum needed two additions to learn: smaller rewards, and a limit on the
+# change of the policy. Compared on the biped, they brought no clear gain: they
+# are turned off here (1 changes nothing, and nothing is above inf, infinity).
+SETTINGS = ppo.Settings(gamma=0.99, entropy_weight=0.005, reward_scale=1.0, max_change=math.inf)
 
 
 # --- Which files -------------------------------------------------------------
@@ -162,10 +166,9 @@ SETTINGS_HELP = {
     "gamma": "how much the future counts, from 0 to 1; closer to 1 looks further ahead",
     "gae_lambda": "how far the real rewards are followed before trusting the critic, from 0 to 1",
     "clip": "beyond this change in the probability of an action, the actor gains nothing more; 0.2 is 20 percent",
-    "max_change": "a batch is skipped while the policy has moved further than this during the update",
+    "max_change": "a batch is skipped while the policy has moved further than this during the update; inf is no limit",
     "value_weight": "weight of the error of the critic in the total loss",
     "entropy_weight": "bonus for keeping some noise in the actions; 0 is no bonus",
-    "critic_always": "the critic also learns on the skipped batches",
 }
 
 EXAMPLES = """examples:
@@ -202,12 +205,9 @@ def command_line() -> argparse.ArgumentParser:
     # One option per setting of PPO, with its type and default value: gae_lambda gives --gae-lambda.
     group = command.add_argument_group("settings of PPO")
     for name, value in asdict(SETTINGS).items():
-        option, text = "--" + name.replace("_", "-"), SETTINGS_HELP[name] + " (default: %(default)s)"
-        if isinstance(value, bool):  # a yes or no, without a value
-            group.add_argument(option, action="store_true", help=text)
-        else:
-            group.add_argument(option, type=type(value), default=value,
-                               metavar="N" if isinstance(value, int) else "X", help=text)
+        group.add_argument("--" + name.replace("_", "-"), type=type(value), default=value,
+                           metavar="N" if isinstance(value, int) else "X",
+                           help=SETTINGS_HELP[name] + " (default: %(default)s)")
 
     # The general help also shows the options of the command: one page for everything.
     parser.epilog = "\n".join([command.format_help(), EXAMPLES])
