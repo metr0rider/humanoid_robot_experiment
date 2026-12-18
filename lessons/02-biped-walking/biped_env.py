@@ -252,11 +252,11 @@ class BipedEnv:
           it is already the first one of the new episode;
         - reward: the score of this step;
         - failed: the episode is over, and nothing more could be won: the robot
-          fell, or its simulation diverged (gave impossible numbers). For now,
-          the end of the 16 seconds is counted here too, as in the first
-          version of this training: the two are compared before changing it;
-        - timed_out: the episode stopped although the robot could have gone on.
-          For now, never;
+          fell, or its simulation diverged (gave impossible numbers);
+        - timed_out: the 16 seconds are over. The episode stopped although the
+          robot could have gone on: the learner still counts what it would
+          have won next. The first version of this training counted it as a
+          failure; both were measured (documentation/features/portage-bipede.md);
         - final_obs: the observation before the new start. The same as obs,
           except when the episode has just ended.
         """
@@ -282,8 +282,8 @@ class BipedEnv:
         score = torch.where(diverged, -FALL_PENALTY, score)
         final_obs = torch.where(diverged[:, None], 0.0, observe(self.positions, self.speeds))
 
-        failed = fallen | diverged | time_over
-        timed_out = torch.zeros_like(failed)
+        failed = fallen | diverged
+        timed_out = time_over
         self._restart(failed | timed_out)
         return observe(self.positions, self.speeds), score, failed, timed_out, final_obs
 

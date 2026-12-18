@@ -80,7 +80,7 @@ Answered by Antoine on 2026-12-17 (every proposal accepted):
 | 8 | The `.npz` file holds the actor, the critic and `log_std`, and is read back identically | Quick tests `test_saved_weights_give_the_same_actions`, `test_the_file_can_be_read_without_pytorch` (`test_ppo.py`); read by `choix-pile/evaluate.py` too | ✅ proven on 2026-12-17 |
 | 9 | The three versions of Q4 are measured on 3 seeds, with the same evaluator; the choice follows the rule written beforehand | Table in Notes (step 4), logs in `portage-bipede/ppo-comparison/` | ✅ proven on 2026-12-17 |
 | 10 | The exact port (time limit treated as a failure, as in JAX) reaches the goal of Q3 | 3 trainings of 50 M steps, evaluator | ✅ proven 2026-12-18 (step 5: no fall in 30 episodes, mean return 1 953.3, 151 000 steps/s) |
-| 11 | The time limit separated from the fall is measured against criterion 10, same seeds and same steps; it is kept if the goal of Q3 is still reached | 3 trainings of 50 M steps, evaluator, table and logs | ⬜ |
+| 11 | The time limit separated from the fall is measured against criterion 10, same seeds and same steps; it is kept if the goal of Q3 is still reached | 3 trainings of 50 M steps, evaluator, table and logs | ✅ proven 2026-12-18 (step 6: no fall in 30 episodes, mean return 2 060.3 against 1 953.3, 151 000 steps/s; kept) |
 | 12 | Wrong options, missing files and the absence of GPU or screen give a clear message; an earlier result is never lost | Quick tests of `test_biped.py` for `train` (done on 2026-12-17); screen and missing weights: with `render`, step 7 | ⬜ |
 | 13 | Memory used by the GPU and speed are noted for fewer environments (256) (EF-07) | Measure, in Notes (step 3) | ✅ proven on 2026-12-17 |
 | 14 | `render` shows the trained biped at real speed; the window closes without freezing | Antoine watches | ⬜ |
@@ -95,7 +95,7 @@ EQ-02 (secrets) and EQ-13 (alt texts): nothing specific here. EQ-11 (x86): miles
 - [x] Step 3 — `ppo.py` (copy, size of the networks, version c as an option) and `biped.py train`; short training, speed and memory with 1 024 and 256 environments (criteria 8, 12, 13)
 - [x] Step 4 — Comparison of the three versions of the PPO, 9 trainings of 20 M steps, choice by the rule of Q4; what is not kept is removed from the code (criterion 9; about 1 h of computation)
 - [x] Step 5 — The exact port measured: 3 trainings of 50 M steps, goal of Q3 (criterion 10; about 45 min)
-- [ ] Step 6 — Time limit separated from the fall: one change in the environment, its test, 3 trainings of 50 M steps (criterion 11; about 45 min)
+- [x] Step 6 — Time limit separated from the fall: one change in the environment, its test, 3 trainings of 50 M steps (criterion 11; about 45 min)
 - [ ] Step 7 — `biped.py render`; Antoine trains if they wish, and watches (criterion 14)
 - [ ] Step 8 — Documentation: D-039 completed with the result of step 4, note on `reset_data` corrected, `rules.md` and `AGENTS.md`; ruff, all the tests quick and heavy (criterion 15)
 
@@ -147,3 +147,13 @@ If a goal is missed (steps 5 and 6): stop, look for the cause with the JAX and R
   | Mean | 0/30 | **1 953.3** | 1.59 to 1.63 | **151 000 steps/s** | 5.5 min |
 
   **Goal of Q3 reached**: no fall in 30 episodes; mean return 1 953.3, 0.4 % below RSL-RL's 1 960.3 (goal: at least 1 764); 151 000 steps/s, three times the goal of 50 000 and 2.5 times RSL-RL's 60 000 (5.5 min per training against 13.5 to 14 min). The seeds are within 2 % of each other. The doubt of step 4 is lifted: at 50 M steps, the hand-written PPO on the lesson's environment does as well as RSL-RL. The robot walks a little more slowly than with RSL-RL (1.59 to 1.63 m/s against 1.65 to 1.81).
+- Step 6 (2026-12-18): the end of the 16 seconds is now `timed_out` and no longer `failed` (`biped_env.BipedEnv.step`; tests `test_the_time_limit_ends_the_episode_without_penalty` and `test_a_fall_at_the_last_action_is_a_fall`, which fail with the code of step 5). Same command, same seeds, same steps as step 5; weights of seed 1, logs and evaluation in `portage-bipede/time-limit/`.
+
+  | Seed | Falls | Mean return, step 5 | Mean return, step 6 | Speed (m/s), step 6 | Training speed |
+  |---|---|---|---|---|---|
+  | 1 | 0/10 | 1 971.6 | 2 047.0 | 1.61 | 150 500 steps/s |
+  | 2 | 0/10 | 1 954.1 | 2 071.4 | 1.55 | 151 300 steps/s |
+  | 3 | 0/10 | 1 934.2 | 2 062.5 | 1.61 | 151 100 steps/s |
+  | Mean | 0/30 | 1 953.3 | **2 060.3** | 1.55 to 1.61 | **151 000 steps/s** |
+
+  **Goal of Q3 still reached, so the change is kept.** The mean return is 5.5 % higher, and each seed is higher than the best seed of step 5: unlike the gaps of step 4, this one is larger than the spread between seeds. The robot does not walk faster (1.55 to 1.61 m/s against 1.59 to 1.63): the gain comes from the other terms of the reward. The clearest change is in the noise of the actions at the end of the training: 0.07 to 0.20, against 1.08 to 1.39 at step 5. A likely reading, not proven: when the end of the 16 seconds counted as a failure, the critic could not predict the value of a state without knowing the time left, which it does not see; its errors kept the advantages noisy, so the policy never became sure of its actions. The critic loss at the end supports it (0.006 to 0.22, against 355 to 478). On the pendulum (D-039), a noise this small made the training unstable; here no update went wrong, and the evaluation shows no fall.

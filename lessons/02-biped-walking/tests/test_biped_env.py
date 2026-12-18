@@ -256,8 +256,9 @@ def test_the_time_limit_ends_the_episode_without_penalty(gpu):
     _, _, failed, timed_out, _ = env.step(still(env))
     assert not (failed | timed_out).any()
     obs, score, failed, timed_out, final_obs = env.step(still(env))
-    assert (failed | timed_out).tolist() == [True, False]
-    assert not (failed & timed_out).any()
+    # Not a failure: the learner will still count what robot 0 could have won next.
+    assert timed_out.tolist() == [True, False]
+    assert not failed.any()
     assert score[0] > 0
     assert not torch.equal(obs[0], final_obs[0]) and torch.equal(obs[1], final_obs[1])
     assert is_a_start(env, 0)
@@ -270,7 +271,8 @@ def test_a_fall_at_the_last_action_is_a_fall(gpu):
     tilt(env, 0, pitch=1.2)
     env.falling_steps[0] = benv.FALL_STEPS - 1
     _, score, failed, timed_out, _ = env.step(still(env))
-    assert failed[0] and not timed_out[0]
+    assert failed.tolist() == [True, False]
+    assert timed_out.tolist() == [False, True]
     assert score[0] < -9 and score[1] > 0
     assert env.take_counts() == {"falls": 1, "time_limits": 1, "diverged": 0}
 
