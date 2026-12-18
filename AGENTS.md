@@ -31,7 +31,7 @@ Lire, dans cet ordre : `documentation/rules.md` → `documentation/pilotage/task
 
 ## Source de vérité
 
-Les modèles MJCF de `models/` (le robot simulé) et les constantes de `scripts/train_biped.py` qui en dépendent ; pour la leçon 02, sa copie `lessons/02-biped-walking/biped.xml` et les constantes en tête de `biped_env.py` — détail et commandes dans `documentation/rules.md`.
+Les modèles MJCF de `models/` (le robot simulé) et les constantes de `scripts/train_biped.py` qui en dépendent ; pour la leçon 02, sa copie `lessons/02-biped-walking/biped.xml` et les constantes et réglages par défaut (`RewardSettings`, `FallSettings`) en tête de `biped_env.py` — détail et commandes dans `documentation/rules.md`.
 
 ## Technologies
 

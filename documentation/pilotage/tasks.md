@@ -14,7 +14,7 @@
   - [x] Step 3 — Position of the feet from the angles
   - [x] Step 4 — The three new terms: steps, lifted feet, symmetry
   - [x] Step 5 — Measures: defaults against the port, the three terms on
-  - [ ] Step 6 — Documentation and checks
+  - [x] Step 6 — Documentation and checks
 
 ## 🐛 Open bugs (Bugs ouverts)
 

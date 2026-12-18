@@ -37,6 +37,8 @@ python lessons/01-reinforcement-learning-pendulum/evaluate.py           # --nati
 # Lesson 02 (biped, PPO by hand): train, watch; all the options with -h
 python lessons/02-biped-walking/biped.py train      # about 5.5 min on the Jetson
 python lessons/02-biped-walking/biped.py render     # needs a screen; train first: no weights come with the lesson
+python lessons/02-biped-walking/biped.py train --step-points 0.5 --symmetry-cost 0.2   # a reward setting changed;
+                                                    # all the settings are kept in checkpoints/policy.json (D-042)
 
 # The first biped, in a JAX environment (overwrites scripts/biped_policy.npz)
 python scripts/train_biped.py --train --steps 20000000

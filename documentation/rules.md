@@ -70,7 +70,7 @@ After any change to a file in `models/`, from the root of the repository:
 2. For `bipede.xml`: update the constants of `train_biped.py` listed above if the joints, actuators or posture change.
 3. For `bipede.xml`: a short training run (`python scripts/train_biped.py --train --steps 1000000`, with agreement since it overwrites the policy) must run without any `nan` value in the log.
 
-Lesson 02 has its own copy, `lessons/02-biped-walking/biped.xml`, with the solver settings of D-003 written in it (D-009); its constants are at the top of `biped_env.py`. `tests/test_lesson_models.py` checks that it still moves as `models/bipede.xml`: change both, or say in the lesson what differs. After a change: `python -m pytest -m heavy lessons/02-biped-walking`, then a short training, `python lessons/02-biped-walking/biped.py train --steps 2000000`, with no diverged simulation in the log.
+Lesson 02 has its own copy, `lessons/02-biped-walking/biped.xml`, with the solver settings of D-003 written in it (D-009); its constants and the default settings of the reward and of the fall (`RewardSettings`, `FallSettings`, D-042) are at the top of `biped_env.py`. `tests/test_lesson_models.py` checks that it still moves as `models/bipede.xml`: change both, or say in the lesson what differs. After a change: `python -m pytest -m heavy lessons/02-biped-walking`, then a short training, `python lessons/02-biped-walking/biped.py train --steps 2000000`, with no diverged simulation in the log.
 
 ## AI autonomy (Autonomie de l'IA)
 

@@ -80,7 +80,7 @@ Without object: accessibility and screen sizes (no new screen; the window is unc
 - [x] Step 3 — Position of the feet from the angles (forward position, height of the sole). Test: criterion 6
 - [x] Step 4 — The three new terms in `BipedEnv`: memory per robot (which foot is ahead, time since the last step, largest gap, time in the air), step points, lift points, symmetry cost; memory cleared at each new start. Tests: criteria 7, 8, 8b
 - [x] Step 5 — Measures: one training with the defaults compared with the port (criterion 11); one training with the three terms on, speed and absence of nan (criterion 10); logs in `reglages-recompense/`, numbers here
-- [ ] Step 6 — Documentation: decision on the settings file in `architecture.md`, `AGENTS.md` (source of truth: the settings in `biped_env.py`), `dev.md` and the docstrings if a command changes; ruff, quick and heavy tests (criterion 12)
+- [x] Step 6 — Documentation: decision on the settings file in `architecture.md`, `AGENTS.md` (source of truth: the settings in `biped_env.py`), `dev.md` and the docstrings if a command changes; ruff, quick and heavy tests (criterion 12)
 
 ## Notes / Decisions
 
@@ -102,3 +102,6 @@ Out of scope: the target speed (task 5), the gait measures of the evaluation (ta
   | `--step-points 0.5 --lift-points 1 --symmetry-cost 0.2` (`walk-terms/`) | 0/10 | 1.706 | 2 017.5 | 152 563 | 2.50 | 0.62 | 0.66 | 0.52 m, 0.32 s | 0.69 m, 0.48 s |
 
   The defaults give the result of the port within the spread between seeds (−2.4 % for the same seed; two GPU trainings with the same seed are not identical). With the three terms on, the training runs at the same speed, without nan, and the robot still walks without falling. All three robots limp: the steps with the right foot in front are longer and slower. With the terms on, the difference between steps drops from 1.17 to 0.66 and the lift time rises, but on one seed only, with small settings chosen without trying: no conclusion yet, it is the work of the exploration and of task 5.
+
+  Watched by Antoine with `render` (2026-12-19): both robots limp, the one of `walk-terms/` less.
+- Step 6 (2026-12-19): decision D-042 in `architecture.md` (settings of the reward and of the fall, `policy.json` next to the weights); `AGENTS.md` and `rules.md` (source of truth: the constants and the default settings at the top of `biped_env.py`), `dev.md` (an example with a setting), `context.md` (`policy.json`, the options). The docstrings were written at steps 1 to 4. Tests: root quick 85 passed, heavy 2 passed; lesson 02 quick 155 passed, heavy 21 passed; ruff passes (criterion 12).
