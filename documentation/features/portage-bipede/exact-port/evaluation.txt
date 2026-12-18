@@ -1,0 +1,3 @@
+seed1.npz: falls 0/10 | mean length 800 steps (16.0 s) | mean forward speed 1.621 m/s (min 1.584, max 1.641) | mean return 1971.6 (min 1967.0, max 1978.1)
+seed2.npz: falls 0/10 | mean length 800 steps (16.0 s) | mean forward speed 1.588 m/s (min 1.564, max 1.607) | mean return 1954.1 (min 1943.7, max 1963.5)
+seed3.npz: falls 0/10 | mean length 800 steps (16.0 s) | mean forward speed 1.630 m/s (min 1.620, max 1.643) | mean return 1934.2 (min 1928.8, max 1943.1)

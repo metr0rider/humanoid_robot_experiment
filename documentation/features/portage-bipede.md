@@ -79,7 +79,7 @@ Answered by Antoine on 2026-12-17 (every proposal accepted):
 | 7 | MuJoCo Warp and native MuJoCo give the same beginning of episode | Heavy test `test_the_beginning_of_an_episode_follows_native_mujoco` (0.4 s, feet on the ground, gap below 0.005) | ✅ proven on 2026-12-17 |
 | 8 | The `.npz` file holds the actor, the critic and `log_std`, and is read back identically | Quick tests `test_saved_weights_give_the_same_actions`, `test_the_file_can_be_read_without_pytorch` (`test_ppo.py`); read by `choix-pile/evaluate.py` too | ✅ proven on 2026-12-17 |
 | 9 | The three versions of Q4 are measured on 3 seeds, with the same evaluator; the choice follows the rule written beforehand | Table in Notes (step 4), logs in `portage-bipede/ppo-comparison/` | ✅ proven on 2026-12-17 |
-| 10 | The exact port (time limit treated as a failure, as in JAX) reaches the goal of Q3 | 3 trainings of 50 M steps, evaluator | ⬜ |
+| 10 | The exact port (time limit treated as a failure, as in JAX) reaches the goal of Q3 | 3 trainings of 50 M steps, evaluator | ✅ proven 2026-12-18 (step 5: no fall in 30 episodes, mean return 1 953.3, 151 000 steps/s) |
 | 11 | The time limit separated from the fall is measured against criterion 10, same seeds and same steps; it is kept if the goal of Q3 is still reached | 3 trainings of 50 M steps, evaluator, table and logs | ⬜ |
 | 12 | Wrong options, missing files and the absence of GPU or screen give a clear message; an earlier result is never lost | Quick tests of `test_biped.py` for `train` (done on 2026-12-17); screen and missing weights: with `render`, step 7 | ⬜ |
 | 13 | Memory used by the GPU and speed are noted for fewer environments (256) (EF-07) | Measure, in Notes (step 3) | ✅ proven on 2026-12-17 |
@@ -94,7 +94,7 @@ EQ-02 (secrets) and EQ-13 (alt texts): nothing specific here. EQ-11 (x86): miles
 - [x] Step 2 — `biped_env.py`: observation, reward, fall, ends, complete restart recorded as a CUDA graph, count of the diverged simulations; compared with the JAX recording and with native MuJoCo (criteria 2 to 7)
 - [x] Step 3 — `ppo.py` (copy, size of the networks, version c as an option) and `biped.py train`; short training, speed and memory with 1 024 and 256 environments (criteria 8, 12, 13)
 - [x] Step 4 — Comparison of the three versions of the PPO, 9 trainings of 20 M steps, choice by the rule of Q4; what is not kept is removed from the code (criterion 9; about 1 h of computation)
-- [ ] Step 5 — The exact port measured: 3 trainings of 50 M steps, goal of Q3 (criterion 10; about 45 min)
+- [x] Step 5 — The exact port measured: 3 trainings of 50 M steps, goal of Q3 (criterion 10; about 45 min)
 - [ ] Step 6 — Time limit separated from the fall: one change in the environment, its test, 3 trainings of 50 M steps (criterion 11; about 45 min)
 - [ ] Step 7 — `biped.py render`; Antoine trains if they wish, and watches (criterion 14)
 - [ ] Step 8 — Documentation: D-039 completed with the result of step 4, note on `reset_data` corrected, `rules.md` and `AGENTS.md`; ruff, all the tests quick and heavy (criterion 15)
@@ -137,3 +137,13 @@ If a goal is missed (steps 5 and 6): stop, look for the cause with the JAX and R
 
   Each part is as good as RSL-RL's when used with the other. On the same states and the same actions, both environments answer the same (`portage-bipede/same_env.py`, 1 536 000 actions: the same 1 075 ends, rewards within 0.03, usually within 0.00002). So no error was found. The last line is still lower, because of a few slow seeds; chance is the most likely reason, but these numbers do not prove it. Step 5 decides, with 50 M steps and the goal set beforehand.
   To remember: between two seeds, the result after 20 M steps varies by about 6 %. Three seeds cannot show smaller gains (tasks 4 and 5).
+- Step 5 (2026-12-18): the exact port, `python biped.py train --steps 50000000 --seed N`, run one at a time, then `choix-pile/evaluate.py`. Weights of seed 1, the three logs and the evaluation in `portage-bipede/exact-port/`.
+
+  | Seed | Falls | Mean return | Speed (m/s) | Training speed | Duration |
+  |---|---|---|---|---|---|
+  | 1 | 0/10 | 1 971.6 | 1.62 | 151 500 steps/s | 330 s |
+  | 2 | 0/10 | 1 954.1 | 1.59 | 149 600 steps/s | 334 s |
+  | 3 | 0/10 | 1 934.2 | 1.63 | 151 900 steps/s | 329 s |
+  | Mean | 0/30 | **1 953.3** | 1.59 to 1.63 | **151 000 steps/s** | 5.5 min |
+
+  **Goal of Q3 reached**: no fall in 30 episodes; mean return 1 953.3, 0.4 % below RSL-RL's 1 960.3 (goal: at least 1 764); 151 000 steps/s, three times the goal of 50 000 and 2.5 times RSL-RL's 60 000 (5.5 min per training against 13.5 to 14 min). The seeds are within 2 % of each other. The doubt of step 4 is lifted: at 50 M steps, the hand-written PPO on the lesson's environment does as well as RSL-RL. The robot walks a little more slowly than with RSL-RL (1.59 to 1.63 m/s against 1.65 to 1.81).
