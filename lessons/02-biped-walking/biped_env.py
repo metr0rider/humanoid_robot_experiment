@@ -12,7 +12,8 @@ actions, 16 seconds. Then the robot is put back on its feet.
 
 The file has two parts:
 - the rules, written with PyTorch only: observation, reward, fall, starting
-  postures;
+  postures. The numbers of the reward and of the fall are settings, that
+  `python biped.py train` lets you change (RewardSettings, FallSettings);
 - BipedEnv: a batch of bipeds simulated together on the GPU with MuJoCo Warp.
   It holds no knowledge about the learning: see ppo.py for that.
 
@@ -27,7 +28,9 @@ joints in biped.xml:
 
 from __future__ import annotations  # lets us write types like tuple[int, int] in signatures
 
+import math
 import sys
+from dataclasses import dataclass, fields
 from pathlib import Path
 
 import mujoco
@@ -48,25 +51,73 @@ JOINTS = slice(3, 9)  # columns 3 to 8
 STANDING_HEIGHT = 0.745  # height of the pelvis when the robot stands (m), the same value as in biped.xml
 OBS_LIMIT = 10.0  # no number of an observation goes beyond this
 
-# The fall: pelvis too low, or too much leaning, for 3 actions in a row.
-LOWEST_HEIGHT = 0.5  # m
-LARGEST_PITCH = 0.7  # rad, 40 degrees
-FALL_STEPS = 3
-FALL_PENALTY = 10.0  # points lost
-
-# The reward (see reward below).
-PITCH_STRICTNESS = 3.0
-HEIGHT_STRICTNESS = 12.0
-ALIVE_POINTS = 0.5
-SPEED_POINTS = 1.5  # points for each m/s forward
-SLOWEST, FASTEST = -0.5, 1.5  # m/s: going faster than 1.5 m/s brings nothing more
-ORDER_COST = 0.015
-ROCKING_COST = 0.05
-
 # The starting posture: knees slightly bent, legs slightly apart (rad).
 START_JOINTS = (0.03, 0.12, -0.08, -0.03, 0.12, -0.08)
 START_JOINTS_SPREAD = 0.01
 START_PITCH_SPREAD = 0.015
+
+
+@dataclass(frozen=True)  # frozen: the settings cannot be changed by mistake during a training
+class RewardSettings:
+    """The numbers of the reward (see reward below). 0 switches a term off.
+
+    The default values are those of the lesson. Each one is also an option of
+    `python biped.py train`: --speed-points 2 changes speed_points.
+    """
+
+    pitch_strictness: float = 3.0  # how fast the points drop when the torso leans
+    height_strictness: float = 12.0  # how fast the points drop when the pelvis is not at its standing height
+    alive_points: float = 0.5  # points for each step, standing still included
+    speed_points: float = 1.5  # points for each m/s forward
+    slowest: float = -0.5  # m/s: going back faster than this costs nothing more
+    fastest: float = 1.5  # m/s: going faster than this brings nothing more
+    order_cost: float = 0.015  # cost of strong orders to the motors
+    rocking_cost: float = 0.05  # cost of rocking the torso back and forth
+
+    def check(self) -> None:
+        """Stop with ValueError if a setting is impossible."""
+        check_numbers(self)
+        for name in "pitch_strictness", "height_strictness", "order_cost", "rocking_cost":
+            if getattr(self, name) < 0:
+                raise ValueError(f"{name} cannot be negative, not {getattr(self, name)}: 0 switches it off.")
+        if self.slowest >= self.fastest:
+            raise ValueError(f"slowest ({self.slowest}) must be lower than fastest ({self.fastest}).")
+
+
+@dataclass(frozen=True)
+class FallSettings:
+    """When a robot has fallen: pelvis too low, or too much leaning, for fall_steps actions in a row."""
+
+    lowest_height: float = 0.5  # m, height of the pelvis
+    largest_pitch: float = 0.7  # rad, 40 degrees
+    fall_steps: int = 3  # actions in a row
+    fall_penalty: float = 10.0  # points lost
+
+    def check(self) -> None:
+        """Stop with ValueError if a setting is impossible."""
+        check_numbers(self)
+        if not 0 < self.lowest_height < STANDING_HEIGHT:
+            raise ValueError(f"lowest_height must be between 0 and the standing height {STANDING_HEIGHT} m, "
+                             f"not {self.lowest_height}.")
+        if not 0 < self.largest_pitch <= math.pi:
+            raise ValueError(f"largest_pitch must be between 0 and pi (3.14) rad, not {self.largest_pitch}.")
+        if self.fall_steps < 1:
+            raise ValueError(f"fall_steps must be at least 1, not {self.fall_steps}.")
+        if self.fall_penalty < 0:
+            raise ValueError(f"fall_penalty cannot be negative, not {self.fall_penalty}: 0 switches it off.")
+
+
+def check_numbers(settings) -> None:
+    """Stop with ValueError if a setting is not a number of its type, or is nan or infinite."""
+    for field in fields(settings):
+        value = getattr(settings, field.name)
+        # bool is a kind of int in Python: True would pass for 1.
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"{field.name} must be a number, not {value!r}.")
+        if field.type == "int" and not isinstance(value, int):
+            raise ValueError(f"{field.name} must be a whole number, not {value}.")
+        if not math.isfinite(value):
+            raise ValueError(f"{field.name} must be a finite number, not {value}.")
 
 
 def load_model(path: Path = MODEL_PATH) -> mujoco.MjModel:
@@ -117,8 +168,10 @@ def orders_of(action: torch.Tensor) -> torch.Tensor:
     return torch.tanh(action)
 
 
-def reward(positions: torch.Tensor, speeds: torch.Tensor, orders: torch.Tensor) -> torch.Tensor:
-    """The score of each robot for one step: at most 2.75, upright at 1.5 m/s or more.
+def reward(positions: torch.Tensor, speeds: torch.Tensor, orders: torch.Tensor,
+           settings: RewardSettings = RewardSettings()) -> torch.Tensor:
+    """The score of each robot for one step. With the default settings: at most
+    2.75, upright at 1.5 m/s or more.
 
     Going forward brings points, but they are multiplied by two numbers between
     0 and 1: `upright` is 1 when the torso is vertical, `tall` is 1 when the
@@ -128,22 +181,24 @@ def reward(positions: torch.Tensor, speeds: torch.Tensor, orders: torch.Tensor) 
     Two small costs are taken away: strong orders to the motors, and rocking
     the torso back and forth.
     """
-    upright = torch.exp(-PITCH_STRICTNESS * positions[:, PITCH] ** 2)
-    tall = torch.exp(-HEIGHT_STRICTNESS * (height_of(positions) - STANDING_HEIGHT) ** 2)
-    progress = ALIVE_POINTS + SPEED_POINTS * speeds[:, X].clamp(SLOWEST, FASTEST)
-    costs = ORDER_COST * (orders**2).sum(dim=1) + ROCKING_COST * speeds[:, PITCH] ** 2
+    s = settings
+    upright = torch.exp(-s.pitch_strictness * positions[:, PITCH] ** 2)
+    tall = torch.exp(-s.height_strictness * (height_of(positions) - STANDING_HEIGHT) ** 2)
+    progress = s.alive_points + s.speed_points * speeds[:, X].clamp(s.slowest, s.fastest)
+    costs = s.order_cost * (orders**2).sum(dim=1) + s.rocking_cost * speeds[:, PITCH] ** 2
     return upright * tall * progress - costs
 
 
-def is_falling(positions: torch.Tensor) -> torch.Tensor:
+def is_falling(positions: torch.Tensor, fall: FallSettings = FallSettings()) -> torch.Tensor:
     """True for each robot whose pelvis is too low, or that leans too much."""
-    return (height_of(positions) < LOWEST_HEIGHT) | (positions[:, PITCH].abs() > LARGEST_PITCH)
+    return (height_of(positions) < fall.lowest_height) | (positions[:, PITCH].abs() > fall.largest_pitch)
 
 
-def count_falling_steps(falling_steps: torch.Tensor, positions: torch.Tensor) -> torch.Tensor:
+def count_falling_steps(falling_steps: torch.Tensor, positions: torch.Tensor,
+                        fall: FallSettings = FallSettings()) -> torch.Tensor:
     """One more action spent falling, or back to 0 if the robot caught itself."""
     # where(condition, a, b) takes a where the condition is true, b elsewhere.
-    return torch.where(is_falling(positions), falling_steps + 1, 0)
+    return torch.where(is_falling(positions, fall), falling_steps + 1, 0)
 
 
 def has_diverged(positions: torch.Tensor, speeds: torch.Tensor) -> torch.Tensor:
@@ -155,15 +210,15 @@ def has_diverged(positions: torch.Tensor, speeds: torch.Tensor) -> torch.Tensor:
     return ~(torch.isfinite(positions) & torch.isfinite(speeds)).all(dim=1)
 
 
-def how_episodes_end(falling_steps: torch.Tensor, steps: torch.Tensor,
-                     diverged: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+def how_episodes_end(falling_steps: torch.Tensor, steps: torch.Tensor, diverged: torch.Tensor,
+                     fall: FallSettings = FallSettings()) -> tuple[torch.Tensor, torch.Tensor]:
     """Which robots have just fallen, and which have reached the end of the 16 seconds.
 
-    A robot falls after FALL_STEPS actions in a row spent falling. A fall at
+    A robot falls after fall.fall_steps actions in a row spent falling. A fall at
     the last action is a fall, not the end of the time. A diverged simulation
     is neither.
     """
-    fallen = (falling_steps >= FALL_STEPS) & ~diverged
+    fallen = (falling_steps >= fall.fall_steps) & ~diverged
     time_over = (steps >= EPISODE_STEPS) & ~fallen & ~diverged
     return fallen, time_over
 
@@ -274,9 +329,11 @@ class BipedEnv:
     obs_dim = OBS_DIM
     action_dim = ACTION_DIM
 
-    def __init__(self, num_envs: int, seed: int = 0, use_graph: bool = True):
+    def __init__(self, num_envs: int, seed: int = 0, use_graph: bool = True,
+                 reward: RewardSettings = RewardSettings(), fall: FallSettings = FallSettings()):
         """Put `num_envs` bipeds on the GPU.
 
+        reward, fall: the settings of the exercise; checked here (ValueError).
         use_graph: replay the physics and the restarts as CUDA graphs (lesson
         00). Only the tests set it to False, to check that the result is the same.
         """
@@ -285,7 +342,10 @@ class BipedEnv:
 
         if num_envs < 1:
             raise ValueError(f"At least one biped is needed, not {num_envs}.")
+        reward.check()
+        fall.check()
         self.num_envs = num_envs
+        self.reward_settings, self.fall = reward, fall
         self.generator = torch.Generator(device="cuda").manual_seed(seed)
 
         model = load_model()
@@ -346,16 +406,16 @@ class BipedEnv:
         self.steps += 1
 
         diverged = has_diverged(self.positions, self.speeds)
-        self.falling_steps = count_falling_steps(self.falling_steps, self.positions)
-        fallen, time_over = how_episodes_end(self.falling_steps, self.steps, diverged)
+        self.falling_steps = count_falling_steps(self.falling_steps, self.positions, self.fall)
+        fallen, time_over = how_episodes_end(self.falling_steps, self.steps, diverged, self.fall)
         for name, ended in ("falls", fallen), ("time_limits", time_over), ("diverged", diverged):
             self.counts[name] += ended.sum()
 
-        score = reward(self.positions, self.speeds, orders)
-        score = torch.where(fallen, score - FALL_PENALTY, score)
+        score = reward(self.positions, self.speeds, orders, self.reward_settings)
+        score = torch.where(fallen, score - self.fall.fall_penalty, score)
         # The results must always be usable numbers: one broken simulation must
         # not spoil the computations made on the whole batch.
-        score = torch.where(diverged, -FALL_PENALTY, score)
+        score = torch.where(diverged, -self.fall.fall_penalty, score)
         final_obs = torch.where(diverged[:, None], 0.0, observe(self.positions, self.speeds))
 
         failed = fallen | diverged

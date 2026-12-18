@@ -12,6 +12,7 @@ import torch
 
 import biped_env as benv
 
+FALL = benv.FallSettings()  # the fall of the lesson
 
 def standing(count=1):
     """Positions and speeds of robots that stand still, knees straight."""
@@ -75,6 +76,111 @@ def test_reward_values(change, expected):
     assert score.item() == pytest.approx(expected, abs=1e-6)
 
 
+def test_the_default_settings_change_nothing():
+    # The values of the port of the biped (documentation/features/portage-bipede.md).
+    assert benv.RewardSettings() == benv.RewardSettings(
+        pitch_strictness=3.0, height_strictness=12.0, alive_points=0.5, speed_points=1.5,
+        slowest=-0.5, fastest=1.5, order_cost=0.015, rocking_cost=0.05)
+    assert FALL == benv.FallSettings(lowest_height=0.5, largest_pitch=0.7, fall_steps=3, fall_penalty=10.0)
+    # The formula of the port, written out, on robots in all kinds of states.
+    generator = torch.Generator().manual_seed(0)
+    positions, speeds = torch.randn(500, 9, generator=generator), 2 * torch.randn(500, 9, generator=generator)
+    orders = torch.rand(500, 6, generator=generator) * 2 - 1
+    height = 0.745 + positions[:, benv.Z]
+    expected = (torch.exp(-3 * positions[:, benv.PITCH] ** 2) * torch.exp(-12 * (height - 0.745) ** 2)
+                * (0.5 + 1.5 * speeds[:, benv.X].clamp(-0.5, 1.5))
+                - 0.015 * (orders**2).sum(dim=1) - 0.05 * speeds[:, benv.PITCH] ** 2)
+    assert torch.allclose(benv.reward(positions, speeds, orders), expected, atol=1e-6)
+    assert torch.equal(benv.is_falling(positions), (height < 0.5) | (positions[:, benv.PITCH].abs() > 0.7))
+
+
+@pytest.mark.parametrize("setting, change, expected", [
+    ("alive_points", {}, 0.0),  # standing still brings nothing
+    ("alive_points", {"vx": 1.0}, 1.5),
+    ("speed_points", {"vx": 1.0}, 0.5),
+    ("fastest", {"vx": 1.5}, 0.5 + 1.5 * 0.0),  # fastest 0: no speed is paid
+    ("pitch_strictness", {"vx": 1.0, "pitch": 0.5}, 2.0),  # leaning costs nothing more
+    ("height_strictness", {"vx": 1.0, "z": -0.2}, 2.0),
+    ("order_cost", {"orders": 0.5}, 0.5),
+    ("rocking_cost", {"pitch_rate": 2.0}, 0.5),
+])
+def test_each_reward_setting_set_to_0_switches_its_term_off(setting, change, expected):
+    positions, speeds = standing()
+    positions[0, benv.PITCH], positions[0, benv.Z] = change.get("pitch", 0), change.get("z", 0)
+    speeds[0, benv.X], speeds[0, benv.PITCH] = change.get("vx", 0), change.get("pitch_rate", 0)
+    orders = torch.full((1, 6), change.get("orders", 0.0))
+    settings = benv.RewardSettings(**{setting: 0.0})
+    assert benv.reward(positions, speeds, orders, settings).item() == pytest.approx(expected, abs=1e-6)
+
+
+@pytest.mark.parametrize("settings, vx, expected", [
+    ({"speed_points": 3.0}, 1.0, 3.5),
+    ({"alive_points": 2.0}, 0.0, 2.0),
+    ({"fastest": 1.0}, 1.5, 2.0),  # 1 m/s at most is paid
+    ({"slowest": -0.1}, -9.0, 0.5 - 1.5 * 0.1),
+])
+def test_each_reward_setting_changes_its_term(settings, vx, expected):
+    positions, speeds = standing()
+    speeds[0, benv.X] = vx
+    score = benv.reward(positions, speeds, torch.zeros(1, 6), benv.RewardSettings(**settings))
+    assert score.item() == pytest.approx(expected, abs=1e-6)
+    # Stricter: going forward while leaning brings fewer points.
+    positions[0, benv.PITCH], speeds[0, benv.X] = 0.3, 1.0
+    soft, strict = (benv.reward(positions, speeds, torch.zeros(1, 6), benv.RewardSettings(pitch_strictness=k))
+                    for k in (3.0, 6.0))
+    assert strict.item() < soft.item()
+
+
+def test_each_fall_setting_changes_the_fall():
+    positions, _ = standing(3)
+    positions[0, benv.Z] = -0.2  # pelvis at 0.545 m
+    positions[1, benv.PITCH] = 0.5
+    assert benv.is_falling(positions).tolist() == [False, False, False]
+    assert benv.is_falling(positions, benv.FallSettings(lowest_height=0.6)).tolist() == [True, False, False]
+    assert benv.is_falling(positions, benv.FallSettings(largest_pitch=0.4)).tolist() == [False, True, False]
+    # fall_steps: how many actions in a row spent falling make a fall.
+    longer = benv.FallSettings(fall_steps=5)
+    for count, fallen in (4, False), (5, True):
+        ended = benv.how_episodes_end(torch.tensor([count]), torch.tensor([10]), torch.tensor([False]), longer)
+        assert ended[0].tolist() == [fallen]
+    tilted, _ = standing(1)
+    tilted[0, benv.PITCH] = 0.5
+    strict = benv.FallSettings(largest_pitch=0.4)
+    assert benv.count_falling_steps(torch.tensor([2]), tilted, strict).tolist() == [3]
+    assert benv.count_falling_steps(torch.tensor([2]), tilted).tolist() == [0]
+
+
+@pytest.mark.parametrize("settings, message", [
+    (benv.RewardSettings(pitch_strictness=-1.0), "pitch_strictness cannot be negative"),
+    (benv.RewardSettings(height_strictness=-1.0), "height_strictness cannot be negative"),
+    (benv.RewardSettings(order_cost=-0.1), "order_cost cannot be negative"),
+    (benv.RewardSettings(rocking_cost=-0.1), "rocking_cost cannot be negative"),
+    (benv.RewardSettings(slowest=1.0, fastest=1.0), "slowest .* must be lower than fastest"),
+    (benv.RewardSettings(speed_points=math.nan), "speed_points must be a finite number"),
+    (benv.RewardSettings(alive_points=math.inf), "alive_points must be a finite number"),
+    (benv.RewardSettings(alive_points="1"), "alive_points must be a number"),
+    (benv.FallSettings(lowest_height=0.0), "lowest_height must be between 0 and the standing height"),
+    (benv.FallSettings(lowest_height=0.8), "lowest_height must be between 0 and the standing height"),
+    (benv.FallSettings(largest_pitch=0.0), "largest_pitch must be between 0 and pi"),
+    (benv.FallSettings(largest_pitch=4.0), "largest_pitch must be between 0 and pi"),
+    (benv.FallSettings(fall_steps=0), "fall_steps must be at least 1"),
+    (benv.FallSettings(fall_steps=2.5), "fall_steps must be a whole number"),
+    (benv.FallSettings(fall_steps=True), "fall_steps must be a number"),
+    (benv.FallSettings(fall_penalty=-1.0), "fall_penalty cannot be negative"),
+])
+def test_impossible_settings_are_refused(settings, message):
+    with pytest.raises(ValueError, match=message):
+        settings.check()
+
+
+def test_possible_settings_are_accepted():
+    benv.RewardSettings().check()
+    FALL.check()
+    # 0 switches a term off; negative points are allowed: to explore, a robot can be paid to go back.
+    benv.RewardSettings(alive_points=-1.0, speed_points=-1.5, pitch_strictness=0.0, order_cost=0.0).check()
+    benv.FallSettings(fall_penalty=0.0, fall_steps=1, largest_pitch=math.pi).check()
+
+
 def test_falling_is_too_low_or_too_tilted():
     positions, _ = standing(7)
     positions[:3, benv.Z] = torch.tensor([-0.24, -0.25, 0.5])  # height 0.505, 0.495, and a jump
@@ -136,6 +242,31 @@ def is_a_start(env, robot):
 def test_at_least_one_biped_is_needed(gpu):
     with pytest.raises(ValueError, match="At least one biped"):
         benv.BipedEnv(0)
+
+
+@pytest.mark.heavy
+def test_impossible_settings_stop_the_environment(gpu):
+    with pytest.raises(ValueError, match="fall_steps must be at least 1"):
+        benv.BipedEnv(1, fall=benv.FallSettings(fall_steps=0))
+    with pytest.raises(ValueError, match="order_cost cannot be negative"):
+        benv.BipedEnv(1, reward=benv.RewardSettings(order_cost=-1.0))
+
+
+@pytest.mark.heavy
+def test_the_environment_follows_its_settings(gpu):
+    reward = benv.RewardSettings(alive_points=2.0, order_cost=0.0)
+    fall = benv.FallSettings(fall_steps=1, fall_penalty=3.0, largest_pitch=0.3)
+    env = benv.BipedEnv(2, reward=reward, fall=fall)
+    tilt(env, 0, pitch=0.5)  # falling by these settings, not by those of the lesson
+    _, score, failed, _, _ = env.step(still(env) + 1)
+    assert failed.tolist() == [True, False]  # at the first action spent falling
+    expected = benv.reward(env.positions, env.speeds, still(env) + 1, reward)[1]  # robot 1 has not restarted
+    assert score[1].item() == pytest.approx(expected.item(), abs=1e-5)
+    # Robot 0 was 1 m too high: almost no points, a small cost for turning while
+    # it falls, and the penalty of 3 points, not 10.
+    assert -4.0 < score[0].item() < -3.0
+    env.speeds[1, benv.X] = math.nan
+    assert env.step(still(env))[1][1].item() == -3.0  # a diverged simulation costs the same
 
 
 @pytest.mark.heavy
@@ -204,7 +335,7 @@ def test_each_episode_of_the_window_has_its_own_start():
 
 def test_how_episodes_end():
     # Robots: fallen; fallen at the last action; time over; diverged while falling.
-    falling_steps = torch.tensor([benv.FALL_STEPS, benv.FALL_STEPS, 0, benv.FALL_STEPS])
+    falling_steps = torch.tensor([FALL.fall_steps, FALL.fall_steps, 0, FALL.fall_steps])
     steps = torch.tensor([5, benv.EPISODE_STEPS, benv.EPISODE_STEPS, 10])
     diverged = torch.tensor([False, False, False, True])
     fallen, time_over = benv.how_episodes_end(falling_steps, steps, diverged)
@@ -320,7 +451,7 @@ def test_a_fall_at_the_last_action_is_a_fall(gpu):
     env = benv.BipedEnv(2)  # robot 0 falls at its last action, robot 1 only reaches the limit
     env.steps[:] = benv.EPISODE_STEPS - 1
     tilt(env, 0, pitch=1.2)
-    env.falling_steps[0] = benv.FALL_STEPS - 1
+    env.falling_steps[0] = FALL.fall_steps - 1
     _, score, failed, timed_out, _ = env.step(still(env))
     assert failed.tolist() == [True, False]
     assert timed_out.tolist() == [False, True]
@@ -335,7 +466,7 @@ def test_a_broken_simulation_fails_alone_and_recovers(gpu, broken):
     env.speeds[1, benv.X] = broken
     obs, score, failed, _, final_obs = env.step(still(env))
     assert failed.tolist() == [False, True, False]
-    assert score[1] == -benv.FALL_PENALTY
+    assert score[1] == -FALL.fall_penalty
     assert (final_obs[1] == 0).all()
     assert is_a_start(env, 1)
     assert env.take_counts() == {"falls": 0, "time_limits": 0, "diverged": 1}

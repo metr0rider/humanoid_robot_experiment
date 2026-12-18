@@ -4,6 +4,7 @@ The training runs on a small fake environment, on the CPU: no GPU is needed.
 """
 
 import csv
+import functools
 import math
 import subprocess
 import sys
@@ -282,8 +283,8 @@ def test_render_shows_the_episodes_at_real_speed(run, window, weights, monkeypat
 
 @pytest.mark.parametrize("fall_steps", [3, 5])
 def test_a_fall_ends_the_episode_by_the_rules_of_the_training(run, window, weights, monkeypatch, capsys, fall_steps):
-    # The window has no rule of its own: change the one of biped_env.py, and the window follows.
-    monkeypatch.setattr(biped_env, "FALL_STEPS", fall_steps)
+    # The window has no rule of its own: change the settings of the fall, and the window follows.
+    monkeypatch.setattr(biped_env, "FallSettings", functools.partial(biped_env.FallSettings, fall_steps=fall_steps))
     windows = window(2 * fall_steps + 1)
     monkeypatch.setattr(biped.time, "sleep", lambda seconds: None)
     monkeypatch.setattr(biped_env, "act_once", robot(pitch=1.2))  # always falling

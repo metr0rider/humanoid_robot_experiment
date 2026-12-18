@@ -160,11 +160,13 @@ def train(args: argparse.Namespace) -> None:
 # --- Watching ----------------------------------------------------------------
 
 
-def play_episodes(window, model: mujoco.MjModel, data: mujoco.MjData, policy: ppo.Policy, first: int) -> None:
+def play_episodes(window, model: mujoco.MjModel, data: mujoco.MjData, policy: ppo.Policy, first: int,
+                  fall: biped_env.FallSettings) -> None:
     """Play one episode after another, at their real speed, until the window is closed.
 
     Each episode ends by the rules of the training, those of biped_env.py: a
-    fall, the end of the 16 seconds, or a diverged simulation.
+    fall (by the settings `fall`), the end of the 16 seconds, or a diverged
+    simulation.
     """
     action_seconds = model.opt.timestep * biped_env.PHYSICS_STEPS
     # count gives first, first + 1, first + 2... without end.
@@ -178,9 +180,9 @@ def play_episodes(window, model: mujoco.MjModel, data: mujoco.MjData, policy: pp
                 return
             positions, speeds = biped_env.act_once(model, data, policy.best_action)
             steps += 1
-            falling_steps = biped_env.count_falling_steps(falling_steps, positions)
+            falling_steps = biped_env.count_falling_steps(falling_steps, positions, fall)
             diverged = biped_env.has_diverged(positions, speeds)
-            fallen, time_over = biped_env.how_episodes_end(falling_steps, steps, diverged)
+            fallen, time_over = biped_env.how_episodes_end(falling_steps, steps, diverged, fall)
             window.sync()  # draw the new position
             # Wait for the moment of the next action, to show the real speed.
             next_time += action_seconds
@@ -223,7 +225,7 @@ def render(args: argparse.Namespace) -> None:
         window.cam.trackbodyid = model.body("pelvis").id
         window.cam.distance, window.cam.azimuth, window.cam.elevation = 3.0, 90, -10
         try:
-            play_episodes(window, model, data, policy, args.seed)
+            play_episodes(window, model, data, policy, args.seed, biped_env.FallSettings())
         except KeyboardInterrupt:  # Ctrl+C in the terminal: close the window too
             print()
     # Leaving "with" asks the window to close, but does not wait. If the program
