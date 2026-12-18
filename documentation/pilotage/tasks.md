@@ -11,7 +11,7 @@
 - 2c. Adjustable reward and fall settings, with three new terms off by default: alternating feet, lifted feet, symmetric steps (milestone 2) — see `documentation/features/reglages-recompense.md`
   - [x] Step 1 — Settings of the reward and of the fall in `biped_env.py`
   - [x] Step 2 — Options of `train`, settings saved with the weights, used by `render`
-  - [ ] Step 3 — Position of the feet from the angles
+  - [x] Step 3 — Position of the feet from the angles
   - [ ] Step 4 — The three new terms: steps, lifted feet, symmetry
   - [ ] Step 5 — Measures: defaults against the port, the three terms on
   - [ ] Step 6 — Documentation and checks

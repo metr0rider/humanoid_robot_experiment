@@ -49,6 +49,14 @@ X, Z, PITCH = 0, 1, 2
 JOINTS = slice(3, 9)  # columns 3 to 8
 
 STANDING_HEIGHT = 0.745  # height of the pelvis when the robot stands (m), the same value as in biped.xml
+
+# The sizes of the legs (m), the same as in biped.xml, seen from the side:
+# x forward, z up, from the joint to the next one.
+HIP_BELOW_PELVIS = 0.07
+THIGH = SHIN = 0.30
+SOLE_MIDDLE = 0.075  # the middle of the sole is 7.5 cm in front of the ankle...
+SOLE_BELOW_ANKLE = 0.075  # ...and 7.5 cm below it
+HALF_SOLE = 0.15  # half the length of the foot
 OBS_LIMIT = 10.0  # no number of an observation goes beyond this
 
 # The starting posture: knees slightly bent, legs slightly apart (rad).
@@ -140,6 +148,49 @@ def load_model(path: Path = MODEL_PATH) -> mujoco.MjModel:
 def height_of(positions: torch.Tensor) -> torch.Tensor:
     """Height of the pelvis above the ground, in metres."""
     return STANDING_HEIGHT + positions[:, Z]
+
+
+def turned(x: float | torch.Tensor, z: float | torch.Tensor,
+           angle: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """The point (x, z), turned by `angle` the way the joints of biped.xml turn.
+
+    Every joint turns around the axis y, that goes from the right to the left
+    of the robot. A positive angle leans the torso forward, and sends a leg
+    backward: a point below the joint goes back.
+    """
+    cos, sin = torch.cos(angle), torch.sin(angle)
+    return x * cos + z * sin, z * cos - x * sin
+
+
+def feet_of(positions: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """Where the feet are: their forward position and the height of their lowest point.
+
+    Each result has one row per robot and two columns, left then right foot.
+    The forward position is the one of the middle of the sole (m, as x); the
+    height is the one of the lowest corner of the sole above the ground (m):
+    about 0 when the foot stands on the ground.
+
+    MuJoCo also computes these positions, but on its own data, robot by
+    robot: here they come from the 9 positions alone, by following the leg
+    from the pelvis, joint after joint.
+    """
+    pitch = positions[:, PITCH]
+    hip_x, hip_z = turned(0.0, -HIP_BELOW_PELVIS, pitch)
+    hip_x, hip_z = positions[:, X] + hip_x, height_of(positions) + hip_z
+    forwards, heights = [], []
+    for first in 3, 6:  # the columns of the left, then the right hip
+        hip, knee, ankle = (positions[:, first + i] for i in range(3))
+        # The angles add up: the knee turns with the thigh, the foot with the shin.
+        thigh_x, thigh_z = turned(0.0, -THIGH, pitch + hip)
+        shin_x, shin_z = turned(0.0, -SHIN, pitch + hip + knee)
+        ankle_x, ankle_z = hip_x + thigh_x + shin_x, hip_z + thigh_z + shin_z
+        foot = pitch + hip + knee + ankle
+        middle_x, _ = turned(SOLE_MIDDLE, -SOLE_BELOW_ANKLE, foot)
+        _, heel_z = turned(SOLE_MIDDLE - HALF_SOLE, -SOLE_BELOW_ANKLE, foot)
+        _, toe_z = turned(SOLE_MIDDLE + HALF_SOLE, -SOLE_BELOW_ANKLE, foot)
+        forwards.append(ankle_x + middle_x)
+        heights.append(ankle_z + torch.minimum(heel_z, toe_z))
+    return torch.stack(forwards, dim=1), torch.stack(heights, dim=1)
 
 
 def observe(positions: torch.Tensor, speeds: torch.Tensor) -> torch.Tensor:

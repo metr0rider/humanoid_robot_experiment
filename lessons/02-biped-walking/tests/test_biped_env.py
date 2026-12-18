@@ -7,6 +7,7 @@ run them with: python -m pytest -m heavy
 import math
 
 import mujoco
+import numpy as np
 import pytest
 import torch
 
@@ -179,6 +180,52 @@ def test_possible_settings_are_accepted():
     # 0 switches a term off; negative points are allowed: to explore, a robot can be paid to go back.
     benv.RewardSettings(alive_points=-1.0, speed_points=-1.5, pitch_strictness=0.0, order_cost=0.0).check()
     benv.FallSettings(fall_penalty=0.0, fall_steps=1, largest_pitch=math.pi).check()
+
+
+def test_the_sizes_of_the_legs_are_those_of_the_model():
+    model = benv.load_model()
+    assert model.body("left_thigh").pos[2] == model.body("right_thigh").pos[2] == -benv.HIP_BELOW_PELVIS
+    assert model.body("left_shin").pos[2] == -benv.THIGH and model.body("left_foot").pos[2] == -benv.SHIN
+    sole = model.geom("left_foot")
+    assert sole.pos[0] == pytest.approx(benv.SOLE_MIDDLE)
+    assert sole.pos[2] - sole.size[2] == pytest.approx(-benv.SOLE_BELOW_ANKLE)
+    assert sole.size[0] == benv.HALF_SOLE
+    for part in "thigh", "shin", "foot":
+        assert np.array_equal(model.body(f"left_{part}").pos[[0, 2]], model.body(f"right_{part}").pos[[0, 2]])
+    assert np.array_equal(model.geom("left_foot").size, model.geom("right_foot").size)
+
+
+def test_the_feet_are_where_mujoco_puts_them():
+    model = benv.load_model()
+    data = mujoco.MjData(model)
+    generator = torch.Generator().manual_seed(0)
+    positions = torch.rand(200, 9, generator=generator) * 2 - 1  # between -1 and 1
+    positions[:, 4] = positions[:, 4].abs() * 2  # knees bent, as they can be
+    positions[:, 7] = positions[:, 7].abs() * 2
+    forward, height = benv.feet_of(positions)
+    assert forward.shape == height.shape == (200, 2)
+    for robot in range(200):
+        data.qpos[:] = positions[robot].numpy()
+        mujoco.mj_kinematics(model, data)  # places the bodies, nothing more
+        for column, side in enumerate(("left", "right")):
+            geom = data.geom(f"{side}_foot")
+            turn = geom.xmat.reshape(3, 3)
+            middle = geom.xpos + turn @ [0, 0, -model.geom(f"{side}_foot").size[2]]
+            corners = [geom.xpos + turn @ [dx, 0, -model.geom(f"{side}_foot").size[2]] for dx in (-0.15, 0.15)]
+            assert forward[robot, column].item() == pytest.approx(middle[0], abs=1e-5)
+            assert height[robot, column].item() == pytest.approx(min(c[2] for c in corners), abs=1e-5)
+
+
+def test_a_standing_robot_has_its_feet_on_the_ground():
+    positions, _ = standing(1)
+    forward, height = benv.feet_of(positions)
+    # Straight legs: the soles 0.07 + 0.30 + 0.30 + 0.075 = 0.745 m below the pelvis, on the ground.
+    assert torch.allclose(height, torch.zeros(1, 2), atol=1e-6)
+    assert torch.allclose(forward, torch.full((1, 2), benv.SOLE_MIDDLE))
+    # A hip turned forward (negative angle) puts that foot in front, and lifts it.
+    positions[0, 3] = -0.5
+    forward, height = benv.feet_of(positions)
+    assert forward[0, 0] > forward[0, 1] and height[0, 0] > 0.03  # the heel goes down a little
 
 
 def test_falling_is_too_low_or_too_tilted():
