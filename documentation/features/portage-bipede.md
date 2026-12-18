@@ -1,9 +1,9 @@
 # Feature: Port of the biped to MuJoCo Warp and PyTorch
 
-**Status**: 🟡 In progress (plan approved by Antoine on 2026-12-17)
+**Status**: ✅ Done (2026-12-18; plan approved by Antoine on 2026-12-17)
 **Priority**: normal (next task of milestone 2)
 **Milestone**: 2 — The biped walks (tasks 2 and 2b)
-**Requirements covered**: EF-05 and EF-07 (the code of lesson 02), EQ-01, EQ-03, EQ-04, EQ-05, EQ-06, EQ-07, EQ-08, EQ-09; decisions D-003, D-005, D-009, D-021, D-022, D-033, D-038, D-039
+**Requirements covered**: EF-05 and EF-07 (the code of lesson 02), EQ-01, EQ-03, EQ-04, EQ-05, EQ-06, EQ-07, EQ-08, EQ-09; decisions D-003, D-005, D-009, D-021, D-022, D-033, D-038, D-039; new: D-040, D-041
 **Depends on**: `ppo-pendule.md` (done)
 
 ## Description
