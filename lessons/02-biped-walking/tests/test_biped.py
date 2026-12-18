@@ -5,7 +5,14 @@ The training runs on a small fake environment, on the CPU: no GPU is needed.
 
 import csv
 import math
+import subprocess
+import sys
+import threading
+from types import SimpleNamespace
 
+import mujoco
+import mujoco.viewer
+import numpy as np
 import pytest
 import torch
 
@@ -62,7 +69,7 @@ def rows_of(path):
 def test_without_a_command_the_help_is_shown(run, capsys, tmp_path):
     run()
     shown = capsys.readouterr().out
-    assert "usage: python biped.py" in shown and "train" in shown
+    assert "usage: python biped.py" in shown and "train" in shown and "render" in shown
     assert "Training" not in shown
 
 
@@ -71,7 +78,7 @@ def test_the_help_explains_every_option(run, capsys):
         run("-h")
     assert stop.value.code == 0
     shown = capsys.readouterr().out
-    options = ["--seed", "--steps", "--num-envs", "--out"]
+    options = ["--seed", "--steps", "--num-envs", "--out", "--weights"]
     options += ["--" + name.replace("_", "-") for name in vars(ppo.Settings())]
     for option in options:
         assert f"  {option} " in shown, option
@@ -182,3 +189,152 @@ def test_a_short_training_on_the_gpu(tmp_path, monkeypatch, capsys):
     assert all(int(row["diverged"]) == 0 for row in rows)
     assert sum(int(row["falls"]) for row in rows) > 0
     ppo.load_policy(tmp_path / "policy.npz", biped_env.OBS_DIM, biped_env.ACTION_DIM)
+
+
+# --- render ---
+
+
+class FakeWindow:
+    """Stands for the window of MuJoCo; closed by its user after some pictures."""
+
+    def __init__(self, data, pictures):
+        self.data, self.pictures = data, pictures
+        self.positions = []
+        self.cam = SimpleNamespace(lookat=np.zeros(3), distance=0, azimuth=0, elevation=0, type=0, trackbodyid=-1)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *error):
+        pass
+
+    def is_running(self):
+        return len(self.positions) < self.pictures
+
+    def sync(self):
+        self.positions.append(self.data.qpos.copy())
+
+
+@pytest.fixture
+def weights(tmp_path):
+    """Weights of an untrained policy, saved as train would."""
+    torch.manual_seed(0)
+    path = tmp_path / "policy.npz"
+    ppo.save_policy(ppo.Policy(biped_env.OBS_DIM, biped_env.ACTION_DIM), path)
+    return path
+
+
+@pytest.fixture
+def window(monkeypatch):
+    """Replace the window of MuJoCo; render(pictures) gives the fake window opened by biped.py."""
+    windows = []
+
+    def open_window(pictures):
+        monkeypatch.setenv("DISPLAY", ":0")
+        monkeypatch.setattr(mujoco.viewer, "launch_passive",
+                            lambda model, data: windows.append(FakeWindow(data, pictures)) or windows[-1])
+        return windows
+
+    return open_window
+
+
+def test_render_shows_the_episodes_at_real_speed(run, window, weights, monkeypatch, capsys):
+    windows, waits = window(biped_env.EPISODE_STEPS + 3), []
+    monkeypatch.setattr(biped.time, "perf_counter", lambda: 0.0)  # the clock is stopped...
+    monkeypatch.setattr(biped.time, "sleep", waits.append)  # ...so the waits add up
+    monkeypatch.setattr(biped_env, "act_once", lambda model, data, act: False)  # never falls
+    run("render", "--weights", str(weights), "--seed", "4")
+    shown = windows[0].positions
+    assert len(shown) == biped_env.EPISODE_STEPS + 3
+    assert waits[:3] == pytest.approx([0.02, 0.04, 0.06])  # one action every 20 ms
+    # The episode 4 lasts 16 s; the next one begins at its own start.
+    assert np.allclose(shown[0], biped_env.episode_start(4).numpy())
+    assert np.allclose(shown[-1], biped_env.episode_start(5).numpy())
+    assert windows[0].cam.trackbodyid == 1  # follows the pelvis
+    printed = capsys.readouterr().out
+    assert f"Weights: {weights}" in printed
+    assert "Episode 4: 0.0 m in 16.0 s, time over" in printed
+    assert "Training" not in printed
+
+
+def test_a_fall_ends_the_episode_as_in_the_training(run, window, weights, monkeypatch, capsys):
+    windows = window(2 * biped_env.FALL_STEPS + 1)
+    monkeypatch.setattr(biped.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(biped_env, "act_once", lambda model, data, act: True)  # always falling
+    run("render", "--weights", str(weights))
+    printed = capsys.readouterr().out
+    assert "Episode 0: 0.0 m in 0.1 s, fell\nEpisode 1: 0.0 m in 0.1 s, fell\n" in printed
+    assert np.allclose(windows[0].positions[-1], biped_env.episode_start(2).numpy())
+
+
+def test_render_moves_the_robot_with_the_policy(run, window, weights, monkeypatch):
+    windows = window(5)
+    monkeypatch.setattr(biped.time, "sleep", lambda seconds: None)
+    run("render", "--weights", str(weights))
+    positions = windows[0].positions
+    assert not np.allclose(positions[0], positions[-1])
+    assert all(np.isfinite(p).all() for p in positions)
+
+
+def test_ctrl_c_closes_the_window_quietly(run, window, weights, monkeypatch):
+    def interrupt(seconds):
+        raise KeyboardInterrupt
+
+    window(10)
+    monkeypatch.setattr(biped.time, "sleep", interrupt)
+    run("render", "--weights", str(weights))  # returns, instead of an error
+
+
+def test_render_waits_for_the_window_to_finish(run, weights, monkeypatch):
+    # The window draws in a thread. If the program ended before it, it could
+    # freeze: seen with Ctrl+C on the pendulum of lesson 01, on a real screen.
+    finished = []
+
+    class SlowWindow(FakeWindow):
+        def __exit__(self, *error):
+            threading.Thread(target=lambda: (pause.wait(0.3), finished.append(True)), daemon=True).start()
+
+    pause = threading.Event()
+    monkeypatch.setenv("DISPLAY", ":0")
+    monkeypatch.setattr(mujoco.viewer, "launch_passive", lambda model, data: SlowWindow(data, pictures=2))
+    run("render", "--weights", str(weights))
+    assert finished
+
+
+def test_render_without_a_screen_gives_a_clear_message(run, monkeypatch):
+    monkeypatch.delenv("DISPLAY", raising=False)
+    monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
+    with pytest.raises(SystemExit, match="No screen was found"):
+        run("render")
+
+
+def test_render_without_weights_gives_a_clear_message(run, monkeypatch, tmp_path):
+    monkeypatch.setenv("DISPLAY", ":0")
+    monkeypatch.setattr(biped, "TRAINED", tmp_path / "none.npz")
+    with pytest.raises(SystemExit, match="There are no weights yet.*python biped.py train"):
+        run("render")
+    assert biped.find_weights(tmp_path / "other.npz") == tmp_path / "other.npz"
+
+
+@pytest.mark.parametrize("content, message", [(None, "Weights file not found"),
+                                              (b"not weights", "Could not read the weights file")])
+def test_render_with_wrong_weights_gives_a_clear_message(run, monkeypatch, tmp_path, content, message):
+    monkeypatch.setenv("DISPLAY", ":0")
+    path = tmp_path / "policy.npz"
+    if content is not None:
+        path.write_bytes(content)
+    with pytest.raises(SystemExit, match=message):
+        run("render", "--weights", str(path))
+
+
+def test_render_uses_your_weights_by_default(run, window, weights, monkeypatch, capsys):
+    window(1)
+    monkeypatch.setattr(biped, "TRAINED", weights)
+    run("render")
+    assert f"Weights: {weights}" in capsys.readouterr().out
+
+
+def test_watching_does_not_load_warp():
+    # render must work on a computer without an NVIDIA GPU.
+    code = "import biped, sys; assert 'warp' not in sys.modules and 'mujoco_warp' not in sys.modules"
+    subprocess.run([sys.executable, "-c", code], cwd=biped.HERE, check=True)

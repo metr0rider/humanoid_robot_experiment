@@ -194,17 +194,37 @@ def test_the_graphs_give_the_same_states_as_the_plain_calls(gpu):
     assert all(is_a_start(env, robot) for env in (plain, graph) for robot in (0, 2, 4, 6))
 
 
+def test_each_episode_of_the_window_has_its_own_start():
+    first = benv.episode_start(3)
+    assert torch.equal(first, benv.episode_start(3))  # the same every time
+    assert not torch.equal(first, benv.episode_start(4))
+    assert first.shape == (9,) and first[benv.X] == 0 and first[benv.Z] == 0
+    assert torch.allclose(first[benv.JOINTS], torch.tensor(benv.START_JOINTS), atol=0.05)
+
+
+def test_the_robot_of_the_window_falls_by_the_rules_of_the_training():
+    model = benv.load_model()
+    data = mujoco.MjData(model)
+    benv.put_at(model, data, benv.episode_start(0))
+    assert (data.qvel == 0).all()
+    assert not benv.act_once(model, data, lambda obs: torch.zeros(1, benv.ACTION_DIM))
+    tilted = benv.episode_start(0)
+    tilted[benv.PITCH] = 1.2
+    benv.put_at(model, data, tilted)
+    assert benv.act_once(model, data, lambda obs: torch.zeros(1, benv.ACTION_DIM))
+
+
 @pytest.mark.heavy
 def test_the_beginning_of_an_episode_follows_native_mujoco(gpu):
+    # Also checks put_at and act_once, used by the window of biped.py.
     env = benv.BipedEnv(1, seed=3)
     model = benv.load_model()
     data = mujoco.MjData(model)
-    data.qpos[:] = env.positions[0].cpu()
+    benv.put_at(model, data, env.positions[0].cpu())
     generator = torch.Generator().manual_seed(0)
     for _ in range(20):  # 0.4 s, feet on the ground
         action = torch.randn(1, 6, generator=generator)
-        data.ctrl[:] = benv.orders_of(action)[0]
-        mujoco.mj_step(model, data, benv.PHYSICS_STEPS)
+        assert not benv.act_once(model, data, lambda obs: action)
         final_obs = env.step(action.cuda())[4][0].cpu()
     assert data.ncon > 0
     native = benv.observe(torch.tensor(data.qpos[None]), torch.tensor(data.qvel[None]))[0].float()

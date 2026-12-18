@@ -157,6 +157,44 @@ def draw_starts(count: int, generator: torch.Generator) -> torch.Tensor:
     return positions
 
 
+def episode_start(seed: int) -> torch.Tensor:
+    """The 9 starting positions of the episode number `seed`, on the CPU.
+
+    The window uses this function: episode 3 always begins in the same way.
+    """
+    return draw_starts(1, torch.Generator().manual_seed(seed))[0]
+
+
+# --- One biped on the CPU, with native MuJoCo --------------------------------
+#
+# MuJoCo Warp draws nothing. To watch a trained biped, its episodes are played
+# in native MuJoCo, with the same model and the same rules. `act` is the way
+# to act: a function that gives the actions from the observations.
+
+
+def put_at(model: mujoco.MjModel, data: mujoco.MjData, positions: torch.Tensor) -> None:
+    """Begin an episode at these 9 positions, at rest."""
+    mujoco.mj_resetData(model, data)  # forget the previous episode, the speeds too
+    data.qpos[:] = positions.numpy()
+    mujoco.mj_forward(model, data)  # place the bodies, ready to be drawn
+
+
+@torch.no_grad()  # nothing is learned here
+def act_once(model: mujoco.MjModel, data: mujoco.MjData, act) -> bool:
+    """Observe, choose an action, simulate 20 ms: one step of BipedEnv, for one robot.
+
+    Returns True if the robot is falling now (one step of a fall: a fall ends
+    the episode after FALL_STEPS of them in a row).
+    """
+    # The rules above expect one row per robot: here, a single one. MuJoCo
+    # computes with float64 numbers; the networks expect float32.
+    positions = torch.tensor(data.qpos[None], dtype=torch.float32)
+    speeds = torch.tensor(data.qvel[None], dtype=torch.float32)
+    data.ctrl[:] = orders_of(act(observe(positions, speeds)))[0].numpy()
+    mujoco.mj_step(model, data, PHYSICS_STEPS)
+    return bool(is_falling(torch.tensor(data.qpos[None]))[0])
+
+
 # --- The batch of bipeds on the GPU ------------------------------------------
 #
 # Warp and MuJoCo Warp are imported inside the functions that use them: drawing

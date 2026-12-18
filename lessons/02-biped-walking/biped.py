@@ -1,19 +1,24 @@
-"""Train the biped to move forward.
+"""Train the biped to move forward, or watch it.
 
     python biped.py train     train the networks from zero, and save their weights
+    python biped.py render    open a window, and show the biped driven by the saved weights
 
 All the options are explained by: python biped.py -h
 
 train saves the weights in checkpoints/policy.npz, next to the log of the
-training, checkpoints/policy.csv.
+training, checkpoints/policy.csv. render uses them. No weights are given with
+this lesson: the training takes about 6 minutes on a Jetson AGX Thor.
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+import itertools
 import math
+import os
 import sys
+import threading
 import time
 from dataclasses import asdict, fields
 from pathlib import Path
@@ -35,6 +40,15 @@ SETTINGS = ppo.Settings(gamma=0.99, entropy_weight=0.005, reward_scale=1.0, max_
 
 
 # --- Which files -------------------------------------------------------------
+
+
+def find_weights(chosen: Path | None = None) -> Path:
+    """The weights to use: the chosen file, or else yours."""
+    if chosen is not None:
+        return chosen  # ppo.load_policy checks that it exists
+    if TRAINED.is_file():
+        return TRAINED
+    sys.exit("There are no weights yet. Train the biped first (about 6 minutes): python biped.py train")
 
 
 def keep_previous(path: Path) -> None:
@@ -137,6 +151,72 @@ def train(args: argparse.Namespace) -> None:
     print(f"Duration: {time.time() - log.began:.0f} s")
 
 
+# --- Watching ----------------------------------------------------------------
+
+
+def play_episodes(window, model: mujoco.MjModel, data: mujoco.MjData, policy: ppo.Policy, first: int) -> None:
+    """Play one episode after another, at their real speed, until the window is closed.
+
+    Each episode ends as in the training: by a fall, or after 16 seconds.
+    """
+    action_seconds = model.opt.timestep * biped_env.PHYSICS_STEPS
+    # count gives first, first + 1, first + 2... without end.
+    for seed in itertools.count(first):
+        biped_env.put_at(model, data, biped_env.episode_start(seed))
+        falling_steps = 0
+        next_time = time.perf_counter()
+        for step in range(1, biped_env.EPISODE_STEPS + 1):
+            if not window.is_running():  # closed by the user
+                return
+            falling = biped_env.act_once(model, data, policy.best_action)
+            falling_steps = falling_steps + 1 if falling else 0
+            window.sync()  # draw the new position
+            # Wait for the moment of the next action, to show the real speed.
+            next_time += action_seconds
+            time.sleep(max(0, next_time - time.perf_counter()))
+            if falling_steps >= biped_env.FALL_STEPS:
+                break
+        end = "fell" if falling_steps >= biped_env.FALL_STEPS else "time over"
+        print(f"Episode {seed}: {data.qpos[biped_env.X]:.1f} m in {step * action_seconds:.1f} s, {end}")
+
+
+def render(args: argparse.Namespace) -> None:
+    """Show the biped in a window, one episode after another, until the window is closed.
+
+    Nothing is learned here, and no GPU is needed for the computation: one
+    biped, simulated by native MuJoCo on the CPU.
+    """
+    # Without a screen, MuJoCo would stop with a message hard to understand.
+    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        sys.exit("No screen was found, so no window can be opened (for example over SSH). "
+                 "Run this command on the computer itself, or with a remote desktop.")
+    path = find_weights(args.weights)
+    policy = ppo.load_policy(path, biped_env.OBS_DIM, biped_env.ACTION_DIM)
+    print(f"Weights: {path}")
+
+    import mujoco.viewer  # only here: the training needs no window
+
+    model = biped_env.load_model()
+    data = mujoco.MjData(model)
+    print("Close the window, or press Ctrl+C here, to stop. The mouse turns the view.")
+    others = set(threading.enumerate())
+    # "passive": the window only draws, in a thread of its own (a part of the
+    # program that runs at the same time). Our loop moves the robot.
+    with mujoco.viewer.launch_passive(model, data) as window:
+        # Seen from the side, and following the pelvis as the robot walks away.
+        window.cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING
+        window.cam.trackbodyid = model.body("pelvis").id
+        window.cam.distance, window.cam.azimuth, window.cam.elevation = 3.0, 90, -10
+        try:
+            play_episodes(window, model, data, policy, args.seed)
+        except KeyboardInterrupt:  # Ctrl+C in the terminal: close the window too
+            print()
+    # Leaving "with" asks the window to close, but does not wait. If the program
+    # ended while its thread is still drawing, it could freeze instead of ending.
+    for thread in set(threading.enumerate()) - others:
+        thread.join(timeout=5)  # wait for its end, 5 seconds at most
+
+
 # --- Command line ------------------------------------------------------------
 
 
@@ -175,14 +255,16 @@ EXAMPLES = """examples:
   python biped.py train                                  the training of the lesson
   python biped.py train --seed 2 --learning-rate 0.001   another seed, another setting
   python biped.py train --num-envs 256                   for a GPU with little memory; slower
+  python biped.py render                                 watch the robot you trained
+  python biped.py render --seed 5                        from other starting positions
 """
 
 
 def command_line() -> argparse.ArgumentParser:
     """Describe the commands and their options; argparse reads them and writes the help."""
     # The "Raw" formatter keeps the lines of the examples as they are written.
-    parser = argparse.ArgumentParser(description="Train the biped to move forward.",
-                                     usage="python biped.py {train} [options]",
+    parser = argparse.ArgumentParser(description="Train the biped to move forward, or watch it.",
+                                     usage="python biped.py {train,render} [options]",
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", metavar="command")
 
@@ -209,8 +291,17 @@ def command_line() -> argparse.ArgumentParser:
                            metavar="N" if isinstance(value, int) else "X",
                            help=SETTINGS_HELP[name] + " (default: %(default)s)")
 
-    # The general help also shows the options of the command: one page for everything.
-    parser.epilog = "\n".join([command.format_help(), EXAMPLES])
+    summary = "open a window, and show the biped driven by the saved weights"
+    watch = commands.add_parser("render", help=summary, description=f"render: {summary}.",
+                                usage="python biped.py render [options]")
+    watch.set_defaults(run=render)
+    watch.add_argument("--weights", type=Path, metavar="FILE",
+                       help="file of the weights (default: checkpoints/policy.npz, the ones you trained)")
+    watch.add_argument("--seed", type=seed_number, default=0, metavar="N",
+                       help="number of the first episode; each one begins a little differently (default: 0)")
+
+    # The general help also shows the options of both commands: one page for everything.
+    parser.epilog = "\n".join([command.format_help(), watch.format_help(), EXAMPLES])
     return parser
 
 
