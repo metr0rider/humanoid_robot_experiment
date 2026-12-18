@@ -378,20 +378,43 @@ def save_policy(policy: Policy, path: Path) -> None:
         np.savez(file, **to_arrays(policy))
 
 
+def sizes_in(file) -> dict[str, tuple[int, ...]]:
+    """The name and the size of each array of an open .npz file, without reading the arrays.
+
+    A .npz file is a zip archive of .npy files, and each one begins with a
+    short header that gives its size. Reading the headers only protects from a
+    file made to fill the memory: a huge array of zeros takes little room once
+    compressed.
+    """
+    sizes = {}
+    for name in file.files:
+        with file.zip.open(f"{name}.npy") as array_file:
+            version = np.lib.format.read_magic(array_file)
+            if version == (1, 0):
+                shape, _, _ = np.lib.format.read_array_header_1_0(array_file)
+            elif version == (2, 0):
+                shape, _, _ = np.lib.format.read_array_header_2_0(array_file)
+            else:
+                raise ValueError(f"unknown version {version} of the .npy format")
+        sizes[name] = shape
+    return sizes
+
+
 def load_policy(path: Path, obs_dim: int, action_dim: int) -> Policy:
     """Read the weights of a .npz file, on the CPU, or stop with a clear message."""
     if not path.is_file():
         sys.exit(f"Weights file not found: {path}")
     policy = Policy(obs_dim, action_dim)
-    expected = to_arrays(policy)  # random weights, but the right names and sizes
+    expected = {name: array.shape for name, array in to_arrays(policy).items()}  # the right names and sizes
     try:
         # allow_pickle=False: the file can only hold numbers, never code to run.
         with np.load(path, allow_pickle=False) as file:
-            arrays = {name: file[name] for name in file.files}
-    except (ValueError, OSError, EOFError, AttributeError, TypeError, zipfile.BadZipFile) as error:
+            sizes = sizes_in(file)
+            # The arrays are read only once their names and sizes are known to be right.
+            arrays = {name: file[name] for name in file.files} if sizes == expected else {}
+    except (ValueError, OSError, EOFError, AttributeError, TypeError, KeyError, zipfile.BadZipFile) as error:
         sys.exit(f"Could not read the weights file {path}: {error}")
-    sizes = {name: array.shape for name, array in arrays.items()}
-    if sizes != {name: array.shape for name, array in expected.items()}:
+    if sizes != expected:
         sys.exit(f"The weights file {path} was made for another robot or another network: "
                  f"{obs_dim} observations and {action_dim} action(s) are expected.")
     if not all(np.issubdtype(array.dtype, np.floating) and np.isfinite(array).all() for array in arrays.values()):

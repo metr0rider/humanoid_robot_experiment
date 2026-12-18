@@ -202,16 +202,47 @@ def test_each_episode_of_the_window_has_its_own_start():
     assert torch.allclose(first[benv.JOINTS], torch.tensor(benv.START_JOINTS), atol=0.05)
 
 
-def test_the_robot_of_the_window_falls_by_the_rules_of_the_training():
+def test_how_episodes_end():
+    # Robots: fallen; fallen at the last action; time over; diverged while falling.
+    falling_steps = torch.tensor([benv.FALL_STEPS, benv.FALL_STEPS, 0, benv.FALL_STEPS])
+    steps = torch.tensor([5, benv.EPISODE_STEPS, benv.EPISODE_STEPS, 10])
+    diverged = torch.tensor([False, False, False, True])
+    fallen, time_over = benv.how_episodes_end(falling_steps, steps, diverged)
+    assert fallen.tolist() == [True, True, False, False]
+    assert time_over.tolist() == [False, False, True, False]
+    # A fall is counted in actions in a row: back to 0 when the robot catches itself.
+    positions, _ = standing(2)
+    positions[1, benv.PITCH] = 1.2
+    assert benv.count_falling_steps(torch.tensor([2, 2]), positions).tolist() == [0, 3]
+
+
+def nothing(obs):
+    return torch.zeros(1, benv.ACTION_DIM)
+
+
+def test_the_robot_of_the_window_follows_the_rules_of_the_training():
     model = benv.load_model()
     data = mujoco.MjData(model)
     benv.put_at(model, data, benv.episode_start(0))
     assert (data.qvel == 0).all()
-    assert not benv.act_once(model, data, lambda obs: torch.zeros(1, benv.ACTION_DIM))
+    positions, speeds = benv.act_once(model, data, nothing)
+    assert positions.shape == speeds.shape == (1, 9)
+    assert not benv.is_falling(positions).any() and not benv.has_diverged(positions, speeds).any()
     tilted = benv.episode_start(0)
     tilted[benv.PITCH] = 1.2
     benv.put_at(model, data, tilted)
-    assert benv.act_once(model, data, lambda obs: torch.zeros(1, benv.ACTION_DIM))
+    assert benv.is_falling(benv.act_once(model, data, nothing)[0]).all()
+
+
+def test_a_diverged_simulation_of_the_window_is_seen():
+    # Native MuJoCo restarts a diverged simulation by itself: only its warning tells.
+    model = benv.load_model()
+    data = mujoco.MjData(model)
+    benv.put_at(model, data, benv.episode_start(0))
+    data.qvel[benv.X] = math.nan
+    assert benv.has_diverged(*benv.act_once(model, data, nothing)).all()
+    benv.put_at(model, data, benv.episode_start(1))  # a new episode forgets it
+    assert not benv.has_diverged(*benv.act_once(model, data, nothing)).any()
 
 
 @pytest.mark.heavy
@@ -224,7 +255,7 @@ def test_the_beginning_of_an_episode_follows_native_mujoco(gpu):
     generator = torch.Generator().manual_seed(0)
     for _ in range(20):  # 0.4 s, feet on the ground
         action = torch.randn(1, 6, generator=generator)
-        assert not benv.act_once(model, data, lambda obs: action)
+        assert not benv.has_diverged(*benv.act_once(model, data, lambda obs: action)).any()
         final_obs = env.step(action.cuda())[4][0].cpu()
     assert data.ncon > 0
     native = benv.observe(torch.tensor(data.qpos[None]), torch.tensor(data.qvel[None]))[0].float()

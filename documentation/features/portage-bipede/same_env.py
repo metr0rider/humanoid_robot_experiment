@@ -1,6 +1,16 @@
 """Same states, same actions, trained policy + noise: do both environments answer the same?
 
 Usage: same_env.py WEIGHTS.npz. Needs RSL-RL's tensordict.
+
+A measurement script of step 4 (2026-12-17, see ../portage-bipede.md), kept as
+it was run; not part of the lessons, nor maintained. 1 024 robots, 1 500
+actions: at each action, the prototype (choix-pile/b/biped_warp.py) is put in
+the exact state of the lesson's environment (positions, speeds, remembered
+contact forces, counters), then both receive the same noisy actions of the
+policy. It prints the number of ends, how many of them differ between the
+two, the gap between their rewards (median and largest of the largest gap of
+each action), and the largest gap between final_obs and obs where no episode
+ended (0 is expected), then the counts of the lesson's environment.
 """
 import sys
 from pathlib import Path

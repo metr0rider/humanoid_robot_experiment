@@ -10,6 +10,12 @@ from pathlib import Path
 LESSONS = Path(__file__).resolve().parent.parent / "lessons"
 
 
+def is_the_size_of_the_networks(line: ast.stmt) -> bool:
+    """True for the line HIDDEN = ..., the one difference allowed in the code."""
+    return (isinstance(line, ast.Assign) and len(line.targets) == 1
+            and isinstance(line.targets[0], ast.Name) and line.targets[0].id == "HIDDEN")
+
+
 def code_of(lesson: str) -> str:
     """The code of ppo.py without its comments, texts and messages, nor the size of the networks."""
     tree = ast.parse((LESSONS / lesson / "ppo.py").read_text(encoding="utf-8"))
@@ -18,10 +24,11 @@ def code_of(lesson: str) -> str:
         if isinstance(body, list):  # a string alone on its line is a docstring
             node.body = [line for line in body
                          if not (isinstance(line, ast.Expr) and isinstance(line.value, ast.Constant))]
-        if isinstance(node, ast.Raise):  # the messages name the robot of the lesson
-            node.exc = None
-    tree.body = [line for line in tree.body
-                 if not (isinstance(line, ast.Assign) and line.targets[0].id == "HIDDEN")]
+        # The messages of the errors name the robot of the lesson: only their
+        # text is left out, the kind of error must stay the same.
+        if isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call):
+            node.exc.args = [arg for arg in node.exc.args if not isinstance(arg, (ast.Constant, ast.JoinedStr))]
+    tree.body = [line for line in tree.body if not is_the_size_of_the_networks(line)]
     return ast.unparse(tree)
 
 

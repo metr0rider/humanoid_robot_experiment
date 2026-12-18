@@ -108,6 +108,10 @@ def train(args: argparse.Namespace) -> None:
         sys.exit(f"The output file must end with .npz: {args.out}")
     if args.out.is_dir():  # found now rather than after the training
         sys.exit(f"The output file is an existing folder: {args.out}")
+    try:
+        args.out.parent.mkdir(parents=True, exist_ok=True)  # the folder of the output, made now
+    except OSError as error:
+        sys.exit(f"Cannot make the folder of the output file {args.out}: {error}")
     # vars turns the options into a dictionary; the settings of PPO are picked from it by name.
     settings = ppo.Settings(**{f.name: vars(args)[f.name] for f in fields(ppo.Settings)})
     try:
@@ -136,6 +140,8 @@ def train(args: argparse.Namespace) -> None:
         policy = ppo.train(env, settings, args.steps, args.seed, report)
     except ppo.TrainingDiverged as error:
         sys.exit(f"Training stopped: {error} Nothing was saved. Its log: {running}")
+    except torch.cuda.OutOfMemoryError:
+        sys.exit(f"The GPU lacks memory for {args.num_envs} robots: lower --num-envs. Nothing was saved.")
     except KeyboardInterrupt:  # Ctrl+C
         sys.exit(f"\nTraining interrupted. Nothing was saved. Its log: {running}")
     finally:  # in every case, even after an error
@@ -157,27 +163,36 @@ def train(args: argparse.Namespace) -> None:
 def play_episodes(window, model: mujoco.MjModel, data: mujoco.MjData, policy: ppo.Policy, first: int) -> None:
     """Play one episode after another, at their real speed, until the window is closed.
 
-    Each episode ends as in the training: by a fall, or after 16 seconds.
+    Each episode ends by the rules of the training, those of biped_env.py: a
+    fall, the end of the 16 seconds, or a diverged simulation.
     """
     action_seconds = model.opt.timestep * biped_env.PHYSICS_STEPS
     # count gives first, first + 1, first + 2... without end.
     for seed in itertools.count(first):
         biped_env.put_at(model, data, biped_env.episode_start(seed))
-        falling_steps = 0
+        # The rules count with tensors, one value per robot: here, a single one.
+        falling_steps, steps = torch.zeros(1, dtype=torch.int32), torch.zeros(1, dtype=torch.int32)
         next_time = time.perf_counter()
-        for step in range(1, biped_env.EPISODE_STEPS + 1):
+        while True:
             if not window.is_running():  # closed by the user
                 return
-            falling = biped_env.act_once(model, data, policy.best_action)
-            falling_steps = falling_steps + 1 if falling else 0
+            positions, speeds = biped_env.act_once(model, data, policy.best_action)
+            steps += 1
+            falling_steps = biped_env.count_falling_steps(falling_steps, positions)
+            diverged = biped_env.has_diverged(positions, speeds)
+            fallen, time_over = biped_env.how_episodes_end(falling_steps, steps, diverged)
             window.sync()  # draw the new position
             # Wait for the moment of the next action, to show the real speed.
             next_time += action_seconds
             time.sleep(max(0, next_time - time.perf_counter()))
-            if falling_steps >= biped_env.FALL_STEPS:
+            if diverged | fallen | time_over:
                 break
-        end = "fell" if falling_steps >= biped_env.FALL_STEPS else "time over"
-        print(f"Episode {seed}: {data.qpos[biped_env.X]:.1f} m in {step * action_seconds:.1f} s, {end}")
+        seconds = int(steps) * action_seconds
+        if diverged:
+            print(f"Episode {seed}: the simulation diverged after {seconds:.1f} s; the next episode begins")
+        else:
+            end = "fell" if fallen else "time over"
+            print(f"Episode {seed}: {data.qpos[biped_env.X]:.1f} m in {seconds:.1f} s, {end}")
 
 
 def render(args: argparse.Namespace) -> None:

@@ -1,6 +1,7 @@
 """Tests of ppo.py, against values computed by hand. They need no GPU."""
 
 import math
+import zipfile
 
 import numpy as np
 import pytest
@@ -419,6 +420,20 @@ def test_unreadable_weights_give_a_clear_message(tmp_path):
     with open(path, "wb") as file:  # a single array instead of an archive
         np.save(file, np.zeros(3))
     with pytest.raises(SystemExit, match="Could not read the weights file"):
+        ppo.load_policy(path, 3, 1)
+
+
+def test_a_file_made_to_fill_the_memory_is_not_read(tmp_path):
+    # The header of log_std announces 10^12 numbers (8 TB), with no data behind:
+    # reading the array would ask for all that memory. Only the header is read.
+    arrays = ppo.to_arrays(ppo.Policy(3, 1))
+    del arrays["log_std"]
+    path = tmp_path / "policy.npz"
+    np.savez(path, **arrays)
+    with zipfile.ZipFile(path, "a") as archive, archive.open("log_std.npy", "w") as array_file:
+        np.lib.format.write_array_header_1_0(
+            array_file, {"descr": "<f8", "fortran_order": False, "shape": (10**12,)})
+    with pytest.raises(SystemExit, match="made for another robot or another network"):
         ppo.load_policy(path, 3, 1)
 
 

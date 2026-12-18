@@ -170,6 +170,22 @@ def test_impossible_settings_are_refused(run, tmp_path, options, message):
     assert not list(tmp_path.iterdir())
 
 
+def test_a_gpu_without_enough_memory_gives_a_clear_message(run, tmp_path, monkeypatch):
+    def lacks_memory(num_envs, seed):
+        raise torch.cuda.OutOfMemoryError("CUDA out of memory")
+
+    monkeypatch.setattr(biped_env, "BipedEnv", lacks_memory)
+    with pytest.raises(SystemExit, match="The GPU lacks memory for 8 robots: lower --num-envs"):
+        run(*train_options(tmp_path))
+    assert not (tmp_path / "policy.npz").exists()
+
+
+def test_an_output_folder_that_cannot_be_made_is_refused_before_the_training(run, tmp_path):
+    (tmp_path / "a_file").write_text("")
+    with pytest.raises(SystemExit, match="Cannot make the folder of the output file"):
+        run(*train_options(tmp_path / "a_file"))
+
+
 def test_an_output_file_that_is_a_folder_is_refused_before_the_training(run, tmp_path):
     (tmp_path / "policy.npz").mkdir()
     with pytest.raises(SystemExit, match="is an existing folder"):
@@ -238,11 +254,18 @@ def window(monkeypatch):
     return open_window
 
 
+def robot(pitch=0.0, number=0.0):
+    """Stands for biped_env.act_once: the robot is always found with this pitch, or with this number everywhere."""
+    positions = torch.full((1, 9), number)
+    positions[:, biped_env.PITCH] = pitch
+    return lambda model, data, act: (positions, torch.full((1, 9), number))
+
+
 def test_render_shows_the_episodes_at_real_speed(run, window, weights, monkeypatch, capsys):
     windows, waits = window(biped_env.EPISODE_STEPS + 3), []
     monkeypatch.setattr(biped.time, "perf_counter", lambda: 0.0)  # the clock is stopped...
     monkeypatch.setattr(biped.time, "sleep", waits.append)  # ...so the waits add up
-    monkeypatch.setattr(biped_env, "act_once", lambda model, data, act: False)  # never falls
+    monkeypatch.setattr(biped_env, "act_once", robot())  # never falls
     run("render", "--weights", str(weights), "--seed", "4")
     shown = windows[0].positions
     assert len(shown) == biped_env.EPISODE_STEPS + 3
@@ -257,14 +280,35 @@ def test_render_shows_the_episodes_at_real_speed(run, window, weights, monkeypat
     assert "Training" not in printed
 
 
-def test_a_fall_ends_the_episode_as_in_the_training(run, window, weights, monkeypatch, capsys):
-    windows = window(2 * biped_env.FALL_STEPS + 1)
+@pytest.mark.parametrize("fall_steps", [3, 5])
+def test_a_fall_ends_the_episode_by_the_rules_of_the_training(run, window, weights, monkeypatch, capsys, fall_steps):
+    # The window has no rule of its own: change the one of biped_env.py, and the window follows.
+    monkeypatch.setattr(biped_env, "FALL_STEPS", fall_steps)
+    windows = window(2 * fall_steps + 1)
     monkeypatch.setattr(biped.time, "sleep", lambda seconds: None)
-    monkeypatch.setattr(biped_env, "act_once", lambda model, data, act: True)  # always falling
+    monkeypatch.setattr(biped_env, "act_once", robot(pitch=1.2))  # always falling
     run("render", "--weights", str(weights))
+    seconds = fall_steps * 0.02
     printed = capsys.readouterr().out
-    assert "Episode 0: 0.0 m in 0.1 s, fell\nEpisode 1: 0.0 m in 0.1 s, fell\n" in printed
+    assert f"Episode 0: 0.0 m in {seconds:.1f} s, fell\nEpisode 1: 0.0 m in {seconds:.1f} s, fell\n" in printed
     assert np.allclose(windows[0].positions[-1], biped_env.episode_start(2).numpy())
+
+
+def test_the_time_limit_of_the_window_is_the_one_of_the_training(run, window, weights, monkeypatch, capsys):
+    monkeypatch.setattr(biped_env, "EPISODE_STEPS", 10)
+    window(25)
+    monkeypatch.setattr(biped.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(biped_env, "act_once", robot())
+    run("render", "--weights", str(weights))
+    assert "Episode 0: 0.0 m in 0.2 s, time over\nEpisode 1: 0.0 m in 0.2 s, time over\n" in capsys.readouterr().out
+
+
+def test_a_diverged_simulation_is_said_in_the_window(run, window, weights, monkeypatch, capsys):
+    window(3)
+    monkeypatch.setattr(biped.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(biped_env, "act_once", robot(number=math.nan))
+    run("render", "--weights", str(weights))
+    assert "Episode 0: the simulation diverged after 0.0 s; the next episode begins\nEpisode 1:" in capsys.readouterr().out
 
 
 def test_render_moves_the_robot_with_the_policy(run, window, weights, monkeypatch):

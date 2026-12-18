@@ -1,11 +1,24 @@
 """Swap the parts: which of the environment and the PPO explains the gap? Needs RSL-RL.
 
-Usage: cross.py rsl|ours proto|lesson SEED OUTPUT_FOLDER"""
+Usage: cross.py rsl|ours proto|lesson SEED OUTPUT_FOLDER
+
+A measurement script of step 4 (2026-12-17, see ../portage-bipede.md), kept as
+it was run; not part of the lessons, nor maintained. It trains for 20 M steps,
+1 024 robots, with the settings used with RSL-RL:
+- rsl: the PPO of RSL-RL; ours: the PPO of lessons/02-biped-walking/ppo.py;
+- proto: the environment of the prototype, choix-pile/b/biped_warp.py;
+  lesson: lessons/02-biped-walking/biped_env.py, as it was at step 4 (the time
+  limit counted as a failure).
+It writes OUTPUT_FOLDER/<rsl|ours>_<proto|lesson>_<SEED>.csv, one line per
+update, without a header: steps done, mean reward per action, mean noise of
+the actions. The table of step 4 is the mean of the second column over the
+last 10 lines.
+"""
 import sys, types, contextlib, io
 from pathlib import Path
 R = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(R / "lessons/02-biped-walking"), str(R / "documentation/features/choix-pile/b")]
-import torch, ppo, biped, biped_env as be, biped_warp as bw
+import torch, ppo, biped_env as be, biped_warp as bw
 from tensordict import TensorDict
 algo, envname, seed = sys.argv[1], sys.argv[2], int(sys.argv[3]); N=1024
 torch.manual_seed(seed)

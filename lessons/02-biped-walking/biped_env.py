@@ -140,6 +140,34 @@ def is_falling(positions: torch.Tensor) -> torch.Tensor:
     return (height_of(positions) < LOWEST_HEIGHT) | (positions[:, PITCH].abs() > LARGEST_PITCH)
 
 
+def count_falling_steps(falling_steps: torch.Tensor, positions: torch.Tensor) -> torch.Tensor:
+    """One more action spent falling, or back to 0 if the robot caught itself."""
+    # where(condition, a, b) takes a where the condition is true, b elsewhere.
+    return torch.where(is_falling(positions), falling_steps + 1, 0)
+
+
+def has_diverged(positions: torch.Tensor, speeds: torch.Tensor) -> torch.Tensor:
+    """True for each robot whose simulation gave impossible numbers.
+
+    isfinite is false for "nan" (not a number) and for infinity. all(dim=1):
+    for the 9 numbers of the robot.
+    """
+    return ~(torch.isfinite(positions) & torch.isfinite(speeds)).all(dim=1)
+
+
+def how_episodes_end(falling_steps: torch.Tensor, steps: torch.Tensor,
+                     diverged: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """Which robots have just fallen, and which have reached the end of the 16 seconds.
+
+    A robot falls after FALL_STEPS actions in a row spent falling. A fall at
+    the last action is a fall, not the end of the time. A diverged simulation
+    is neither.
+    """
+    fallen = (falling_steps >= FALL_STEPS) & ~diverged
+    time_over = (steps >= EPISODE_STEPS) & ~fallen & ~diverged
+    return fallen, time_over
+
+
 def draw_starts(count: int, generator: torch.Generator) -> torch.Tensor:
     """The starting positions of `count` robots: standing, with small random differences.
 
@@ -179,20 +207,34 @@ def put_at(model: mujoco.MjModel, data: mujoco.MjData, positions: torch.Tensor) 
     mujoco.mj_forward(model, data)  # place the bodies, ready to be drawn
 
 
+def state_of(data: mujoco.MjData) -> tuple[torch.Tensor, torch.Tensor]:
+    """The positions and the speeds of the robot, with one row, as the rules above expect them."""
+    return torch.tensor(data.qpos[None], dtype=torch.float32), torch.tensor(data.qvel[None], dtype=torch.float32)
+
+
+# The warnings of native MuJoCo when its simulation diverges.
+DIVERGED_WARNINGS = (mujoco.mjtWarning.mjWARN_BADQPOS, mujoco.mjtWarning.mjWARN_BADQVEL,
+                     mujoco.mjtWarning.mjWARN_BADQACC)
+
+
 @torch.no_grad()  # nothing is learned here
-def act_once(model: mujoco.MjModel, data: mujoco.MjData, act) -> bool:
+def act_once(model: mujoco.MjModel, data: mujoco.MjData, act) -> tuple[torch.Tensor, torch.Tensor]:
     """Observe, choose an action, simulate 20 ms: one step of BipedEnv, for one robot.
 
-    Returns True if the robot is falling now (one step of a fall: a fall ends
-    the episode after FALL_STEPS of them in a row).
+    Returns the positions and the speeds reached, for the rules above. When its
+    simulation diverges, native MuJoCo puts the robot back at its start by
+    itself, and only leaves a warning: the numbers returned are then "nan",
+    the impossible numbers MuJoCo Warp would give.
     """
-    # The rules above expect one row per robot: here, a single one. MuJoCo
-    # computes with float64 numbers; the networks expect float32.
-    positions = torch.tensor(data.qpos[None], dtype=torch.float32)
-    speeds = torch.tensor(data.qvel[None], dtype=torch.float32)
+    positions, speeds = state_of(data)
+    # MuJoCo computes with float64 numbers; the networks expect float32.
     data.ctrl[:] = orders_of(act(observe(positions, speeds)))[0].numpy()
     mujoco.mj_step(model, data, PHYSICS_STEPS)
-    return bool(is_falling(torch.tensor(data.qpos[None]))[0])
+    positions, speeds = state_of(data)
+    # put_at clears the warnings at each new episode (mj_resetData).
+    if any(data.warning[warning].number > 0 for warning in DIVERGED_WARNINGS):
+        positions, speeds = torch.full_like(positions, torch.nan), torch.full_like(speeds, torch.nan)
+    return positions, speeds
 
 
 # --- The batch of bipeds on the GPU ------------------------------------------
@@ -303,13 +345,9 @@ class BipedEnv:
         self.run_physics()
         self.steps += 1
 
-        # isfinite is false for "nan" (not a number) and for infinity. all(dim=1):
-        # for the 9 numbers of the robot.
-        diverged = ~(torch.isfinite(self.positions) & torch.isfinite(self.speeds)).all(dim=1)
-        # One more action spent falling, or back to 0 if the robot caught itself.
-        self.falling_steps = torch.where(is_falling(self.positions), self.falling_steps + 1, 0)
-        fallen = (self.falling_steps >= FALL_STEPS) & ~diverged
-        time_over = (self.steps >= EPISODE_STEPS) & ~fallen & ~diverged
+        diverged = has_diverged(self.positions, self.speeds)
+        self.falling_steps = count_falling_steps(self.falling_steps, self.positions)
+        fallen, time_over = how_episodes_end(self.falling_steps, self.steps, diverged)
         for name, ended in ("falls", fallen), ("time_limits", time_over), ("diverged", diverged):
             self.counts[name] += ended.sum()
 

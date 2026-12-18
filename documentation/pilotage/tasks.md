@@ -40,7 +40,7 @@
 
 ### Milestone 3 — Lessons 01 and 02 (first version)
 - [ ] Lesson 01: introduction to reinforcement learning, motorized pendulum learned with PPO written by hand in PyTorch on MuJoCo Warp (D-022); the code, the results and the GIF are ready (`features/ppo-pendule.md`, with two real failures for "What went wrong"), the text, the glossary and the learning curve remain; first draft by Claude, review by Antoine — milestone: 3 — EF-04
-- [ ] Lesson 02: the biped's walk (PPO by hand in PyTorch, D-022; RSL-RL comes in lesson 03, after the first version), protocol results, GIF, curve — milestone: 3 — EF-05, EF-06
+- [ ] Lesson 02: the biped's walk (PPO by hand in PyTorch, D-022; RSL-RL comes in lesson 03, after the first version), protocol results, GIF, curve, its reference `policy.npz` (EQ-12, ends the exception of D-041) — milestone: 3 — EF-05, EF-06
 - [ ] Check on the Jetson: full training, EQ-10 reproducibility — milestone: 3 — EF-07
 - [ ] Check the pinned versions before freezing the lessons: vulnerabilities and broken installs only (D-036); try lesson 01 in a new environment and make its lock file there — milestone: 3
 - [ ] `v1.0` delivery (`/kit:livrer`), lessons frozen; the repository becomes public (D-032): new security audit just before, then the clone command of the guide tried without a GitHub account — milestone: 3
