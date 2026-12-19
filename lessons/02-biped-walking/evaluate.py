@@ -261,7 +261,7 @@ def play_native(act: Callable, seeds: range, reward: benv.RewardSettings, fall: 
     """The same episodes as play, one after the other in native MuJoCo on the CPU, as the window plays them.
 
     The rules are those of BipedEnv.step, for one robot: the same fall, the
-    same reward, the same end. Slower than play (about a minute and a half for 110
+    same reward, the same end. Slower than play (about two minutes for 110
     episodes), but it needs no GPU, and it shows the gap between the engines.
     """
     model = benv.load_model()

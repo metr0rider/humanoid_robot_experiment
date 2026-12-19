@@ -15,12 +15,12 @@ HEADER = ("update,updates,steps,mean_reward,failed,noise,saturated,batches_used,
           "falls,time_limits,diverged,actions,episode_length,seconds")
 
 
-def write_log(path, *rows):
+def write_log(path, *rows, robots=1024):
     """A log as python biped.py train writes it: the settings, then the table.
-    Each row: (steps, mean_reward, falls, time_limits, episode_length)."""
-    lines = ["# seed=0 steps=196608 num_envs=1024", HEADER]
-    for number, (steps, reward, falls, limits, length) in enumerate(rows, start=1):
-        lines.append(f"{number},3,{steps},{reward},{falls},0.6,0.0,1.0,0.0,0.0,{falls},{limits},0,65536,{length},1.0")
+    Each row: (steps, mean_reward, falls, time_limits); 64 actions of each robot per row."""
+    lines = [f"# seed=0 steps=196608 num_envs={robots} | reward: alive_points=0.5", HEADER]
+    for number, (steps, reward, falls, limits) in enumerate(rows, start=1):
+        lines.append(f"{number},3,{steps},{reward},{falls},0.6,0.0,1.0,0.0,0.0,{falls},{limits},0,{64 * robots},1,1.0")
     path.write_text("\n".join(lines) + "\n")
     return path
 
@@ -43,21 +43,31 @@ def is_a_picture(path):
 
 
 def test_the_curves_of_a_training(tmp_path):
-    log = write_log(tmp_path / "policy.csv", (65536, 0.5, 30, 10, 50), (131072, 1.5, 0, 0, 400), (196608, 2.0, 0, 8, 790))
+    log = write_log(tmp_path / "policy.csv", (64, 0.5, 30, 10), (128, 1.5, 0, 0), (192, 2.0, 0, 8), robots=1)
     curves = plot.training_curves(plot.read_log(log))
-    assert curves["millions of actions"] == pytest.approx([0.065536, 0.131072, 0.196608])
+    assert curves["millions of actions"] == pytest.approx([0.000064, 0.000128, 0.000192])
     assert curves["mean reward per action"] == [0.5, 1.5, 2.0]
-    assert curves["episode length (s)"] == pytest.approx([1.0, 8.0, 15.8])
     falls = curves["episodes ended by a fall (%)"]
     assert falls[0] == 75 and math.isnan(falls[1]) and falls[2] == 0  # no episode ended: not defined
+    # One robot: 64 actions per row, 13 rows make 16 s. All the actions so far, shared between the ends.
+    assert curves["episode length (s)"] == pytest.approx([64 / 40 * 0.02, 128 / 40 * 0.02, 192 / 48 * 0.02])
+
+
+def test_the_length_of_episodes_that_end_together(tmp_path):
+    # 1024 robots fell together: they all end every 16.64 s (13 rows of 64 actions), at the same moment.
+    rows = [(64 * 1024 * (i + 1), 2.0, 0, 1024 if i % 13 == 12 else 0) for i in range(39)]
+    curves = plot.training_curves(plot.read_log(write_log(tmp_path / "policy.csv", *rows)))
+    # Row by row, most rows see no end; over 13 rows, each of them sees one end per robot.
+    assert curves["episode length (s)"][12:] == pytest.approx([13 * 64 * 0.02] * 27)
+    assert all(math.isnan(length) for length in curves["episode length (s)"][:12])
 
 
 def test_the_training_is_drawn_next_to_its_log(command, tmp_path, capsys):
-    write_log(tmp_path / "policy.csv", (65536, 0.5, 30, 10, 50), (131072, 1.5, 2, 8, 400))
+    write_log(tmp_path / "policy.csv", (65536, 0.5, 30, 10), (131072, 1.5, 2, 8))
     command()
     assert is_a_picture(tmp_path / "policy.training.png")
     assert f"Written: {tmp_path / 'policy.training.png'}" in capsys.readouterr().out
-    other = write_log(tmp_path / "other.csv", (65536, 0.5, 30, 10, 50))
+    other = write_log(tmp_path / "other.csv", (65536, 0.5, 30, 10))
     command("--log", str(other), "--out", str(tmp_path / "mine.png"))
     assert is_a_picture(tmp_path / "mine.png")
 
@@ -66,9 +76,11 @@ def test_the_training_is_drawn_next_to_its_log(command, tmp_path, capsys):
     ("", "is not a log of python biped.py train"),
     ("update,steps\n1,2\n", "is not a log of python biped.py train"),
     (f"# seed=0\n{HEADER}\n", "has no line of results yet"),
-    ("# seed=0\nupdate,steps\n1,2\n", "lacks the columns mean_reward, falls, time_limits, episode_length"),
-    (f"# seed=0\n{HEADER}\n1,3,65536,high,0,0.6,0,1,0,0,0,0,0,65536,50,1.0\n", "not a number"),
-    (f"# seed=0\n{HEADER}\n1,3,65536\n", "not a number"),
+    ("# seed=0\nupdate,steps\n1,2\n", "lacks the columns mean_reward, falls, time_limits, diverged, actions"),
+    (f"# seed=0\n{HEADER}\n1,3,65536,2.0,0,0.6,0,1,0,0,0,0,0,65536,50,1.0\n", "do not give num_envs"),
+    (f"# num_envs=0\n{HEADER}\n1,3,65536,2.0,0,0.6,0,1,0,0,0,0,0,65536,50,1.0\n", "not a number: num_envs=0"),
+    (f"# num_envs=8\n{HEADER}\n1,3,65536,high,0,0.6,0,1,0,0,0,0,0,65536,50,1.0\n", "not a number"),
+    (f"# num_envs=8\n{HEADER}\n1,3,65536\n", "not a number"),
     (b"\xff\xfe", "Could not read the log"),
 ])
 def test_a_wrong_log_gives_a_clear_message(command, tmp_path, content, message):

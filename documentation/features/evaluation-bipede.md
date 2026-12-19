@@ -93,7 +93,7 @@ Not concerned: accessibility and screen sizes (no interface, the GIF and the PNG
 - [x] Step 4 — `--native` (the same episodes in native MuJoCo, as the window) and `--compare` (seeds 0 to 9 in both, the gaps) (criterion 4)
 - [x] Step 5 — `plot.py`: the curves of a training from its log, and those of one episode of the evaluation (criterion 7)
 - [x] Step 6 — `make_gif.py`: one episode, 8 s, 25 pictures per second, a camera that follows the robot, at most 2 MB (criterion 6)
-- [ ] Step 7 — Real measures on `portage-bipede/time-limit/seed1.npz`: the protocol against `choix-pile/evaluate.py` and `gait.py`, the duration, the comparison of the engines, the GIF and the curves looked at by Antoine (criteria 4, 6 to 9)
+- [x] Step 7 — Real measures on `portage-bipede/time-limit/seed1.npz`: the protocol against `choix-pile/evaluate.py` and `gait.py`, the duration, the comparison of the engines, the GIF and the curves looked at by Antoine (criteria 4, 6 to 9)
 - [ ] Step 8 — Documentation (`dev.md`, `context.md`, `architecture.md`, docstrings) and checks (criterion 10)
 
 ## Notes / Decisions
@@ -113,3 +113,18 @@ Not concerned: accessibility and screen sizes (no interface, the GIF and the PNG
   Tests (20): the curves of a training (share of falls, no episode ended), the picture next to its log or elsewhere, wrong logs (empty, not a log, no line, missing columns, not a number, short line, not text), no log, the curves of an episode (time, speed, height, feet, an episode that ended sooner), the episode played with the rules of the training, no weights, options that do not go together, impossible seconds. Tests: lesson 02 quick 224 passed; root quick 85 passed; ruff.
 - Step 6 (2026-12-19): `python make_gif.py [--seed N] [--seconds S] [--weights …] [--out …]` plays an episode in native MuJoCo, without a screen (EGL), and draws a picture every 40 ms with the camera "side" of `biped.xml`, which follows the robot; it stops at a fall by the rules of the training (the last picture shows the fall), and warns above 2 MB. Pictures of 480 × 270 gave 1.9 MB for 8 s, too close to the limit: 400 × 225 gives 1.5 MB (200 pictures, 5.8 s to draw), episode 0 of `portage-bipede/time-limit/seed1.npz`. 16 s go over 2 MB: the warning says so.
   Tests: heavy, in a process without a screen: the walk of the port lasts 8 s and stays under 2 MB; an untrained robot stops at its fall (one picture every 40 ms, and the fall); quick: a file that is not a GIF, missing weights, impossible seconds or seed. Tests: lesson 02 quick 228 passed, heavy 28 passed; root quick 85 passed; ruff.
+- Step 7 (2026-12-19), real measures on `portage-bipede/time-limit/seed1.npz` (no settings file: the rules of the lesson, those of its training), results in `evaluation-bipede/`:
+
+  | Measure | `evaluate.py` (MuJoCo Warp) | `--native` | `choix-pile/evaluate.py` (native) | `gait.py` (native, step 5 of 2c) |
+  |---|---|---|---|---|
+  | Falls, seeds 0 to 9 | 0/10 | 0/10 | 0/10 | — |
+  | Falls, seeds 100 to 199 | 0/100 | 0/100 | — | — |
+  | Speed (m/s) | 1.61 | 1.61 | 1.614 | — |
+  | Return, seeds 0 to 9 | 2 047 | 2 047 | 2 047.0 | — |
+  | Steps per second | 1.55 (lifted only) | 1.54 | — | 3.04 (no lift asked) |
+  | Steps of the right foot | 0.51 m, 0.40 s | 0.51 m, 0.40 s | — | 0.51 m, 0.41 s |
+  | Duration of the command | 10.1 s (9.8 to 10.6, 3 runs) | 130 s | — | — |
+
+  Every episode fails for now, "faster than 1.0 m/s": the robot of the port goes as fast as it can, task 5 asks for a target speed. `comparison.txt`: the two engines within 0.005 m/s, 0.077 m and 2.6 points of return on each episode (criterion 4). `walk.gif`: 8 s, 1.5 MB (criterion 6). `training.png`, `episode0.png` (criterion 7).
+  Found while drawing `training.png`: the curve of the episode length went up to 90 s after 42 M actions. The training of the port collapsed there (936 of the 1 024 robots fell in one collection, mean reward from 2.56 to 1.58, recovered by 43.3 M); the robots then start again together and end together, 16 s later, and most collections of 64 actions see no end: the length estimated collection by collection (all the actions shared between the ends) gave nonsense. `plot.py` now adds the actions and the ends over 13 collections, the last 16 s of each robot (as many as an episode lasts at most, read from `num_envs` in the log): the curve stays at 16 s and shows the collapse. Tests: lesson 02 quick 231 passed, heavy 28 passed; root quick 85 passed; ruff.
+  Looked at by Antoine on 2026-12-19: `walk.gif`, `training.png` and `episode0.png` approved.

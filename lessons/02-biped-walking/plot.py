@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import math
 import sys
 from pathlib import Path
 
@@ -37,14 +38,17 @@ import evaluate  # noqa: E402
 import ppo  # noqa: E402
 from biped import TRAINED, find_weights, rules_of, seed_number  # noqa: E402
 
-COLUMNS = ("steps", "mean_reward", "falls", "time_limits", "episode_length")  # the columns of the log used here
+COLUMNS = ("steps", "mean_reward", "falls", "time_limits", "diverged", "actions")  # the columns of the log used here
 
 
 # --- The training ------------------------------------------------------------
 
 
 def read_log(path: Path) -> dict[str, list[float]]:
-    """The columns of a log of `python biped.py train`, or stop with a clear message."""
+    """The columns of a log of `python biped.py train`, or stop with a clear message.
+
+    Also gives "robots", the number of robots of the training, read from its settings (first line).
+    """
     try:
         lines = path.read_text().splitlines()
     except (OSError, UnicodeDecodeError) as error:
@@ -57,8 +61,14 @@ def read_log(path: Path) -> dict[str, list[float]]:
         sys.exit(f"The log {path} has no line of results yet: the training wrote nothing more.")
     if missing := [name for name in COLUMNS if name not in rows[0]]:
         sys.exit(f"The log {path} lacks the columns {', '.join(missing)}.")
+    settings = dict(word.split("=", 1) for word in lines[0][2:].split() if "=" in word)
     try:
-        return {name: [float(row[name]) for row in rows] for name in COLUMNS}
+        robots = int(settings["num_envs"])
+        if robots < 1:
+            raise ValueError(f"num_envs={robots}")
+        return {name: [float(row[name]) for row in rows] for name in COLUMNS} | {"robots": [robots]}
+    except KeyError:
+        sys.exit(f"The settings of the log {path} (its first line) do not give num_envs.")
     except (TypeError, ValueError) as error:  # TypeError: a short line gives None
         sys.exit(f"The log {path} holds a value that is not a number: {error}")
 
@@ -69,12 +79,26 @@ def training_curves(log: dict[str, list[float]]) -> dict[str, list[float]]:
     The falls and the ends of the 16 seconds are counted since the previous
     line; with no episode ended, the share of falls is not defined: nan, and
     matplotlib leaves a gap.
+
+    The length of the episodes is all the actions of the robots, shared
+    between the episodes that ended. One collection (64 actions per robot) is
+    too short for that: when the robots all fall at once, they start again
+    together and end together, 16 s later, and most collections see no end at
+    all. The actions and the ends are added over the last 16 seconds of each
+    robot (13 collections), where each robot ends at least once.
     """
-    ended = [falls + limits for falls, limits in zip(log["falls"], log["time_limits"])]
+    ended = [sum(ends) for ends in zip(log["falls"], log["time_limits"], log["diverged"])]
+    per_robot = log["actions"][0] / log["robots"][0]  # actions of each robot in one collection
+    window = max(1, math.ceil(benv.EPISODE_STEPS / per_robot))
+    lengths = []
+    for end in range(1, len(ended) + 1):
+        start = max(0, end - window)
+        count = sum(ended[start:end])
+        lengths.append(sum(log["actions"][start:end]) / count * benv.ACTION_SECONDS if count else float("nan"))
     return {
         "millions of actions": [steps / 1e6 for steps in log["steps"]],
         "mean reward per action": log["mean_reward"],
-        "episode length (s)": [actions * benv.ACTION_SECONDS for actions in log["episode_length"]],
+        "episode length (s)": lengths,
         "episodes ended by a fall (%)": [100 * falls / count if count else float("nan")
                                          for falls, count in zip(log["falls"], ended)],
     }

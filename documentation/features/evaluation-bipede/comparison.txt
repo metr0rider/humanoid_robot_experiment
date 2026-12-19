@@ -1,0 +1,20 @@
+Weights: ../../documentation/features/portage-bipede/time-limit/seed1.npz
+Simulated with both engines, policy without noise
+Comparison of the engines, seeds 0 to 9:
+  measure             MuJoCo Warp       native       gap  largest gap
+  distance                 25.776       25.782    -0.006        0.077
+  speed                     1.613        1.613    -0.000        0.005
+  height                    0.950        0.949     0.000        0.001
+  tilt                      0.559        0.567    -0.008        0.058
+  largest_tilt              3.286        3.286     0.000        0.000
+  steps_per_second          1.539        1.539     0.000        0.063
+  left_length                 nan          nan       nan          nan
+  right_length              0.507        0.507     0.001        0.003
+  left_duration               nan          nan       nan          nan
+  right_duration            0.399        0.399    -0.000        0.005
+  sliding                   0.739        0.740    -0.001        0.019
+  both_feet_up              0.000        0.000     0.000        0.000
+  return                 2047.399     2047.233     0.166        2.601
+  falls                     0.000        0.000     0.000        0.000
+  seconds                  16.000       16.000     0.000        0.000
+  (largest gap: the largest difference of one episode between the engines; nan: a measure that has no value in one of them, a foot with no complete step)
