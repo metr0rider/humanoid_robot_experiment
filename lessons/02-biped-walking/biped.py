@@ -17,6 +17,7 @@ and draw the trained biped: evaluate.py, plot.py and make_gif.py.
 from __future__ import annotations
 
 import argparse
+import copy
 import csv
 import itertools
 import json
@@ -89,7 +90,7 @@ def same_type(name: str, value, default):
 WHOLE_NUMBERS = {"seed": lambda text: seed_number(text), "steps": lambda text: positive(text),
                  "num_envs": lambda text: positive(text)}
 PARTS = {"ppo": lambda: SETTINGS, "reward": biped_env.RewardSettings, "fall": biped_env.FallSettings}
-NOT_SETTINGS = {"versions", "preset"}  # written by train, to read for a person only
+NOT_SETTINGS = {"versions", "preset", "saved_at"}  # written by train, to read for a person only
 
 
 def read_settings(path: Path, needed: tuple[str, ...] = ()) -> dict:
@@ -182,6 +183,11 @@ def preset_defaults(text: str) -> dict:
     # Only the name of the file is kept in policy.json: a full path would show the folders of the person.
     defaults.update(preset=path.name, out=HERE / "checkpoints" / f"{path.stem}.npz")
     return defaults
+
+
+def stage_file(weights: Path, percent: float) -> Path:
+    """The weights saved at a percent of the training: walk.npz at 5 % gives walk.at05.npz."""
+    return weights.with_name(f"{weights.stem}.at{percent:02g}.npz")
 
 
 def keep_previous(path: Path) -> None:
@@ -284,7 +290,19 @@ def train(args: argparse.Namespace) -> None:
             actions = args.num_envs * settings.steps_per_collection
             log.add({**numbers, **env.take_counts(), "actions": actions})
 
-        policy = ppo.train(env, settings, args.steps, args.seed, report)
+        # The update at which each percent of the training is reached, computed as ppo.train does.
+        steps_per_update = args.num_envs * settings.steps_per_collection
+        updates = max(1, args.steps // steps_per_update)
+        stages = {percent: max(1, round(percent / 100 * updates)) for percent in args.save_at}
+        kept = {}  # percent: (actions done, a copy of the policy then)
+
+        def keep_stages(number: int, policy: ppo.Policy) -> None:
+            """Copy the policy at the updates of --save-at; written at the end, with the final weights."""
+            for percent, update in stages.items():
+                if update == number:
+                    kept[percent] = number * steps_per_update, copy.deepcopy(policy)
+
+        policy = ppo.train(env, settings, args.steps, args.seed, report, keep_stages)
     except ppo.TrainingDiverged as error:
         sys.exit(f"Training stopped: {error} Nothing was saved. Its log: {running}")
     except torch.cuda.OutOfMemoryError:
@@ -300,6 +318,15 @@ def train(args: argparse.Namespace) -> None:
     keep_previous(settings_file(args.out))
     # inf (max_change) is written Infinity: Python reads it back, strict JSON readers may not.
     settings_file(args.out).write_text(json.dumps(everything, indent=2) + "\n")
+    # The early stages, with their settings: evaluate.py, plot.py and make_gif.py read them as any weights.
+    for percent, (steps, stage) in kept.items():
+        path = stage_file(args.out, percent)
+        keep_previous(path)
+        ppo.save_policy(stage, path)
+        keep_previous(settings_file(path))
+        settings_file(path).write_text(json.dumps({**everything, "saved_at": {"percent": percent, "steps": steps}},
+                                                  indent=2) + "\n")
+        print(f"Weights at {percent:g} % of the training ({steps:,} actions): {path}")
     final_log = args.out.with_suffix(".csv")
     keep_previous(final_log)
     running.replace(final_log)
@@ -399,6 +426,15 @@ def positive(text: str) -> int:
     return number
 
 
+def percents(text: str) -> list[float]:
+    """Percents of the training, separated by commas, for --save-at: 2,5,10,25."""
+    values = sorted({float(part) for part in text.split(",")})  # not a number: ValueError, a message of argparse
+    for value in values:
+        if not 0 < value < 100:  # nan is not between them either
+            raise argparse.ArgumentTypeError(f"each percent must be above 0 and below 100, not {value:g}")
+    return values
+
+
 def seed_number(text: str) -> int:
     """A number that PyTorch accepts as a seed, for --seed."""
     number = int(text)
@@ -452,6 +488,7 @@ EXAMPLES = """examples:
   python biped.py train --num-envs 256                   for a GPU with little memory; slower
   python biped.py train --order-cost 0 --fall-steps 5    another reward, another fall
   python biped.py train --preset walk --seed 2           the settings of presets/walk.json, another seed
+  python biped.py train --save-at 5,25                   also the weights at 5 % and 25 % of the training
   python biped.py render                                 watch the robot you trained
   python biped.py render --seed 5                        from other starting positions
 """
@@ -492,6 +529,9 @@ def command_line(preset: dict | None = None) -> argparse.ArgumentParser:
     command.add_argument("--out", type=Path, metavar="FILE",
                          help="file of the weights, the log and the settings go next to it "
                               "(default: checkpoints/policy.npz, in the folder of the lesson)")
+    command.add_argument("--save-at", type=percents, default=[], metavar="P,P",
+                         help="also save the weights at these percents of the training, as policy.at05.npz "
+                              "for 5: the robot at an early stage (default: none)")
     command.add_argument("--preset", metavar="NAME",
                          help="start from the settings of presets/NAME.json (or of a file ending in .json); "
                               "the other options still change them; the weights go to checkpoints/NAME.npz")

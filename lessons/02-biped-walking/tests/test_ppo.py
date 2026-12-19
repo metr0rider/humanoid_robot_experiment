@@ -269,6 +269,15 @@ def test_the_critic_learns_the_score_still_to_come(one_thread):
     assert policy.value(torch.ones(1, 1)).item() == pytest.approx(0.5, abs=0.02)
 
 
+def test_a_function_can_see_the_policy_after_each_update(one_thread):
+    seen = []
+    policy = ppo.train(CountingEnv(), ppo.Settings(steps_per_collection=8, batches=2), total_steps=3 * 2 * 8, seed=0,
+                       report=lambda line: None,
+                       after_update=lambda number, now: seen.append((number, now.log_std.detach().clone())))
+    assert [number for number, _ in seen] == [1, 2, 3]
+    assert torch.equal(seen[-1][1], policy.log_std) and not torch.equal(seen[0][1], policy.log_std)
+
+
 def test_the_actor_receives_advantages_of_mean_0_and_spread_1(monkeypatch):
     torch.manual_seed(0)
     policy = ppo.Policy(1, 1)

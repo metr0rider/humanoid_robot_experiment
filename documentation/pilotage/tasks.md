@@ -10,7 +10,7 @@
 -->
 - 4. Gallery of behaviours: fall, stand, limp, walk, run, each from a named preset (milestone 2, EF-10) — see `documentation/features/galerie-comportements.md`
   - [x] 1. Presets: `train --preset`, one checked reading for the six parts
-  - [ ] 2. `--save-at`: weights at chosen percents of the training
+  - [x] 2. `--save-at`: weights at chosen percents of the training
   - [ ] 3. Target speed in the reward, off by default
   - [ ] 4. Sliding, baseline, `--behaviour`; numbers approved by Antoine
   - [ ] 5. `walk`

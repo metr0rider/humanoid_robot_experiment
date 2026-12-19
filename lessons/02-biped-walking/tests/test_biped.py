@@ -172,6 +172,41 @@ def test_a_broken_training_saves_nothing(run, tmp_path, monkeypatch):
     assert after == before
 
 
+def test_the_weights_of_early_stages_are_saved(run, tmp_path, capsys):
+    # 8 robots x 64 actions = 512 actions per update; 1536 actions: 3 updates.
+    run(*train_options(tmp_path, "--save-at", "50,25"))
+    printed = capsys.readouterr().out
+    final = ppo.load_policy(tmp_path / "policy.npz", biped_env.OBS_DIM, biped_env.ACTION_DIM)
+    for percent, steps in (25, 512), (50, 1024):  # 25 % of 3 updates: the first one; 50 %: the second
+        weights = tmp_path / f"policy.at{percent}.npz"
+        stage = ppo.load_policy(weights, biped_env.OBS_DIM, biped_env.ACTION_DIM)
+        assert not torch.equal(stage.actor[0].weight, final.actor[0].weight)  # an earlier policy
+        saved = json.loads(biped.settings_file(weights).read_text())
+        assert saved["saved_at"] == {"percent": percent, "steps": steps} and saved["steps"] == 1536
+        assert biped.rules_of(weights) == (biped_env.RewardSettings(), biped_env.FallSettings())
+        assert f"Weights at {percent} % of the training ({steps:,} actions): {weights}" in printed
+    assert biped.stage_file(Path("walk.npz"), 5) == Path("walk.at05.npz")
+    assert biped.stage_file(Path("walk.npz"), 2.5) == Path("walk.at2.5.npz")
+
+
+def test_a_broken_training_saves_no_early_stage(run, tmp_path, monkeypatch):
+    monkeypatch.setattr(FakeEnv, "reward", math.nan)
+    with pytest.raises(SystemExit, match="Nothing was saved"):
+        run(*train_options(tmp_path, "--save-at", "1"))
+    assert [path.name for path in tmp_path.iterdir()] == ["policy.running.csv"]
+
+
+@pytest.mark.parametrize("value, message", [
+    ("0", "above 0 and below 100, not 0"), ("100", "not 100"), ("-5", "not -5"), ("nan", "not nan"),
+    ("five", "invalid percents value"), ("5,,10", "invalid percents value"),
+])
+def test_wrong_percents_are_refused(run, tmp_path, capsys, value, message):
+    with pytest.raises(SystemExit):
+        run(*train_options(tmp_path, "--save-at", value))
+    assert message in capsys.readouterr().err
+    assert not list(tmp_path.iterdir())
+
+
 def test_an_interrupted_training_saves_nothing(run, tmp_path, monkeypatch):
     def interrupt(self, action):
         raise KeyboardInterrupt

@@ -320,10 +320,13 @@ def update(policy: Policy, optimizer: torch.optim.Optimizer, data: Collection, s
 # --- The training loop -------------------------------------------------------
 
 
-def train(env, settings: Settings, total_steps: int, seed: int, report: Callable[[dict], None]) -> Policy:
+def train(env, settings: Settings, total_steps: int, seed: int, report: Callable[[dict], None],
+          after_update: Callable[[int, Policy], None] | None = None) -> Policy:
     """Train a new policy for about `total_steps` actions, all simulations together.
 
     `report` is a function, called after each update with the numbers of the log.
+    `after_update`, if given, is called after each update with its number and
+    the policy as it is then: to keep the policy of an early stage.
     """
     settings.check(env.num_envs)
     if total_steps < 1:
@@ -339,6 +342,8 @@ def train(env, settings: Settings, total_steps: int, seed: int, report: Callable
         data, obs = collect(env, policy, obs, settings.steps_per_collection)
         numbers = update(policy, optimizer, data, settings)
         report({"update": number, "updates": updates, "steps": number * steps_per_update, **numbers})
+        if after_update is not None:
+            after_update(number, policy)
     return policy
 
 
