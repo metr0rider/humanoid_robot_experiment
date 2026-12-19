@@ -569,6 +569,38 @@ def test_the_beginning_of_an_episode_follows_native_mujoco(gpu):
 
 
 @pytest.mark.heavy
+def test_each_robot_can_start_as_the_episode_of_its_seed(gpu):
+    seeds = [0, 3, 7]
+    env = benv.BipedEnv(3, seed=11)
+    for _ in range(30):  # the robots move, and remember their steps
+        env.step(torch.randn(3, 6, device="cuda"))
+    starts = torch.stack([benv.episode_start(seed) for seed in seeds])
+    obs = env.reset_to(starts)
+    assert torch.equal(env.positions.cpu(), starts)
+    assert torch.equal(obs, benv.observe(env.positions, env.speeds))
+    assert all(is_a_start(env, robot) for robot in range(3))
+    # Robot 1 moves as episode 3 moves in the window (put_at), within the gap between engines.
+    model = benv.load_model()
+    data = mujoco.MjData(model)
+    benv.put_at(model, data, benv.episode_start(3))
+    for _ in range(20):
+        action = torch.randn(1, 6)
+        benv.act_once(model, data, lambda obs: action)
+        final_obs = env.step(action.repeat(3, 1).cuda())[4][1].cpu()
+    native = benv.observe(torch.tensor(data.qpos[None]), torch.tensor(data.qvel[None]))[0].float()
+    angles = [0, 1, 5, 6, 7, 8, 9, 10]
+    assert torch.allclose(final_obs[angles], native[angles], atol=5e-3)
+
+
+@pytest.mark.heavy
+@pytest.mark.parametrize("shape", [(2, 9), (3, 8), (9,)])
+def test_starts_of_the_wrong_shape_are_refused(gpu, shape):
+    env = benv.BipedEnv(3)
+    with pytest.raises(ValueError, match="One start of 9 positions per robot"):
+        env.reset_to(torch.zeros(shape))
+
+
+@pytest.mark.heavy
 def test_a_fall_lasts_three_actions_and_ends_only_that_episode(gpu):
     env = benv.BipedEnv(3)
     tilt(env, 1, pitch=1.2)

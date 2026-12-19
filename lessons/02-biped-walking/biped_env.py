@@ -470,6 +470,7 @@ class BipedEnv:
     - num_envs, obs_dim, action_dim: the sizes;
     - reset(): puts every robot at a start, returns the observations;
     - step(action): see below.
+    The evaluation also uses reset_to(starts), to choose the first starts.
     """
 
     obs_dim = OBS_DIM
@@ -529,6 +530,23 @@ class BipedEnv:
     def reset(self) -> torch.Tensor:
         """Put every robot at a random start; return the observations."""
         self._restart(torch.ones(self.num_envs, dtype=torch.bool, device="cuda"))
+        return observe(self.positions, self.speeds)
+
+    def reset_to(self, starts: torch.Tensor) -> torch.Tensor:
+        """Put every robot at a chosen start (for the evaluation); return the observations.
+
+        starts: the 9 positions of each robot, shape (robots, 9), for example
+        torch.stack([episode_start(seed) for seed in seeds]): robot i then
+        begins as episode seeds[i] begins in the window. Only this first start
+        is chosen: an episode that ends goes on with a random start, as in the
+        training.
+        """
+        if tuple(starts.shape) != (self.num_envs, 9):
+            raise ValueError(f"One start of 9 positions per robot is needed, shape ({self.num_envs}, 9), "
+                             f"not {tuple(starts.shape)}.")
+        self._restart(torch.ones(self.num_envs, dtype=torch.bool, device="cuda"))
+        # copy_ writes into the existing memory, the one MuJoCo Warp reads.
+        self.positions.copy_(starts)
         return observe(self.positions, self.speeds)
 
     def step(self, action: torch.Tensor):

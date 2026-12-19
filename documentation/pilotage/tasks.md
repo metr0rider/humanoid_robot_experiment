@@ -8,7 +8,15 @@
 - <Title> — see `documentation/features/<name>.md`
   - [ ] Step 1 — …
 -->
-
+- 3. Evaluation of the biped (RM-03 protocol, every measure of the walk), curves and GIF (milestone 2) — see `documentation/features/evaluation-bipede.md`
+  - [x] Step 1 — `BipedEnv.reset_to`: each robot at the posture of its seed
+  - [ ] Step 2 — The measures, tested on made-up movements
+  - [ ] Step 3 — The protocol in MuJoCo Warp, the verdict, wrong inputs
+  - [ ] Step 4 — `--native` and `--compare`
+  - [ ] Step 5 — `plot.py`: curves of a training and of an episode
+  - [ ] Step 6 — `make_gif.py`
+  - [ ] Step 7 — Real measures on the policy of the port
+  - [ ] Step 8 — Documentation and checks
 
 ## 🐛 Open bugs (Bugs ouverts)
 
@@ -22,7 +30,6 @@
 ## 🔵 Backlog (prioritized)
 
 ### Milestone 2 — The biped walks (in this order, D-033)
-- [ ] 3. Evaluation in MuJoCo Warp (RM-03 protocol: all the measures of `cadrage.md` → Success, plus 100 other episodes), curves (CSV + matplotlib) and headless GIF (native MuJoCo, ≤ 2 MB); compare a few MuJoCo Warp / native episodes — milestone: 2 — depends on: 2 — EF-08, EF-09, EQ-09 — D-023
 - [ ] 4. Baseline measurement of the ported policy (current reward), gait and time with both feet in the air included (the steps of `features/reglages-recompense/gait.py` can be reused); then thresholds of the walk and speed of the run set with Antoine (Q4) — milestone: 2 — depends on: 3 — EQ-05, RM-05, D-035
 - [ ] 5. Reward that follows a target speed (0.5 to 1.0 m/s): an upright walk with alternating feet, until the criterion is passed — milestone: 2 — depends on: 4 — RM-05, EQ-05
 - [ ] 6. Move the JAX training of the biped (`scripts/train_biped.py`, its policy and its root test lines) to `jax-examples/` once the port is done, with its versions and a short README entry; update the README and `rules.md`, which name the script and its policy — milestone: 2 — depends on: 2 — D-026

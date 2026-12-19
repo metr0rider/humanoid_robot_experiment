@@ -1,0 +1,101 @@
+# Feature: Evaluation of the biped, curves and GIF
+
+**Status**: 🟡 In progress (plan approved by Antoine on 2026-12-19)
+**Priority**: normal
+**Milestone**: 2 — The biped walks (task 3)
+**Requirements covered**: EF-08, EF-09, RM-03, RM-05 (measures only: the thresholds are set at task 4), EQ-05, EQ-06, EQ-07, EQ-09; D-023
+**Depends on**: `portage-bipede.md` (done), `reglages-recompense.md` (done: positions of the feet, steps of `gait_reward`)
+
+## Description
+
+Three tools for lesson 02, as lesson 01 has them: `evaluate.py` measures a trained biped with the protocol RM-03 (10 episodes, seeds 0 to 9, then 100 others, policy without noise, in MuJoCo Warp) and gives every measure of `cadrage.md` → Success; `plot.py` draws the curves of a training from its CSV log; `make_gif.py` draws an episode into a GIF without a screen, with native MuJoCo. A few episodes are also played in native MuJoCo and compared with MuJoCo Warp.
+
+## Goal
+
+Know whether a biped really walks, with numbers, before changing the reward (task 4 sets the thresholds on these measures, task 5 changes the reward until they are passed). The same tools give the results of lesson 02 (milestone 3).
+
+## Impacted files
+
+- `lessons/02-biped-walking/evaluate.py` (new): the protocol, the measures, `--native`, a comparison of the two engines
+- `lessons/02-biped-walking/make_gif.py` (new): the GIF, as in lesson 01
+- `lessons/02-biped-walking/plot.py` (new): the curves of a training (matplotlib, Agg, no window)
+- `lessons/02-biped-walking/biped_env.py`: `BipedEnv.reset_to(starts)`, to start each robot at the posture of its seed (lesson 01 has it); the measures of the gait that the evaluation needs, if they are better there (to be seen in the plan)
+- `lessons/02-biped-walking/tests/`: tests of the measures on made-up movements, of the options, of the GIF and of the curves
+- No new dependency: Pillow and matplotlib are already in `requirements-jetson.txt`
+- `documentation/dev.md`, `context.md`, `architecture.md` (structure)
+
+Existing logic: `documentation/features/choix-pile/evaluate.py` is the common native evaluator of the stack choice (fixed reward of the port, fall and return only): it stays as it is, a tool of that sheet. `documentation/features/reglages-recompense/gait.py` (steps, lift, likeness) is the start of the gait measures, to be taken into the lesson. Lesson 01's `evaluate.py` and `make_gif.py` give the form.
+
+## Expected behaviour
+
+`python evaluate.py` (yours, or `--weights`): for each episode, then on average over seeds 0 to 9 and over seeds 100 to 199:
+- how the episode ended: fall (with the fall of `policy.json`), end of the 16 s, diverged simulation;
+- mean speed (m/s), distance;
+- mean height of the pelvis, as a fraction of the standing height (0.745 m);
+- mean and largest tilt of the torso (degrees);
+- steps per second, counted as `gait_reward` counts them, with a minimum height of the foot and a minimum time in the air (excludes stepping in place and bounces);
+- sliding of the feet on the ground (m/s);
+- share of the time with both feet in the air, short bounces aside;
+- return (sum of the rewards, with the reward of `policy.json`).
+
+With no thresholds yet (task 4), the verdict is only given for what is known (no fall, speed between 0.5 and 1.0 m/s); the other measures are shown without a verdict. Output on the screen and in a text file next to the weights.
+
+`--native`: the same episodes in native MuJoCo on the CPU, as the window plays them. `--compare`: a few episodes in both engines, with the gap of each measure.
+
+`python plot.py` (or `--log`): a PNG of the curves of the training (mean reward per action, episode length and falls, against the number of actions).
+
+`python make_gif.py` (or `--seed`, `--seconds`): a GIF of one episode, camera following the robot, at most 2 MB.
+
+### Edge cases
+
+- No weights, or weights of another shape: the message of `render` (EQ-07).
+- No `policy.json`: the reward and the fall of the lesson, said on the screen.
+- A diverged simulation during the evaluation: said, and the evaluation worth nothing (as lesson 01).
+- An episode that falls: its measures are over its actions until the fall; it fails.
+- A robot that does not move, or stands on one foot: 0 steps, no division by zero.
+- No screen: the GIF and the curves never open a window.
+- A log with no line, or not a log of `train`: a clear message.
+
+## Open questions (Questions ouvertes)
+
+Answered by Antoine on 2026-12-19 (the recommendations, both curves):
+- [x] 1. Verdict: only on what is known now (no fall, speed between 0.5 and 1.0 m/s); the other measures are shown without a verdict until task 4 sets their thresholds.
+- [x] 2. A step: the step of `gait_reward` (the foot passes in front by at least 0.10 m), and the foot rose above 0.03 m and stayed in the air at least 0.1 s; values provisional, set at task 4.
+- [x] 3. Sliding: mean forward speed of a foot while it is on the ground (below 0.03 m).
+- [x] 4. Both feet in the air: share of the time, spells shorter than 0.04 s (2 actions) left aside as bounces.
+- [x] 5. Curves: both, the training (mean reward per action, episode length, falls, against the actions) and one episode of the evaluation (speed, height of the pelvis, height of each foot, against the time).
+- [x] 6. GIF: episode 0, 8 s, 25 pictures per second, a camera that follows the robot, at most 2 MB.
+- [x] 7. Comparison of the engines: seeds 0 to 9 in both, the gap of each measure shown, no threshold.
+- [x] 8. Results next to the evaluated weights (`checkpoints/`); those of the proofs in `documentation/features/evaluation-bipede/`; the `results/` folder of the lesson comes with the final weights (milestone 3, D-041).
+
+## Acceptance criteria (Critères d'acceptation)
+
+| No. | Criterion | Proof | Status |
+|---|---|---|---|
+| 1 | Each robot of the evaluation starts at the posture of its seed, the same as in the window | test: `reset_to` against `episode_start` | ⬜ to prove |
+| 2 | Each measure gives the expected value on made-up movements (steady walk, robot standing still, stepping in place, both feet in the air, sliding foot, crouched or bent robot) | tests of the measures, parametrized | ⬜ to prove |
+| 3 | The protocol: seeds 0 to 9 then 100 to 199, policy without noise, ends with the fall of `policy.json`; the verdict on fall and speed | tests with a made-up policy and environment | ⬜ to prove |
+| 4 | Native MuJoCo gives the same measures as MuJoCo Warp on the same made-up movement; `--compare` shows the gap on real episodes | test + measure on a trained policy, noted here | ⬜ to prove |
+| 5 | Wrong inputs give a clear message: weights, settings file, log, seed, options (EQ-06, EQ-07) | tests | ⬜ to prove |
+| 6 | The GIF is drawn without a screen, follows the robot, weighs at most 2 MB | heavy test + the GIF of a trained policy, looked at by Antoine | ⬜ to prove |
+| 7 | The curves are drawn without a screen from a real log | test + the PNG of a real training, looked at by Antoine | ⬜ to prove |
+| 8 | Real measure: the evaluation of `portage-bipede/time-limit/seed1.npz` gives the same falls and speed as `choix-pile/evaluate.py` (within the gap between engines), and its gait as `gait.py` | measure, noted here | ⬜ to prove |
+| 9 | The evaluation of 110 episodes takes less than a minute on the Jetson | measure, noted here | ⬜ to prove |
+| 10 | Root and lesson quick and heavy tests, ruff | commands of `dev.md` | ⬜ to prove |
+
+Not concerned: accessibility and screen sizes (no interface, the GIF and the PNG are files); access control (local scripts).
+
+## Implementation plan (Plan d'implémentation)
+
+- [x] Step 1 — `BipedEnv.reset_to(starts)`: each robot at the posture of its seed, its counters and gait memory at zero (criterion 1)
+- [ ] Step 2 — The measures, in `evaluate.py`: from the positions and speeds after each action and the end of each episode, every measure of the expected behaviour; tests on made-up movements (criterion 2)
+- [ ] Step 3 — The protocol in MuJoCo Warp: seeds 0 to 9 then 100 to 199, best action, reward and fall of `policy.json`, the verdict on fall and speed, the screen and the text file; wrong inputs (criteria 3 and 5)
+- [ ] Step 4 — `--native` (the same episodes in native MuJoCo, as the window) and `--compare` (seeds 0 to 9 in both, the gaps) (criterion 4)
+- [ ] Step 5 — `plot.py`: the curves of a training from its log, and those of one episode of the evaluation (criterion 7)
+- [ ] Step 6 — `make_gif.py`: one episode, 8 s, 25 pictures per second, a camera that follows the robot, at most 2 MB (criterion 6)
+- [ ] Step 7 — Real measures on `portage-bipede/time-limit/seed1.npz`: the protocol against `choix-pile/evaluate.py` and `gait.py`, the duration, the comparison of the engines, the GIF and the curves looked at by Antoine (criteria 4, 6 to 9)
+- [ ] Step 8 — Documentation (`dev.md`, `context.md`, `architecture.md`, docstrings) and checks (criterion 10)
+
+## Notes / Decisions
+
+- Step 1 (2026-12-19): `BipedEnv.reset_to(starts)` restarts every robot (counters and gait memory at zero), then puts each at its start; only the first start is chosen, an episode that ends goes on with a random start, as in the training. A start of the wrong shape is refused. Heavy tests: the positions are those of `episode_start`, and robot 1 started as episode 3 moves as episode 3 in native MuJoCo (`put_at`, the window) over 0.4 s, within 5e-3 on the angles. Tests: lesson 02 quick 161 passed, heavy 25 passed; root quick 85 passed; ruff.
