@@ -1,6 +1,6 @@
 # Feature: Evaluation of the biped, curves and GIF
 
-**Status**: 🟡 In progress (plan approved by Antoine on 2026-12-19)
+**Status**: ✅ Done on 2026-12-19 (plan approved by Antoine on 2026-12-19)
 **Priority**: normal
 **Milestone**: 2 — The biped walks (task 3)
 **Requirements covered**: EF-08, EF-09, RM-03, RM-05 (measures only: the thresholds are set at task 4), EQ-05, EQ-06, EQ-07, EQ-09; D-023

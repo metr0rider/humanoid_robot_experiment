@@ -8,15 +8,7 @@
 - <Title> — see `documentation/features/<name>.md`
   - [ ] Step 1 — …
 -->
-- 3. Evaluation of the biped (RM-03 protocol, every measure of the walk), curves and GIF (milestone 2) — see `documentation/features/evaluation-bipede.md`
-  - [x] Step 1 — `BipedEnv.reset_to`: each robot at the posture of its seed
-  - [x] Step 2 — The measures, tested on made-up movements
-  - [x] Step 3 — The protocol in MuJoCo Warp, the verdict, wrong inputs
-  - [x] Step 4 — `--native` and `--compare`
-  - [x] Step 5 — `plot.py`: curves of a training and of an episode
-  - [x] Step 6 — `make_gif.py`
-  - [x] Step 7 — Real measures on the policy of the port
-  - [x] Step 8 — Documentation and checks
+
 
 ## 🐛 Open bugs (Bugs ouverts)
 
@@ -30,10 +22,8 @@
 ## 🔵 Backlog (prioritized)
 
 ### Milestone 2 — The biped walks (in this order, D-033)
-- [ ] 4. Baseline measurement of the ported policy (current reward), gait and time with both feet in the air included (the steps of `features/reglages-recompense/gait.py` can be reused); then thresholds of the walk and speed of the run set with Antoine (Q4) — milestone: 2 — depends on: 3 — EQ-05, RM-05, D-035
-- [ ] 5. Reward that follows a target speed (0.5 to 1.0 m/s): an upright walk with alternating feet, until the criterion is passed — milestone: 2 — depends on: 4 — RM-05, EQ-05
-- [ ] 6. Move the JAX training of the biped (`scripts/train_biped.py`, its policy and its root test lines) to `jax-examples/` once the port is done, with its versions and a short README entry; update the README and `rules.md`, which name the script and its policy — milestone: 2 — depends on: 2 — D-026
-- [ ] 7. Optional: running, by a second training with other settings of the reward, three at most; does not hold back `v0.2` — milestone: 2 — depends on: 5 — EF-10, D-035
+- [ ] 4. Gallery of behaviours: baseline measurement and thresholds first (D-033), then a target speed in the reward and named sets of settings that make the robot fall while learning to walk, stand still, walk with a limp, walk well, run; all required, ten trainings at most each (replaces former tasks 4, 5 and 7, D-044) — milestone: 2 — priority: normal — depends on: 3 — EF-10, RM-05, EQ-05 — see documentation/features/galerie-comportements.md
+- [ ] 5. Move the JAX training of the biped (`scripts/train_biped.py`, its policy and its root test lines) to `jax-examples/` once the port is done, with its versions and a short README entry; update the README and `rules.md`, which name the script and its policy — milestone: 2 — depends on: 2 — D-026
 - [ ] Only if the simulation is too slow: limit collisions to contacts with the ground — milestone: 2 — priority: low
 
 ### Milestone 3 — Lessons 01 and 02 (first version)
@@ -49,11 +39,17 @@
 ### Milestone 5 — Exploring MuJoCo 4 (`v1.2`)
 - [ ] Evaluate MuJoCo 4.x and MuJoCo Warp 4.x (MuJoCo 4.1.0, `mujoco-core`, `mujoco-studio` found 2026-12-15 in a `--upgrade brax` dry run): changes, effect on the pinned versions of the lessons — milestone: 5 — D-036, D-011
 
+### Milestones 6 to 10 — Lessons 03 to 07 (after `v1.2`, D-044; one sheet each, made with `/kit:feature` when the milestone opens)
+- [ ] Lesson 03: RSL-RL on the 2D biped, compared with the hand-written PPO — milestone: 6 — EF-11
+- [ ] Lesson 04: the biped in 3D (more joints and motors, free to fall sideways), straight then turning — milestone: 7 — EF-12
+- [ ] Lesson 05: the jump of the 3D biped, in place, forward, onto an object — milestone: 8 — EF-13
+- [ ] Lesson 06: an arm with a two-finger gripper fixed to a table grabs simple objects; check the gripper contacts first — milestone: 9 — EF-14
+- [ ] Lesson 07: the 3D biped on uneven ground of many kinds; check height fields in MuJoCo Warp first — milestone: 10 — EF-15
+
 ## ✅ Recently done (Terminées récemment)
 
 | Date | Task |
 |---|---|
-| 2026-12-16 | Scoping revision for the new stack (MuJoCo Warp + PyTorch; RSL-RL in lesson 03; D-024, D-025) |
 | 2026-12-16 | Install guide and `check_setup.py` for MuJoCo Warp + PyTorch (torch from its own index, JAX check kept in `jax-examples/`, D-026) |
 | 2026-12-16 | Lesson 00: MuJoCo, MuJoCo Warp and PyTorch basics on the pendulum (approved, content final) |
 | 2026-12-17 | README: short front page with the table of the lessons, credits, MIT license confirmed (D-016) |
@@ -63,3 +59,4 @@
 | 2026-12-17 | PPO written by hand in PyTorch: the motorized pendulum swings up and stays upright, 100 % of the episodes with 3 training seeds (D-038, D-039) |
 | 2026-12-18 | Port of the biped to MuJoCo Warp and PyTorch with the hand-written PPO: no fall in 30 episodes, mean return 2 060 (RSL-RL 1 960), 5.5 min per training; time limit separated from the fall (D-040) |
 | 2026-12-19 | Reward and fall settings of the biped as options of `train`, kept in `policy.json`; three terms of the walk, off by default: steps, lifted feet, alike steps (D-042) |
+| 2026-12-19 | Evaluation of the biped: protocol RM-03 in MuJoCo Warp in 10 s, every measure of the walk (steps of each foot), `--native`, `--compare`, curves and GIF without a screen (D-043) |

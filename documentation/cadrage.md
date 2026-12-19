@@ -74,7 +74,19 @@ Trigger: available time and the wish to explore this field. No imposed date.
   - number of steps where the rear foot passes in front of the other one, with a minimum foot height and time in the air: excludes stepping in place and contact bounces;
   - sliding of the foot on the ground;
   - share of the time with both feet in the air, with a small tolerance for bounces.
-- **Lesson 02, running** (optional, tried after walking, D-035): the same robot and the same code, trained a second time with other settings of the reward, among them a higher target speed. It runs when it spends a clear share of the time with both feet in the air, upright and without falling, in at least 9 episodes out of 10; numbers set with those of the walk. Aim: show that going from one gait to the other takes few changes. At most three settings are tried; if none works, lesson 02 is published with the walk only and says so.
+- **Lesson 02, gallery of behaviours** (revised 2026-12-19, EF-10, D-035): the same robot and the same code give five behaviours, each from a named set of settings, each judged in at least 9 episodes out of 10 of the protocol (RM-03); the numbers are set with those of the walk, after the baseline measurement (D-033). All five are required; at most ten trainings each; a behaviour not reached after ten is decided with Antoine and recorded:
+  - **falls**: a robot that tries to learn to walk, with the walking reward, but falls (too short a training, or settings that hold it back): the lesson shows how it evolves during the training and explains the gap with the robot that walks; a policy never trained is not enough;
+  - **stands still**: no fall, almost no speed (target speed 0), pelvis near its standing height;
+  - **walks with a limp**: no fall, a walking speed, one foot makes clearly fewer steps than the other;
+  - **walks well**: the walking criterion above (RM-05);
+  - **runs**: no fall, faster than the walk, a clear share of the time with both feet in the air, upright.
+  Aim: show that going from one behaviour to another takes a change of settings, and why.
+- **Lessons 03 to 07** (after the first version; decided on 2026-12-19): what is measured is written here, the numbers are set at the start of each milestone, after a first measure, before the work on the reward:
+  - lesson 03, RSL-RL: the 2D biped passes the walking criterion of lesson 02; the training time and the result are measured against the hand-written PPO, on the same Jetson, without expecting RSL-RL to be faster;
+  - lesson 04, 3D: the biped walks straight 16 s, falling neither forward nor sideways, with the measures of the 2D walk (speed, alternating feet, upright); then it turns;
+  - lesson 05, jump: in place (height of the jump, landing without a fall), then forward (length), then onto an object (its height);
+  - lesson 06, arm: the gripper grabs a cube and lifts it, the cube always at the same place first, then anywhere in an area of the table;
+  - lesson 07, uneven ground: the biped walks without falling on varied grounds, chosen among prepared tiles of many kinds (slopes, steps, stones, soft or sandy ground); a ground drawn anew at each episode only if MuJoCo Warp allows it (checked at the start of milestone 10).
 - These criteria can be revised if necessary, with a recorded decision.
 
 ## Functional requirements
@@ -90,7 +102,12 @@ Trigger: available time and the wish to explore this field. No imposed date.
 | EF-07 | A reader with an NVIDIA GPU can run the training and the evaluation of each lesson again and get comparable results; an option reduces the number of parallel environments for GPUs with limited memory | 3 |
 | EF-08 | The author can evaluate a policy over several episodes and check the success criteria (speed, fall, alternating feet) | 2 |
 | EF-09 | The author can record a video of the robot without a display, on the Jetson | 2 |
-| EF-10 | A reader can see, with lesson 02, the same biped walk and run, and what changes between the two (D-035). **Optional**: tried after walking; not reached, it does not hold back `v0.2` nor `v1.0` | 2 (training), 3 (lesson 02) |
+| EF-10 | A reader can see, with lesson 02, the same biped fall, stand still, walk with a limp, walk well and run, each from a named set of settings, and what changes between them (D-035). Revised 2026-12-19: was walk and run, running optional; now all five are required, at most ten trainings each (Success) | 2 (training), 3 (lesson 02) |
+| EF-11 | A reader can understand, with lesson 03, why to move from the hand-written PPO to RSL-RL: the standard library, maintained, documented and shared with mjlab and Isaac Lab, with what the hand-written PPO lacks (normalization of the observations, adaptive learning rate, recurrent networks); not faster on the 2D biped, where the hand-written PPO is 2.5 times faster (`features/portage-bipede.md`), and the lesson says so. The 2D biped of lesson 02 trained with it, compared on the same task (D-022) | 6 |
+| EF-12 | A reader can see, with lesson 04, the biped of lesson 02 walk in 3D: a few more joints and motors in the legs, free to fall sideways | 7 |
+| EF-13 | A reader can see, with lesson 05, the 3D biped jump: in place, then forward, then onto an object | 8 |
+| EF-14 | A reader can see, with lesson 06, a new robot, an arm fixed to a table with a two-finger gripper, grab simple objects; more complex robots and tasks later | 9 |
+| EF-15 | A reader can see, with lesson 07, the 3D biped walk on many kinds of uneven ground: not flat, sloped, rocky, sandy… | 10 |
 
 ## Business rules
 
@@ -134,7 +151,7 @@ No personal data. The project's data are the artifacts of the experiments; what 
 | Artifact | Where | Rule |
 |---|---|---|
 | Robot models (MJCF) | git repository | Versioned with the lesson that uses them |
-| Final policy of a lesson (`.npz`, ~150 KB) | git repository | One per lesson (lesson 02: one per gait, D-035), never overwritten afterwards |
+| Final policy of a lesson (`.npz`, ~150 KB) | git repository | One per lesson (lesson 02: one per behaviour of the gallery, five, all given with the lesson, D-035), never overwritten afterwards |
 | Intermediate policies (checkpoints) | local (`checkpoints/`), outside git | Disposable |
 | Raw log of a reference training run | git repository as CSV if it stays small (a few KB), otherwise local | Optional |
 | Final learning curve (image) | git repository | One per reference training run; normally enough |
@@ -145,10 +162,10 @@ Backup: the GitHub repository is enough.
 
 ## First version (Première version)
 
-**Contains (Contient)**: the README, the installation guide, lesson 00 (MuJoCo, MuJoCo Warp and PyTorch basics on the pendulum), lesson 01 (introduction to reinforcement learning, PPO by hand in PyTorch), lesson 02 (walking of the 2D biped, PPO by hand, then running if it works) with its results shown; the evaluation and video tools they need (EF-01 to EF-10).
+**Contains (Contient)**: the README, the installation guide, lesson 00 (MuJoCo, MuJoCo Warp and PyTorch basics on the pendulum), lesson 01 (introduction to reinforcement learning, PPO by hand in PyTorch), lesson 02 (the 2D biped, PPO by hand: a gallery of five behaviours, from falling to running) with its results shown; the evaluation and video tools they need (EF-01 to EF-10).
 
 **Does not contain (Ne contient pas)** (deliberately excluded, so as not to come back to it at every discussion):
-- the 3D humanoid and the other more complex robots (later lessons);
+- the 3D biped, the jump, the arm, uneven ground (lessons 04 to 07, milestones 7 to 10, after the first version), the 3D humanoid and the other more complex robots (later lessons);
 - a real robot;
 - PCs with an x86 processor: they come in `v1.1` (D-034);
 - MuJoCo 4: the first version stays on MuJoCo 3; MuJoCo 4 is explored in `v1.2` (D-036);
@@ -158,7 +175,7 @@ Backup: the GitHub repository is enough.
 - RSL-RL and mjlab: RSL-RL comes in lesson 03, after the first version and the hand-written examples; mjlab later (D-022; decided 2026-12-16);
 - JAX and MJX for the lessons (presented in lesson 00 as the alternative only, D-021); the JAX code is kept as unmaintained examples in `jax-examples/` (D-026). The former exclusion "MuJoCo Warp" (D-008) was lifted on 2026-12-15.
 
-**After the first version**: lesson 03 brings RSL-RL (the reference PPO library for thousands of GPU environments) on a known task; the other lessons will be chosen over time, each one as a new exercise for the robot (target: a humanoid on many different tasks).
+**After the first version** (revised 2026-12-19): lesson 03 brings RSL-RL (the reference PPO library for thousands of GPU environments) on the known 2D biped, as the standard, documented tool before the larger robots; then lesson 04, the biped in 3D; lesson 05, the jump; lesson 06, an arm with a gripper fixed to a table; lesson 07, uneven ground (milestones 6 to 10, EF-11 to EF-15). The target stays a humanoid on many different tasks; mjlab later.
 
 ## Constraints
 
@@ -167,7 +184,7 @@ Backup: the GitHub repository is enough.
 - **Hardware**: NVIDIA Jetson AGX Thor (ARM + GPU) for the work and full training runs, a personal x86 PC + NVIDIA GPU for checks (EQ-11); PC GPU model and JetPack version to be written in `INSTALL.md`. Readers: Linux or WSL2; native Windows is excluded by choice, even though PyTorch and Warp run on it: a single guide to write and test (D-025).
 - **Imposed technologies**: Python, MuJoCo (native and MuJoCo Warp), Warp, PyTorch (D-021, replaces MuJoCo/MJX and JAX).
 - **Reinforcement learning libraries**: the first explanation of reinforcement learning is written by hand (PPO in PyTorch, lessons 01 and 02), so that the reader sees the whole algorithm; then RSL-RL used directly with MuJoCo Warp (lesson 03), mjlab later (D-022). Stable-Baselines3 is presented in lesson 00 with its limits (CPU environments).
-- **Licenses**: MIT for the whole repository (code, snippets, MJCF models, policies, text, images, GIFs), confirmed on 2026-12-16 (D-016); credits mentioning the use of Claude.
+- **Licenses**: MIT for the whole repository (code, snippets, MJCF models, policies, text, images, GIFs), confirmed on 2026-12-16 (D-016); credits mentioning the use of Claude. The robots are modelled by us (the arm of lesson 06 included); a model taken from elsewhere keeps its own license and is listed in `third-party-notices.md`.
 - **Use of AI**: the README says that the project is made with Claude and who does what (revised 2026-12-17). Antoine does the research and chooses the approaches; Antoine and Claude design the architecture and build the system jointly; Antoine explores and changes it with Claude's help; Claude writes a first draft of the lessons, which Antoine reviews and edits before publication.
 - **Maintenance**: Antoine, alone.
 - **External systems**: GitHub only.
@@ -179,15 +196,20 @@ Backup: the GitHub repository is enough.
 | No. | Milestone | What can be shown at the end | Requirements | Target / actual end | Status |
 |---|---|---|---|---|---|
 | 1 | Foundations + lesson 00 | PyTorch, Warp and MuJoCo Warp checked on the Jetson GPU (`check_setup.py`); README, installation guide tested on the Jetson, lesson 00 published (environment, methods, pendulum in MuJoCo Warp + PyTorch), tests and ruff in place: a first complete reader journey | EF-01, EF-02, EF-03 | Target 2027-01-17, actual end 2026-12-17 (`v0.1`) | ✅ Done |
-| 2 | The biped walks | PPO written by hand in PyTorch, first on the motorized pendulum, then on the biped; evaluation (RM-03 protocol), curves and GIF; a biped that passes the walking criterion, with its GIF; running tried afterwards | EF-08, EF-09, EF-10 (training) | 2027-01-17 (estimate, uncertain: work on the reward) | 🟡 In progress |
+| 2 | The biped walks | PPO written by hand in PyTorch, first on the motorized pendulum, then on the biped; evaluation (RM-03 protocol), curves and GIF; a gallery of five behaviours from named sets of settings: a biped that falls, stands still, limps, walks (the walking criterion) and runs, with their GIFs | EF-08, EF-09, EF-10 (training) | 2027-01-17 (estimate, uncertain: work on the reward; kept on purpose on 2026-12-19 despite the gallery) | 🟡 In progress |
 | 3 | Lessons 01 and 02 published — first version | Introduction to reinforcement learning and walking lesson written, reviewed, checked on the Jetson; `v1.0`, the repository becomes public (D-032) | EF-04, EF-05, EF-06, EF-07, EF-10 (lesson) | 2027-02-14 (estimate) | 🔵 To do |
 | 4 | PCs with an x86 processor | Installation guide for Linux PCs and WSL2, each lesson checked on the x86 PC; `v1.1` | EQ-11 | to be set at the end of milestone 3 | 🔵 To do |
 | 5 | Exploring MuJoCo 4 | What changes in MuJoCo 4 and MuJoCo Warp 4, measured on the robots of the lessons; decision to move or not for the next lessons; `v1.2` | EQ-04, EQ-05 | to be set at the end of milestone 4 | 🔵 To do |
+| 6 | Lesson 03 — RSL-RL | The 2D biped of lesson 02 trained with RSL-RL, the reference PPO library: why and when to leave the hand-written PPO, what changes, measured against it on the same task (D-022); `v1.3` | EF-11 | to be set at the end of milestone 5 | 🔵 To do |
+| 7 | Lesson 04 — The biped in 3D | The same biped with a few more joints and motors in the legs, free to fall sideways: it walks in 3D; `v1.4` | EF-12 | to be set at the end of milestone 6 | 🔵 To do |
+| 8 | Lesson 05 — The jump | The 3D biped learns to jump: in place, forward, then onto an object; `v1.5` | EF-13 | to be set at the end of milestone 7 | 🔵 To do |
+| 9 | Lesson 06 — An arm that grabs | A new robot, an arm fixed to a table with a two-finger gripper, learns to grab simple objects; more complex later; `v1.6` | EF-14 | to be set at the end of milestone 8 | 🔵 To do |
+| 10 | Lesson 07 — Uneven ground | The 3D biped learns to walk on many kinds of uneven ground; `v1.7` | EF-15 | to be set at the end of milestone 9 | 🔵 To do |
 
 Quality requirements (EQ-01 to EQ-13) apply to every milestone. The dates were moved forward on 2026-12-17: milestone 1 took six days, and Antoine plans to keep a similar pace. Lessons are only frozen at v1.0 (RM-02).
 
-**Testing a milestone**: run on the Jetson (the x86 PC will come later, D-018), pytest and ruff, a "beginner" review of each published lesson, evaluation protocol for the results.
-**Delivering a milestone**: security audit of the lessons' packages (`dev.md`, "Security audit", D-027), then push to `main` by Antoine, version tag and GitHub Release (`v0.1` milestone 1, `v0.2` milestone 2, `v1.0` first version, `v1.1` x86 PCs, `v1.2` MuJoCo 4); rollback through the previous tag. The repository is private until `v1.0` (D-032): before that, "published" means tagged, and readers only come with `v1.0`. The README links to the latest published version, because `main` contains work in progress.
+**Testing a milestone**: run on the Jetson, and from milestone 4 (`v1.1`) on the x86 PC too (D-018, D-034), pytest and ruff, a "beginner" review of each published lesson, evaluation protocol for the results.
+**Delivering a milestone**: security audit of the lessons' packages (`dev.md`, "Security audit", D-027), then push to `main` by Antoine, version tag and GitHub Release (`v0.1` milestone 1, `v0.2` milestone 2, `v1.0` first version, `v1.1` x86 PCs, `v1.2` MuJoCo 4, then `v1.3` to `v1.7` for lessons 03 to 07); rollback through the previous tag. The repository is private until `v1.0` (D-032): before that, "published" means tagged, and readers only come with `v1.0`. The README links to the latest published version, because `main` contains work in progress.
 
 ## Risks and unknowns
 
@@ -202,7 +224,12 @@ Quality requirements (EQ-01 to EQ-13) apply to every milestone. The dates were m
 | Physics gap between MuJoCo Warp (training, evaluation) and native MuJoCo (GIF): a GIF that does not match the numbers | Measured on 2026-12-15 on the biped: about 1e-3 after 0.1 s, 2e-2 after 1 s (same order as MJX). Compare a few episodes in both engines at milestone 2; say so in the lesson if the gap is visible (D-023) |
 | The walking criterion can be gamed (crouched or bent walk, stepping in place) | What is measured was written on 2026-12-17 (Success); thresholds set at milestone 2, after the baseline measurement and before the work on the reward (Q4, D-033) |
 | The current reward pushes the biped to go as fast as possible: the policies trained with MuJoCo Warp already move at 1.65 to 1.81 m/s (`features/choix-pile.md`), too fast for a walk, with a gait never measured | The reward asks to follow a target speed (milestone 2, D-035); the share of the time with both feet in the air is measured from the baseline on |
-| Running is new in the scope and may take time; the robot may not be strong enough for it | Optional, tried once the walk passes its criterion, three settings at most (D-035) |
+| The 3D biped must keep its balance sideways, which D-001 avoided on purpose; its training will be longer | Milestone 7, with RSL-RL (milestone 6) and its tools for harder tasks; the training time is measured; the 2D walk stays the reference to compare |
+| MuJoCo has no ground that changes shape: sand cannot be simulated as it is | Imitated by a soft and slippery ground (friction and softness of the contacts); the lesson says so (milestone 10) |
+| Uneven ground (height fields) may not work, or not fast, in MuJoCo Warp | Checked at the start of milestone 10, before the lesson is planned |
+| Grabbing with a two-finger gripper relies on delicate contacts between the fingers and the object | Checked at the start of milestone 9 with a simple cube, before the lesson is planned |
+| The gallery of lesson 02 (five behaviours, running included) may take time; the robot may not be strong enough to run | Ten trainings at most per behaviour; a behaviour not reached is decided with Antoine and recorded; the end of milestone 2 is kept on 2027-01-17 on purpose |
+| The 3D biped may not be strong enough to jump, onto an object especially | Each lesson has its own copy of the model: lesson 05 can make the robot stronger without changing lesson 04 (RM-02); fallback: the jump in place and forward only |
 | Changing two things at once when the biped is ported would hide the cause of a gap | Port without any change first, compared with the RSL-RL numbers; then the time limit, measured before and after (EQ-05) |
 | At `v1.0`, most readers with an NVIDIA GPU have a PC, not a Jetson: they can read but have no guide to run the code | Accepted by Antoine on 2026-12-17 (D-034): `v1.1` covers PCs; the README and the guide say so |
 | MuJoCo Warp is recent and its API still changes between versions; the zero-copy link with PyTorch relies on Warp details (one CUDA stream, CUDA graphs) | Exact versions (D-011), kept until `v1.1` included; before the lessons are frozen at `v1.0`, only vulnerabilities and broken installs are checked (D-036) |
