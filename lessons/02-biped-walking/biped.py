@@ -58,35 +58,39 @@ def settings_file(weights: Path) -> Path:
     return weights.with_suffix(".json")
 
 
-def fall_of(weights: Path) -> biped_env.FallSettings:
-    """The settings of the fall the weights were trained with, read from their settings file.
+def rules_of(weights: Path) -> tuple[biped_env.RewardSettings, biped_env.FallSettings]:
+    """The settings of the reward and of the fall the weights were trained with, read from their settings file.
 
-    A robot is watched with the rules of its training: a robot trained with a
-    stricter fall would otherwise seem to fall less. Weights without a settings
-    file (trained before it existed) are watched with the fall of the lesson.
+    A robot is watched and measured with the rules of its training: a robot
+    trained with a stricter fall would otherwise seem to fall less. Weights
+    without a settings file (trained before it existed) get the rules of the lesson.
     """
     path = settings_file(weights)
     if not path.is_file():
-        print(f"No settings file next to the weights ({path.name}): the fall of the lesson is used.")
-        return biped_env.FallSettings()
+        print(f"No settings file next to the weights ({path.name}): the rules of the lesson are used.")
+        return biped_env.RewardSettings(), biped_env.FallSettings()
     try:
         if path.stat().st_size > 100_000:  # a few hundred bytes are expected: not read
             raise ValueError("the file is far too large")
-        values = json.loads(path.read_text())["fall"]
-        if not isinstance(values, dict):
-            raise ValueError("its part \"fall\" is not a list of names and values")
-        names = {field.name for field in fields(biped_env.FallSettings)}
-        if unknown := sorted(set(values) - names):  # := names the result, to use it in the message
-            # repr puts quotes and shows strange characters as codes, instead of sending them to the terminal.
-            raise ValueError(f"unknown settings of the fall: {', '.join(map(repr, unknown))}")
-        fall = biped_env.FallSettings(**values)  # a missing setting keeps the value of the lesson
-        fall.check()
-    # JSONDecodeError and UnicodeDecodeError are kinds of ValueError; KeyError: no "fall";
-    # TypeError: the file holds a list or a number instead of names; RecursionError: brackets
-    # nested thousands of times, more than json can read.
+        everything = json.loads(path.read_text())
+        rules = []
+        for part, kind in ("reward", biped_env.RewardSettings), ("fall", biped_env.FallSettings):
+            values = everything[part]
+            if not isinstance(values, dict):
+                raise ValueError(f"its part \"{part}\" is not a list of names and values")
+            names = {field.name for field in fields(kind)}
+            if unknown := sorted(set(values) - names):  # := names the result, to use it in the message
+                # repr puts quotes and shows strange characters as codes, instead of sending them to the terminal.
+                raise ValueError(f"unknown settings of the {part}: {', '.join(map(repr, unknown))}")
+            settings = kind(**values)  # a missing setting keeps the value of the lesson
+            settings.check()
+            rules.append(settings)
+    # JSONDecodeError and UnicodeDecodeError are kinds of ValueError; KeyError: no "reward" or
+    # "fall"; TypeError: the file holds a list or a number instead of names; RecursionError:
+    # brackets nested thousands of times, more than json can read.
     except (OSError, ValueError, KeyError, TypeError, RecursionError) as error:
         sys.exit(f"Could not read the settings file {path}: {error}")
-    return fall
+    return rules[0], rules[1]
 
 
 def keep_previous(path: Path) -> None:
@@ -261,7 +265,7 @@ def render(args: argparse.Namespace) -> None:
     path = find_weights(args.weights)
     policy = ppo.load_policy(path, biped_env.OBS_DIM, biped_env.ACTION_DIM)
     print(f"Weights: {path}")
-    fall = fall_of(path)
+    _, fall = rules_of(path)  # _: the reward, not needed to watch
     print("Fall: " + " ".join(f"{name}={value}" for name, value in asdict(fall).items()))
 
     import mujoco.viewer  # only here: the training needs no window

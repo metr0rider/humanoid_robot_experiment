@@ -135,7 +135,8 @@ def test_the_settings_are_kept_with_the_weights(run, tmp_path, capsys):
     assert saved["reward"] == vars(biped_env.RewardSettings(rocking_cost=0.0))
     assert saved["fall"] == vars(biped_env.FallSettings(largest_pitch=0.5))
     assert set(saved["versions"]) == {"PyTorch", "MuJoCo"}
-    assert biped.fall_of(tmp_path / "policy.npz") == biped_env.FallSettings(largest_pitch=0.5)
+    assert biped.rules_of(tmp_path / "policy.npz") == (biped_env.RewardSettings(rocking_cost=0.0),
+                                                        biped_env.FallSettings(largest_pitch=0.5))
     assert f"Settings saved: {tmp_path / 'policy.json'}" in capsys.readouterr().out
 
 
@@ -326,7 +327,7 @@ def test_render_shows_the_episodes_at_real_speed(run, window, weights, monkeypat
 
 def save_fall(weights, **fall):
     """Write the settings file train would have written, with these settings of the fall."""
-    biped.settings_file(weights).write_text(json.dumps({"fall": fall}))
+    biped.settings_file(weights).write_text(json.dumps({"reward": {}, "fall": fall}))
 
 
 @pytest.mark.parametrize("fall_steps", [3, 5])
@@ -349,7 +350,7 @@ def test_watching_uses_the_rules_of_the_training(run, window, weights, monkeypat
     monkeypatch.setattr(biped_env, "act_once", robot(pitch=0.5))  # leaning, but not falling for the lesson
     run("render", "--weights", str(weights))
     printed = capsys.readouterr().out
-    assert "No settings file next to the weights (policy.json): the fall of the lesson is used." in printed
+    assert "No settings file next to the weights (policy.json): the rules of the lesson are used." in printed
     assert "fell" not in printed
     save_fall(weights, largest_pitch=0.4, fall_steps=1)  # the other settings: those of the lesson
     window(3)
@@ -363,12 +364,16 @@ def test_watching_uses_the_rules_of_the_training(run, window, weights, monkeypat
     ("not json", "Expecting value"),
     ("[1, 2]", "list indices"),
     ('{"reward": {}}', "'fall'"),
-    ('{"fall": 3}', 'part "fall" is not a list'),
-    ('{"fall": {"fall_steps": 2, "height": 1}}', "unknown settings of the fall: 'height'"),
-    ('{"fall": {"lowest_height": 1%s}}' % ("0" * 400), "lowest_height must be a finite number"),
+    ('{"fall": {}}', "'reward'"),
+    ('{"reward": [], "fall": {}}', 'part "reward" is not a list'),
+    ('{"reward": {"speed": 1}, "fall": {}}', "unknown settings of the reward: 'speed'"),
+    ('{"reward": {"slowest": 2.0}, "fall": {}}', "slowest .* must be lower than fastest"),
+    ('{"reward": {}, "fall": 3}', 'part "fall" is not a list'),
+    ('{"reward": {}, "fall": {"fall_steps": 2, "height": 1}}', "unknown settings of the fall: 'height'"),
+    ('{"reward": {}, "fall": {"lowest_height": 1%s}}' % ("0" * 400), "lowest_height must be a finite number"),
     ("[" * 60_000, "recursion"),
-    ('{"fall": {"fall_steps": 0}}', "fall_steps must be at least 1"),
-    ('{"fall": {"largest_pitch": "high"}}', "largest_pitch must be a number"),
+    ('{"reward": {}, "fall": {"fall_steps": 0}}', "fall_steps must be at least 1"),
+    ('{"reward": {}, "fall": {"largest_pitch": "high"}}', "largest_pitch must be a number"),
     ("x" * 100_001, "far too large"),
 ])
 def test_a_wrong_settings_file_gives_a_clear_message(run, window, weights, content, message):

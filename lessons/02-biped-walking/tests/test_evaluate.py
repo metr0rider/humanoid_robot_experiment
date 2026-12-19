@@ -1,5 +1,6 @@
 """Tests of evaluate.py: the measures of a walk, on made-up movements."""
 
+import json
 import math
 
 import pytest
@@ -7,6 +8,7 @@ import torch
 
 import biped_env as benv
 import evaluate
+import ppo
 
 DT = benv.ACTION_SECONDS
 
@@ -153,3 +155,178 @@ def test_a_robot_standing_at_its_start():
 def test_mean_of_leaves_out_what_is_not_a_number():
     assert evaluate.mean_of(torch.tensor([1.0, math.nan, 3.0])) == 2.0
     assert math.isnan(evaluate.mean_of(torch.tensor([math.nan])))
+
+
+# --- The protocol, on fake robots --------------------------------------------
+
+
+class FakeRobots:
+    """Answers like BipedEnv, on the CPU: each robot goes forward at its own
+    speed, and can fall or diverge at a chosen action (see plan)."""
+
+    plan = staticmethod(lambda robot: (0.8, None, None))  # speed, action of the fall, action of the divergence
+
+    def __init__(self, num_envs, seed=0, use_graph=True, reward=None, fall=None):
+        self.num_envs = num_envs
+        FakeRobots.created = self  # the last one, for the tests
+        self.settings = reward, fall
+        self.positions = torch.zeros(num_envs, 9)
+        self.steps = torch.zeros(num_envs, dtype=torch.long)
+        plans = [self.plan(robot) for robot in range(num_envs)]
+        self.speed = torch.tensor([speed for speed, _, _ in plans])
+        self.fall_at = torch.tensor([-1 if at is None else at for _, at, _ in plans])
+        self.diverge_at = torch.tensor([-1 if at is None else at for _, _, at in plans])
+
+    def observe(self):
+        return torch.ones(self.num_envs, benv.OBS_DIM)
+
+    def reset_to(self, starts):
+        self.starts = starts.clone()
+        self.positions.copy_(starts)
+        return self.observe()
+
+    def step(self, action):
+        self.actions = action
+        self.steps += 1
+        self.positions[:, benv.X] += self.speed * DT
+        diverged = self.steps == self.diverge_at
+        failed = (self.steps == self.fall_at) | diverged
+        timed_out = (self.steps >= benv.EPISODE_STEPS) & ~failed
+        final_obs = torch.where(diverged[:, None], 0.0, self.observe())
+        ended = failed | timed_out
+        self.positions[ended] = 0.0  # a new episode begins, somewhere else
+        self.steps[ended] = 0
+        return self.observe(), torch.ones(self.num_envs), failed, timed_out, final_obs
+
+
+@pytest.fixture
+def robots(monkeypatch):
+    """BipedEnv replaced by fake robots; set robots.plan to choose what they do."""
+    monkeypatch.setattr(benv, "BipedEnv", FakeRobots)
+    monkeypatch.setattr(FakeRobots, "plan", staticmethod(lambda robot: (0.8, None, None)))
+    return FakeRobots
+
+
+def still(obs):
+    return torch.zeros(len(obs), benv.ACTION_DIM)
+
+
+def test_only_the_first_episode_of_each_robot_counts(robots):
+    robots.plan = staticmethod(lambda robot: (0.8, 50, None) if robot == 0 else (0.8, None, None))
+    episodes = evaluate.play(still, range(3), benv.RewardSettings(), benv.FallSettings())
+    assert episodes.valid.sum(dim=0).tolist() == [50, 800, 800]
+    assert episodes.returns.tolist() == [50, 800, 800] and episodes.fell.tolist() == [True, False, False]
+    # The new episode of robot 0, after its fall, is not measured: its speed stays 0.8 m/s.
+    speeds = evaluate.measure(episodes.positions, episodes.valid)["speed"]
+    assert speeds.tolist() == pytest.approx([0.8] * 3, rel=1e-4)  # float32 sums of 800 small steps
+
+
+def test_each_robot_starts_as_the_episode_of_its_seed(robots):
+    reward, fall = benv.RewardSettings(alive_points=1.0), benv.FallSettings(fall_steps=5)
+    evaluate.play(still, range(100, 103), reward, fall)
+    expected = torch.stack([benv.episode_start(seed) for seed in (100, 101, 102)])
+    assert torch.equal(robots.created.starts, expected)
+    assert robots.created.settings == (reward, fall)  # the rules of the training
+
+
+def test_a_diverged_simulation_makes_the_evaluation_worthless(robots):
+    robots.plan = staticmethod(lambda robot: (0.8, None, 30) if robot == 2 else (0.8, None, None))
+    with pytest.raises(SystemExit, match="episode 102 diverged"):
+        evaluate.play(still, range(100, 105), benv.RewardSettings(), benv.FallSettings())
+
+
+@pytest.mark.parametrize("fell, speed, expected", [
+    (False, 0.75, "success"),
+    (False, 0.5, "success"),
+    (False, 1.0, "success"),
+    (True, 0.75, "failure (fell)"),
+    (False, 0.4, "failure (slower than 0.5 m/s)"),
+    (False, 1.6, "failure (faster than 1.0 m/s)"),
+])
+def test_the_verdict_judges_the_fall_and_the_speed(fell, speed, expected):
+    assert evaluate.verdict(fell, speed) == expected
+
+
+@pytest.mark.parametrize("plan, reached, counts", [
+    (lambda robot: (0.8, None, None), "reached", ("10/10", "100/100")),
+    # One fall in the first 10, and 10 in the 100 others: just enough.
+    (lambda robot: (0.8, 100 if robot in (0, 10, 20, 30, 40, 50, 60, 70, 80, 90) else None, None),
+     "reached", ("9/10", "90/100")),
+    # Two too fast among the first 10.
+    (lambda robot: (1.6 if robot < 2 else 0.8, None, None), "not reached", ("8/10", "98/100")),
+])
+def test_the_goal_needs_9_of_10_and_90_of_100(robots, plan, reached, counts):
+    robots.plan = staticmethod(plan)
+    lines = evaluate.evaluate(still, benv.RewardSettings(), benv.FallSettings())
+    assert lines[-1].endswith(f": {reached}")
+    assert f"Seeds 0 to 9: {counts[0]} successes" in "\n".join(lines)
+    assert f"Seeds 100 to 199: {counts[1]} successes" in "\n".join(lines)
+    assert sum(line.startswith("  seed ") for line in lines) == 10  # details for the first 10 only
+
+
+@pytest.fixture
+def command(monkeypatch, robots):
+    """Run evaluate.py with some arguments, on the CPU and the fake robots."""
+    monkeypatch.setattr(benv, "start_gpu", lambda: "no GPU (test)")
+    monkeypatch.setattr(evaluate, "DEVICE", "cpu")
+
+    def run_command(*arguments):
+        monkeypatch.setattr("sys.argv", ["evaluate.py", *arguments])
+        evaluate.main()
+
+    return run_command
+
+
+@pytest.fixture
+def weights(tmp_path):
+    """Weights of an untrained policy, with the settings file of their training."""
+    torch.manual_seed(0)
+    path = tmp_path / "policy.npz"
+    ppo.save_policy(ppo.Policy(benv.OBS_DIM, benv.ACTION_DIM), path)
+    path.with_suffix(".json").write_text(json.dumps({"reward": {"alive_points": 1.0}, "fall": {"fall_steps": 5}}))
+    return path
+
+
+def test_the_command_measures_with_the_policy_without_noise(command, weights, capsys):
+    command("--weights", str(weights))
+    printed = capsys.readouterr().out
+    written = (weights.parent / "policy.evaluation.txt").read_text()
+    assert f"Weights: {weights}" in written and "Seeds 100 to 199: 100/100 successes" in written
+    assert written.splitlines()[-1] in printed and f"Written: {weights.parent / 'policy.evaluation.txt'}" in printed
+    assert FakeRobots.created.settings == (benv.RewardSettings(alive_points=1.0), benv.FallSettings(fall_steps=5))
+    # The actions are those of the actor alone, without noise.
+    policy = ppo.load_policy(weights, benv.OBS_DIM, benv.ACTION_DIM)
+    with torch.no_grad():
+        assert torch.equal(FakeRobots.created.actions, policy.best_action(torch.ones(100, benv.OBS_DIM)))
+
+
+def test_the_results_can_go_elsewhere(command, weights, tmp_path):
+    command("--weights", str(weights), "--out", str(tmp_path / "mine.txt"))
+    assert "Goal for now" in (tmp_path / "mine.txt").read_text()
+
+
+@pytest.mark.parametrize("arguments, message", [
+    (["--weights", "missing.npz"], "Weights file not found"),
+    (["--weights", "{bad}"], "Could not read the weights file"),
+    (["--weights", "{weights}", "--out", "{folder}/no/such/folder/out.txt"], "Could not write the results"),
+])
+def test_wrong_inputs_give_a_clear_message(command, weights, tmp_path, arguments, message):
+    bad = tmp_path / "bad.npz"
+    bad.write_text("not weights")
+    arguments = [a.format(bad=bad, weights=weights, folder=tmp_path) for a in arguments]
+    with pytest.raises(SystemExit, match=message):
+        command(*arguments)
+
+
+def test_without_weights_the_command_says_to_train(command, monkeypatch, tmp_path):
+    import biped
+
+    monkeypatch.setattr(biped, "TRAINED", tmp_path / "policy.npz")
+    with pytest.raises(SystemExit, match="Train the biped first"):
+        command()
+
+
+def test_a_wrong_settings_file_stops_the_evaluation(command, weights):
+    weights.with_suffix(".json").write_text('{"reward": {"speed": 1}, "fall": {}}')
+    with pytest.raises(SystemExit, match="unknown settings of the reward: 'speed'"):
+        command("--weights", str(weights))

@@ -1,5 +1,21 @@
 """Measure a trained biped: does it really walk?
 
+    python evaluate.py                       your weights, checkpoints/policy.npz
+    python evaluate.py --weights other.npz   other weights
+
+The protocol of the lessons (RM-03): 10 episodes, seeds 0 to 9, then 100 others,
+seeds 100 to 199, all played together in MuJoCo Warp, the environment of the
+training. Episode number n begins as episode n of the window (python biped.py
+render --seed n). The policy acts without noise. The reward and the fall are
+those of the training, read from the settings file next to the weights. The
+results are shown and written next to the weights: policy.evaluation.txt.
+
+The goal of the lesson, set before the training (RM-05): no fall in 16 s, at
+a mean speed between 0.5 and 1.0 m/s, upright, alternating the feet, in at
+least 9 episodes out of 10 (and 90 out of the 100 others). For now only the
+fall and the speed are judged: the thresholds of the other measures are set
+at task 4 (documentation/features/evaluation-bipede.md), they are only shown.
+
 The measures of an episode, from the state of the robot before each action:
 - distance and mean speed (m/s);
 - mean height of the pelvis, as a fraction of the standing height: a crouched
@@ -22,17 +38,29 @@ provisional: they are set with the first measure of the trained robot
 
 from __future__ import annotations
 
+import argparse
 import math
+import sys
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
 
 import torch
 
 import biped_env as benv
+import ppo
+from biped import find_weights, rules_of
 
 DT = benv.ACTION_SECONDS
 STEP_GAP = benv.RewardSettings().step_gap  # m: a step, the foot passes in front by at least this
 LIFT_HEIGHT = 0.03  # m: a foot higher than this is in the air
 SHORTEST_LIFT = 0.1  # s: a step counts if its foot stayed in the air at least this long
 SHORTEST_FLIGHT = 2  # actions: both feet in the air for fewer actions than this is a bounce
+
+FIRST_SEEDS, OTHER_SEEDS = range(10), range(100, 200)
+NEEDED_FIRST, NEEDED_OTHERS = 9, 90  # successful episodes needed
+SLOWEST, FASTEST = 0.5, 1.0  # m/s: the mean speed asked for a walk (D-035)
+DEVICE = "cuda"  # where the policy computes: the GPU, as the robots
 
 
 def body_measures(positions: torch.Tensor, valid: torch.Tensor) -> dict[str, torch.Tensor]:
@@ -170,3 +198,138 @@ def mean_of(values: torch.Tensor) -> float:
     """The mean of the values that are numbers (nan left out), or nan if there is none."""
     kept = values[~values.isnan()]
     return kept.mean().item() if len(kept) else math.nan
+
+
+
+# --- The protocol ------------------------------------------------------------
+
+
+@dataclass
+class Episodes:
+    """What was seen of a batch of episodes, one per seed, on the CPU.
+
+    positions: the state before each action, shape (actions, episodes, 9);
+    valid: which states belong to the episode, shape (actions, episodes);
+    returns: the sum of the rewards of each episode; fell: the episodes ended by a fall.
+    """
+
+    positions: torch.Tensor
+    valid: torch.Tensor
+    returns: torch.Tensor
+    fell: torch.Tensor
+
+
+@torch.no_grad()  # nothing is learned here
+def play(act: Callable, seeds: range, reward: benv.RewardSettings, fall: benv.FallSettings) -> Episodes:
+    """One episode per seed, all together in MuJoCo Warp; `act` gives the actions from the observations.
+
+    BipedEnv starts a new episode as soon as one ends: only the first one of
+    each robot is kept, and the play stops when they have all ended.
+    """
+    env = benv.BipedEnv(len(seeds), reward=reward, fall=fall)
+    obs = env.reset_to(torch.stack([benv.episode_start(seed) for seed in seeds]))
+    device = env.positions.device
+    running = torch.ones(len(seeds), dtype=torch.bool, device=device)
+    returns = torch.zeros(len(seeds), device=device)
+    fell = torch.zeros(len(seeds), dtype=torch.bool, device=device)
+    states, valid = [], []
+    for _ in range(benv.EPISODE_STEPS):
+        states.append(env.positions.clone())  # clone: env.positions changes at each step
+        valid.append(running.clone())
+        obs, score, failed, timed_out, final_obs = env.step(act(obs))
+        # BipedEnv gives a final observation of zeros for a diverged simulation:
+        # a real one never is (its first number is the height of the pelvis).
+        diverged = running & failed & (final_obs == 0).all(dim=1)
+        if diverged.any():
+            seed = seeds[int(diverged.nonzero()[0])]
+            sys.exit(f"The simulation of episode {seed} diverged (impossible numbers): "
+                     "the evaluation is worth nothing.")
+        returns += torch.where(running, score, 0)
+        fell |= running & failed
+        running &= ~(failed | timed_out)
+        if not running.any():
+            break
+    return Episodes(torch.stack(states).cpu(), torch.stack(valid).cpu(), returns.cpu(), fell.cpu())
+
+
+def verdict(fell: bool, speed: float) -> str:
+    """Success, or the reason of the failure, judged on what has a threshold now: the fall and the speed."""
+    if fell:
+        return "failure (fell)"
+    if speed < SLOWEST:
+        return f"failure (slower than {SLOWEST} m/s)"
+    if speed > FASTEST:
+        return f"failure (faster than {FASTEST} m/s)"
+    return "success"
+
+
+def describe(values: dict[str, float]) -> str:
+    """The measures of an episode, or their means, in one line."""
+    def step(side: str) -> str:
+        length, duration = values[f"{side}_length"], values[f"{side}_duration"]
+        return f"{side} -" if math.isnan(length) else f"{side} {length:.2f} m {duration:.2f} s"
+
+    return (f"{values['speed']:.2f} m/s | height {values['height']:.2f} | "
+            f"tilt {values['tilt']:.1f} deg ({values['largest_tilt']:.1f} at most) | "
+            f"{values['steps_per_second']:.2f} steps/s ({step('left')}, {step('right')}) | "
+            f"sliding {values['sliding']:.2f} m/s | both feet up {100 * values['both_feet_up']:.0f} % | "
+            f"return {values['return']:.0f}")
+
+
+def report(seeds: range, episodes: Episodes, details: bool) -> tuple[list[str], int]:
+    """The lines that describe the episodes, and the number of successes."""
+    results = measure(episodes.positions, episodes.valid)
+    results["return"] = episodes.returns
+    seconds = episodes.valid.sum(dim=0) * DT
+    lines, successes = [], 0
+    for i, seed in enumerate(seeds):
+        values = {name: value[i].item() for name, value in results.items()}
+        fell = bool(episodes.fell[i])
+        judged = verdict(fell, values["speed"])
+        successes += judged == "success"
+        if details:
+            end = f"fell after {seconds[i]:.1f} s" if fell else f"{seconds[i]:.0f} s"
+            lines.append(f"  seed {seed}: {end} | {describe(values)} -> {judged}")
+    means = {name: mean_of(value) for name, value in results.items()}
+    lines.append(f"Seeds {seeds[0]} to {seeds[-1]}: {successes}/{len(seeds)} successes, "
+                 f"{int(episodes.fell.sum())} falls; mean: {describe(means)}")
+    return lines, successes
+
+
+def evaluate(act: Callable, reward: benv.RewardSettings, fall: benv.FallSettings) -> list[str]:
+    """The whole protocol; returns the lines of the result."""
+    first, first_count = report(FIRST_SEEDS, play(act, FIRST_SEEDS, reward, fall), details=True)
+    others, other_count = report(OTHER_SEEDS, play(act, OTHER_SEEDS, reward, fall), details=False)
+    lines = first + others
+    reached = first_count >= NEEDED_FIRST and other_count >= NEEDED_OTHERS
+    lines.append(f"Goal for now ({NEEDED_FIRST}/10 and at least {NEEDED_OTHERS}/100 without a fall, "
+                 f"{SLOWEST} to {FASTEST} m/s; the other measures are judged from task 4): "
+                 f"{'reached' if reached else 'not reached'}")
+    return lines
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Measure a trained biped with the protocol of the lessons.")
+    parser.add_argument("--weights", type=Path, help="weights file; by default yours, checkpoints/policy.npz")
+    parser.add_argument("--out", type=Path, help="file of the results; by default next to the weights, "
+                        "policy.evaluation.txt for policy.npz")
+    args = parser.parse_args()
+
+    path = find_weights(args.weights)
+    policy = ppo.load_policy(path, benv.OBS_DIM, benv.ACTION_DIM)
+    reward, fall = rules_of(path)
+    out = args.out or path.with_suffix(".evaluation.txt")
+    benv.start_gpu()
+    lines = [f"Weights: {path}", "Simulated with MuJoCo Warp (GPU), policy without noise"]
+    print("\n".join(lines), flush=True)
+    results = evaluate(policy.to(DEVICE).best_action, reward, fall)
+    print("\n".join(results))
+    try:
+        out.write_text("\n".join(lines + results) + "\n")
+    except OSError as error:
+        sys.exit(f"Could not write the results in {out}: {error}")
+    print(f"Written: {out}")
+
+
+if __name__ == "__main__":
+    main()
