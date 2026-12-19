@@ -8,7 +8,18 @@
 - <Title> — see `documentation/features/<name>.md`
   - [ ] Step 1 — …
 -->
-
+- 4. Gallery of behaviours: fall, stand, limp, walk, run, each from a named preset (milestone 2, EF-10) — see `documentation/features/galerie-comportements.md`
+  - [x] 1. Presets: `train --preset`, one checked reading for the six parts
+  - [ ] 2. `--save-at`: weights at chosen percents of the training
+  - [ ] 3. Target speed in the reward, off by default
+  - [ ] 4. Sliding, baseline, `--behaviour`; numbers approved by Antoine
+  - [ ] 5. `walk`
+  - [ ] 6. `fall`
+  - [ ] 7. `stand`
+  - [ ] 8. `limp`
+  - [ ] 9. `run`
+  - [ ] 10. Three final seeds of each preset, GIFs
+  - [ ] 11. Documentation and checks
 
 ## 🐛 Open bugs (Bugs ouverts)
 
@@ -22,7 +33,6 @@
 ## 🔵 Backlog (prioritized)
 
 ### Milestone 2 — The biped walks (in this order, D-033)
-- [ ] 4. Gallery of behaviours: baseline measurement and thresholds first (D-033), then a target speed in the reward and named sets of settings that make the robot fall while learning to walk, stand still, walk with a limp, walk well, run; all required, ten trainings at most each (replaces former tasks 4, 5 and 7, D-044) — milestone: 2 — priority: normal — depends on: 3 — EF-10, RM-05, EQ-05 — see documentation/features/galerie-comportements.md
 - [ ] 5. Move the JAX training of the biped (`scripts/train_biped.py`, its policy and its root test lines) to `jax-examples/` once the port is done, with its versions and a short README entry; update the README and `rules.md`, which name the script and its policy — milestone: 2 — depends on: 2 — D-026
 - [ ] Only if the simulation is too slow: limit collisions to contacts with the ground — milestone: 2 — priority: low
 

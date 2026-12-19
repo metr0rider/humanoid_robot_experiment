@@ -1,6 +1,6 @@
 # Feature: Gallery of behaviours, from the same robot and the same code
 
-**Status**: 🔵 To do (questions to answer)
+**Status**: 🟡 In progress (plan approved by Antoine on 2026-12-19)
 **Priority**: normal
 **Milestone**: 2 — The biped walks (replaces former tasks 4, 5 and 7, decided on 2026-12-19, D-044)
 **Requirements covered**: EF-08, EF-10 (revised 2026-12-19), RM-03, RM-05, EQ-04, EQ-05, EQ-07, EQ-08, EQ-09, EQ-10
@@ -124,7 +124,7 @@ EQ- without object here: screens and accessibility (no interface), access contro
 
 Steps 1 to 4 build the tools and fix the numbers, with no work on the reward (D-033); from step 5 on, each training is noted in this sheet.
 
-- [ ] 1. Presets: one reading function for the six parts, shared with `policy.json` (`rules_of` uses it); `train --preset`, `checkpoints/<name>.npz` by default, the name of the preset in `policy.json`; tests (criteria 2, 3, 4)
+- [x] 1. Presets: one reading function for the six parts, shared with `policy.json` (`rules_of` uses it); `train --preset`, `checkpoints/<name>.npz` by default, the name of the preset in `policy.json`; tests (criteria 2, 3, 4)
 - [ ] 2. `--save-at`: weights and settings at chosen percents of the training; tests (criterion 5)
 - [ ] 3. Target speed in `reward()`: `target_points`, `target_speed`, `target_width`, off by default, checked; tests, among them the default reward unchanged to the last digit (criterion 6)
 - [ ] 4. Sliding measured better, baseline of the robot of the port measured again; the five definitions in `evaluate.py` with `--behaviour`, the default verdict becomes `walk`; tests; **the numbers proposed to Antoine and approved** before step 5 (criteria 1, 7)
@@ -137,3 +137,4 @@ Steps 1 to 4 build the tools and fix the numbers, with no work on the reward (D-
 - [ ] 11. `dev.md`, `context.md`, `architecture.md` (decision: presets, target speed, verdict of the behaviours); all the checks (criterion 15)
 
 ## Notes / Decisions
+- Step 1 (2026-12-19): `biped.py` reads a preset or a `policy.json` with one function, `read_settings`, for the six parts: unknown parts and names refused, each number of the type of its option (whole numbers through `positive` and `seed_number`), the PPO numbers finite and of a sensible size (`max_change` may be infinite), then the checks of the three parts. `train --preset walk` reads `presets/walk.json` next to `biped.py`; an argument ending in `.json` is a path; the values become the defaults of the options, so an option given wins; without `--out`, the weights go to `checkpoints/walk.npz`; `policy.json` keeps `"preset": "walk.json"`, never a full path. A training whose settings file would replace its own preset is refused (found during a real run). New tests: 30 (presets and wrong presets of each part); the tests of the settings file of `render` still pass. Real run on the GPU: a preset of 300 000 actions with `order_cost` 0.02, saved with its name. Tests: lesson 02 quick 273 passed, heavy 28 passed; ruff.

@@ -7,6 +7,8 @@ All the options are explained by: python biped.py -h
 
 train saves the weights in checkpoints/policy.npz, next to the log of the
 training, checkpoints/policy.csv, and to its settings, checkpoints/policy.json.
+train --preset walk starts from the settings saved in presets/walk.json, and
+saves in checkpoints/walk.npz; a policy.json copied into presets/ is a preset.
 render uses the weights, and the settings of the fall. No weights are given with
 this lesson: the training takes about 6 minutes on a Jetson AGX Thor. To measure
 and draw the trained biped: evaluate.py, plot.py and make_gif.py.
@@ -20,10 +22,11 @@ import itertools
 import json
 import math
 import os
+import re
 import sys
 import threading
 import time
-from dataclasses import asdict, fields
+from dataclasses import asdict, fields, replace
 from pathlib import Path
 
 import mujoco
@@ -34,6 +37,8 @@ import ppo
 
 HERE = Path(__file__).resolve().parent
 TRAINED = HERE / "checkpoints" / "policy.npz"  # what you train yourself
+PRESETS = HERE / "presets"  # the saved sets of settings: python biped.py train --preset walk
+NUM_ENVS = 1024  # robots simulated together, by default
 
 # The settings of PPO for this robot; the others are those of lesson 01. The
 # pendulum needed two additions to learn: smaller rewards, and a limit on the
@@ -59,6 +64,80 @@ def settings_file(weights: Path) -> Path:
     return weights.with_suffix(".json")
 
 
+def whole_number(name: str, value, kind) -> int:
+    """A whole number read from a settings file, checked as its option checks it (kind: positive, seed_number)."""
+    if type(value) is not int:  # type, not isinstance: True and False are kinds of int in Python
+        raise ValueError(f"{name} must be a whole number, not {value!r}")
+    try:
+        return kind(str(value))
+    except argparse.ArgumentTypeError as error:
+        raise ValueError(f"{name} {error}") from None
+
+
+def same_type(name: str, value, default):
+    """A setting read from a file, a number of the type of its default value: a float accepts a whole number."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a number, not {value!r}")
+    if isinstance(default, int) and not isinstance(value, int):
+        raise ValueError(f"{name} must be a whole number, not {value!r}")
+    return value  # too large or not finite: the check of its settings says so
+
+
+# What a settings file holds: three numbers, then three parts of settings with
+# the values of the lesson for what they do not give. The lambdas find seed_number,
+# positive and SETTINGS when they are called: they are written further down.
+WHOLE_NUMBERS = {"seed": lambda text: seed_number(text), "steps": lambda text: positive(text),
+                 "num_envs": lambda text: positive(text)}
+PARTS = {"ppo": lambda: SETTINGS, "reward": biped_env.RewardSettings, "fall": biped_env.FallSettings}
+NOT_SETTINGS = {"versions", "preset"}  # written by train, to read for a person only
+
+
+def read_settings(path: Path, needed: tuple[str, ...] = ()) -> dict:
+    """The settings saved in a file, a preset or the policy.json of a training, all checked.
+
+    Gives the numbers found (seed, steps, num_envs) and the three parts (ppo,
+    reward, fall), complete: what the file does not give keeps the value of the
+    lesson. A part of needed must be in the file. Stops with ValueError or KeyError.
+    """
+    if path.stat().st_size > 100_000:  # a few hundred bytes are expected: not read
+        raise ValueError("the file is far too large")
+    everything = json.loads(path.read_text())
+    if not isinstance(everything, dict):
+        raise ValueError("it does not hold names and values")
+    # repr puts quotes and shows strange characters as codes, instead of sending them to the terminal.
+    if unknown := sorted(set(everything) - set(WHOLE_NUMBERS) - set(PARTS) - NOT_SETTINGS):
+        raise ValueError(f"unknown parts: {', '.join(map(repr, unknown))}")
+    for part in needed:
+        everything[part]  # KeyError if it is missing
+    settings = {name: whole_number(name, everything[name], kind)
+                for name, kind in WHOLE_NUMBERS.items() if name in everything}
+    for part, lesson in PARTS.items():
+        values = everything.get(part, {})
+        if not isinstance(values, dict):
+            raise ValueError(f"its part \"{part}\" is not a list of names and values")
+        defaults = lesson()
+        names = {field.name for field in fields(defaults)}
+        if unknown := sorted(set(values) - names):  # := names the result, to use it in the message
+            raise ValueError(f"unknown settings of the {part}: {', '.join(map(repr, unknown))}")
+        checked = {name: same_type(name, value, getattr(defaults, name)) for name, value in values.items()}
+        settings[part] = replace(defaults, **checked)  # a missing setting keeps the value of the lesson
+    for name, value in asdict(settings["ppo"]).items():  # reward and fall check this in their own check
+        # Only max_change may be infinite (inf: no limit); 1e999 in a file is read as infinite.
+        if name == "max_change" and value == math.inf:
+            continue
+        if abs(value) > 1e12 or not math.isfinite(value):  # abs first: math.isfinite(10**400) fails
+            raise ValueError(f"{name} must be a finite number of a sensible size, not {value}")
+    settings["ppo"].check(settings.get("num_envs", NUM_ENVS))
+    settings["reward"].check()
+    settings["fall"].check()
+    return settings
+
+
+# JSONDecodeError and UnicodeDecodeError are kinds of ValueError; KeyError: a missing part;
+# RecursionError: brackets nested thousands of times, more than json can read.
+READING_ERRORS = (OSError, ValueError, KeyError, RecursionError)
+
+
 def rules_of(weights: Path) -> tuple[biped_env.RewardSettings, biped_env.FallSettings]:
     """The settings of the reward and of the fall the weights were trained with, read from their settings file.
 
@@ -71,27 +150,38 @@ def rules_of(weights: Path) -> tuple[biped_env.RewardSettings, biped_env.FallSet
         print(f"No settings file next to the weights ({path.name}): the rules of the lesson are used.")
         return biped_env.RewardSettings(), biped_env.FallSettings()
     try:
-        if path.stat().st_size > 100_000:  # a few hundred bytes are expected: not read
-            raise ValueError("the file is far too large")
-        everything = json.loads(path.read_text())
-        rules = []
-        for part, kind in ("reward", biped_env.RewardSettings), ("fall", biped_env.FallSettings):
-            values = everything[part]
-            if not isinstance(values, dict):
-                raise ValueError(f"its part \"{part}\" is not a list of names and values")
-            names = {field.name for field in fields(kind)}
-            if unknown := sorted(set(values) - names):  # := names the result, to use it in the message
-                # repr puts quotes and shows strange characters as codes, instead of sending them to the terminal.
-                raise ValueError(f"unknown settings of the {part}: {', '.join(map(repr, unknown))}")
-            settings = kind(**values)  # a missing setting keeps the value of the lesson
-            settings.check()
-            rules.append(settings)
-    # JSONDecodeError and UnicodeDecodeError are kinds of ValueError; KeyError: no "reward" or
-    # "fall"; TypeError: the file holds a list or a number instead of names; RecursionError:
-    # brackets nested thousands of times, more than json can read.
-    except (OSError, ValueError, KeyError, TypeError, RecursionError) as error:
+        settings = read_settings(path, needed=("reward", "fall"))
+    except READING_ERRORS as error:
         sys.exit(f"Could not read the settings file {path}: {error}")
-    return rules[0], rules[1]
+    return settings["reward"], settings["fall"]
+
+
+def find_preset(text: str) -> Path:
+    """The file of a preset: a path ending in .json, or a name looked for in presets/, next to this file."""
+    if text.endswith(".json"):
+        return Path(text)
+    # Letters, digits and - only: a name cannot lead out of presets/ (no / nor ..).
+    if not re.fullmatch(r"[A-Za-z0-9-]+", text):
+        sys.exit(f"A preset is a name of letters, digits and -, or a file ending in .json, not {text!r}")
+    return PRESETS / f"{text}.json"
+
+
+def preset_defaults(text: str) -> dict:
+    """The settings of a preset, as default values of the options of train: an option given still wins."""
+    path = find_preset(text)
+    if not path.is_file():
+        known = sorted(found.stem for found in PRESETS.glob("*.json"))
+        sys.exit(f"No preset {path}. The presets of the lesson: {', '.join(known) or 'none'}")
+    try:
+        settings = read_settings(path)
+    except READING_ERRORS as error:
+        sys.exit(f"Could not read the preset {path}: {error}")
+    defaults = {name: value for name, value in settings.items() if name in WHOLE_NUMBERS}
+    for part in PARTS:
+        defaults.update(asdict(settings[part]))
+    # Only the name of the file is kept in policy.json: a full path would show the folders of the person.
+    defaults.update(preset=path.name, out=HERE / "checkpoints" / f"{path.stem}.npz")
+    return defaults
 
 
 def keep_previous(path: Path) -> None:
@@ -151,6 +241,9 @@ def train(args: argparse.Namespace) -> None:
         sys.exit(f"The output file must end with .npz: {args.out}")
     if args.out.is_dir():  # found now rather than after the training
         sys.exit(f"The output file is an existing folder: {args.out}")
+    preset_file = getattr(args, "preset_file", None)
+    if preset_file is not None and settings_file(args.out).resolve() == preset_file.resolve():
+        sys.exit(f"The settings of the training would replace the preset {preset_file}: choose another --out")
     try:
         args.out.parent.mkdir(parents=True, exist_ok=True)  # the folder of the output, made now
     except OSError as error:
@@ -169,6 +262,9 @@ def train(args: argparse.Namespace) -> None:
     options = {"seed": args.seed, "steps": args.steps, "num_envs": args.num_envs}
     everything = {**options, "ppo": asdict(settings), "reward": asdict(reward), "fall": asdict(fall),
                   "versions": {"PyTorch": torch.__version__, "MuJoCo": mujoco.__version__}}
+    if args.preset is not None:
+        everything["preset"] = args.preset
+        print(f"Preset: {args.preset}")
     description = " | ".join([
         " ".join(f"{name}={value}" for name, value in {**options, **asdict(settings)}.items()),
         "reward: " + " ".join(f"{name}={value}" for name, value in asdict(reward).items()),
@@ -355,6 +451,7 @@ EXAMPLES = """examples:
   python biped.py train --seed 2 --learning-rate 0.001   another seed, another setting
   python biped.py train --num-envs 256                   for a GPU with little memory; slower
   python biped.py train --order-cost 0 --fall-steps 5    another reward, another fall
+  python biped.py train --preset walk --seed 2           the settings of presets/walk.json, another seed
   python biped.py render                                 watch the robot you trained
   python biped.py render --seed 5                        from other starting positions
 """
@@ -369,8 +466,11 @@ def add_settings(command: argparse.ArgumentParser, title: str, defaults, helps: 
                            help=helps[name] + " (default: %(default)s)")
 
 
-def command_line() -> argparse.ArgumentParser:
-    """Describe the commands and their options; argparse reads them and writes the help."""
+def command_line(preset: dict | None = None) -> argparse.ArgumentParser:
+    """Describe the commands and their options; argparse reads them and writes the help.
+
+    preset: default values that replace those of the lesson, read from a preset.
+    """
     # The "Raw" formatter keeps the lines of the examples as they are written.
     parser = argparse.ArgumentParser(description="Train the biped to move forward, or watch it.",
                                      usage="python biped.py {train,render} [options]",
@@ -386,16 +486,20 @@ def command_line() -> argparse.ArgumentParser:
     command.add_argument("--steps", type=positive, default=50_000_000, metavar="N",
                          help="actions in all, every robot together; fewer is faster, but learns less "
                               "(default: %(default)s)")
-    command.add_argument("--num-envs", type=positive, default=1024, metavar="N",
+    command.add_argument("--num-envs", type=positive, default=NUM_ENVS, metavar="N",
                          help="robots simulated together; lower it if the GPU lacks memory "
                               "(default: %(default)s)")
     command.add_argument("--out", type=Path, metavar="FILE",
                          help="file of the weights, the log and the settings go next to it "
                               "(default: checkpoints/policy.npz, in the folder of the lesson)")
+    command.add_argument("--preset", metavar="NAME",
+                         help="start from the settings of presets/NAME.json (or of a file ending in .json); "
+                              "the other options still change them; the weights go to checkpoints/NAME.npz")
     command.set_defaults(run=train, out=TRAINED)
     add_settings(command, "settings of PPO", SETTINGS, SETTINGS_HELP)
     add_settings(command, "settings of the reward (points, a cost or a strictness at 0: term off)", biped_env.RewardSettings(), REWARD_HELP)
     add_settings(command, "settings of the fall", biped_env.FallSettings(), FALL_HELP)
+    command.set_defaults(**(preset or {}))  # after the options: the preset replaces their default values
 
     summary = "open a window, and show the biped driven by the saved weights"
     watch = commands.add_parser("render", help=summary, description=f"render: {summary}.",
@@ -414,6 +518,11 @@ def command_line() -> argparse.ArgumentParser:
 def main() -> None:
     parser = command_line()
     args = parser.parse_args()
+    if getattr(args, "preset", None) is not None:
+        # Read a second time, the preset giving the default values: the options given still win.
+        args = command_line(preset_defaults(args.preset)).parse_args()
+        args.preset_file = find_preset(args.preset)
+        args.preset = args.preset_file.name  # the name of the file only, for policy.json
     if args.command is None:  # nothing was asked: show what can be
         parser.print_help()
     else:

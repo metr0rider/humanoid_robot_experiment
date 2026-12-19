@@ -4,11 +4,13 @@ The training runs on a small fake environment, on the CPU: no GPU is needed.
 """
 
 import csv
+import dataclasses
 import json
 import math
 import subprocess
 import sys
 import threading
+from pathlib import Path
 from types import SimpleNamespace
 
 import mujoco
@@ -215,6 +217,120 @@ def test_impossible_settings_are_refused(run, tmp_path, options, message):
     assert not list(tmp_path.iterdir())
 
 
+# --- Presets: saved sets of settings ----------------------------------------
+
+
+@pytest.fixture
+def presets(monkeypatch, tmp_path):
+    """A folder of presets and a folder of the lesson, both temporary; gives a function that writes a preset."""
+    monkeypatch.setattr(biped, "PRESETS", tmp_path / "presets")
+    monkeypatch.setattr(biped, "HERE", tmp_path)
+    (tmp_path / "presets").mkdir()
+
+    def write(name, settings):
+        path = tmp_path / "presets" / f"{name}.json"
+        path.write_text(settings if isinstance(settings, str) else json.dumps(settings))
+        return path
+
+    return write
+
+
+SMALL = {"steps": 1536, "num_envs": 8, "seed": 4, "ppo": {"epochs": 2},
+         "reward": {"speed_points": 2}, "fall": {"fall_steps": 5}}
+
+
+def test_a_preset_gives_the_settings_of_the_training(run, presets, tmp_path, capsys):
+    presets("walk", SMALL)
+    run("train", "--preset", "walk")
+    # Without --out, the weights take the name of the preset: the tries do not replace each other.
+    saved = json.loads((tmp_path / "checkpoints" / "walk.json").read_text())
+    assert (tmp_path / "checkpoints" / "walk.npz").is_file()
+    assert (saved["seed"], saved["steps"], saved["num_envs"], saved["preset"]) == (4, 1536, 8, "walk.json")
+    assert saved["ppo"] == vars(dataclasses.replace(biped.SETTINGS, epochs=2))  # the others: the lesson
+    assert FakeEnv.settings == (biped_env.RewardSettings(speed_points=2.0), biped_env.FallSettings(fall_steps=5))
+    assert "Preset: walk.json" in capsys.readouterr().out
+
+
+def test_an_option_wins_over_the_preset(run, presets, tmp_path):
+    presets("walk", SMALL)
+    run("train", "--preset", "walk", "--speed-points", "3", "--seed", "9", "--out", str(tmp_path / "try.npz"))
+    saved = json.loads((tmp_path / "try.json").read_text())
+    assert saved["seed"] == 9 and saved["reward"]["speed_points"] == 3.0
+    assert saved["fall"]["fall_steps"] == 5  # from the preset
+    assert FakeEnv.settings[0] == biped_env.RewardSettings(speed_points=3.0)
+
+
+def test_a_trained_policy_json_is_a_preset(run, presets, tmp_path):
+    run(*train_options(tmp_path, "--seed", "3", "--order-cost", "0", "--fall-penalty", "4", "--epochs", "3"))
+    first = json.loads((tmp_path / "policy.json").read_text())
+    (tmp_path / "presets" / "again.json").write_text((tmp_path / "policy.json").read_text())
+    run("train", "--preset", "again")
+    second = json.loads((tmp_path / "checkpoints" / "again.json").read_text())
+    for part in "seed", "steps", "num_envs", "ppo", "reward", "fall":
+        assert second[part] == first[part]
+
+
+def test_a_preset_given_as_a_path_keeps_only_its_name(run, presets, tmp_path):
+    elsewhere = tmp_path / "mine" / "fast.json"
+    elsewhere.parent.mkdir()
+    elsewhere.write_text(json.dumps(SMALL))
+    run("train", "--preset", str(elsewhere))
+    assert json.loads((tmp_path / "checkpoints" / "fast.json").read_text())["preset"] == "fast.json"
+
+
+def test_a_training_cannot_replace_its_own_preset(run, presets, tmp_path):
+    trained = tmp_path / "checkpoints" / "walk.json"  # a policy.json used as a preset, where it is
+    trained.parent.mkdir()
+    trained.write_text(json.dumps(SMALL))
+    with pytest.raises(SystemExit, match="would replace the preset"):
+        run("train", "--preset", str(trained))
+    assert json.loads(trained.read_text()) == SMALL
+
+
+def test_the_presets_are_next_to_the_lesson_whatever_the_current_folder(run, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    assert biped.PRESETS == Path(biped.__file__).resolve().parent / "presets"
+    assert biped.find_preset("walk") == biped.PRESETS / "walk.json"
+
+
+@pytest.mark.parametrize("name, content, message", [
+    ("missing", None, "No preset .*missing.json. The presets of the lesson: walk"),
+    ("../walk", None, "A preset is a name of letters, digits and -"),
+    ("a/b", None, "A preset is a name of letters, digits and -"),
+    ("", None, "A preset is a name of letters, digits and -"),
+    ("bad", "not json", "Could not read the preset .*Expecting value"),
+    ("bad", "[1]", "does not hold names and values"),
+    ("bad", "x" * 100_001, "far too large"),
+    ("bad", '{"rewards": {}}', "unknown parts: 'rewards'"),
+    ("bad", '{"seed": "1"}', "seed must be a whole number, not '1'"),
+    ("bad", '{"seed": -1}', "seed must be between 0 and"),
+    ("bad", '{"seed": true}', "seed must be a whole number, not True"),
+    ("bad", '{"steps": 0}', "steps must be at least 1"),
+    ("bad", '{"num_envs": 2.5}', "num_envs must be a whole number"),
+    ("bad", '{"ppo": {"epochs": "5"}}', "epochs must be a number, not '5'"),
+    ("bad", '{"ppo": {"epochs": 5.5}}', "epochs must be a whole number"),
+    ("bad", '{"ppo": {"speed": 1}}', "unknown settings of the ppo: 'speed'"),
+    ("bad", '{"ppo": {"gamma": 2}}', "gamma must be between 0 and 1"),
+    ("bad", '{"ppo": {"learning_rate": 1e999}}', "learning_rate must be a finite number"),
+    ("bad", '{"ppo": {"epochs": 1%s}}' % ("0" * 400), "epochs must be a finite number of a sensible size"),
+    ("bad", '{"ppo": {"max_change": NaN}}', "max_change must be a finite number"),
+    ("bad", '{"ppo": []}', 'part "ppo" is not a list'),
+    ("bad", '{"reward": {"speed_points": "x"}}', "speed_points must be a number"),
+    ("bad", '{"reward": {"order_cost": -1}}', "order_cost cannot be negative"),
+    ("bad", '{"reward": {"speed": 1}}', "unknown settings of the reward: 'speed'"),
+    ("bad", '{"fall": {"fall_steps": 2.5}}', "fall_steps must be a whole number"),
+    ("bad", '{"fall": {"fall_steps": 0}}', "fall_steps must be at least 1"),
+    ("bad", '{"fall": {"height": 1}}', "unknown settings of the fall: 'height'"),
+])
+def test_a_wrong_preset_stops_before_the_training(run, presets, tmp_path, capsys, name, content, message):
+    presets("walk", SMALL)
+    if content is not None:
+        presets(name, content)
+    with pytest.raises(SystemExit, match=message):
+        run("train", "--preset", name)
+    assert not (tmp_path / "checkpoints").exists()
+
+
 def test_a_gpu_without_enough_memory_gives_a_clear_message(run, tmp_path, monkeypatch):
     def lacks_memory(num_envs, seed, reward, fall):
         raise torch.cuda.OutOfMemoryError("CUDA out of memory")
@@ -362,7 +478,7 @@ def test_watching_uses_the_rules_of_the_training(run, window, weights, monkeypat
 
 @pytest.mark.parametrize("content, message", [
     ("not json", "Expecting value"),
-    ("[1, 2]", "list indices"),
+    ("[1, 2]", "does not hold names and values"),
     ('{"reward": {}}', "'fall'"),
     ('{"fall": {}}', "'reward'"),
     ('{"reward": [], "fall": {}}', 'part "reward" is not a list'),
