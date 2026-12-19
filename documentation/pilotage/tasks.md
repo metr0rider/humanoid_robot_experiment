@@ -8,13 +8,7 @@
 - <Title> — see `documentation/features/<name>.md`
   - [ ] Step 1 — …
 -->
-- 2c. Adjustable reward and fall settings, with three new terms off by default: alternating feet, lifted feet, symmetric steps (milestone 2) — see `documentation/features/reglages-recompense.md`
-  - [x] Step 1 — Settings of the reward and of the fall in `biped_env.py`
-  - [x] Step 2 — Options of `train`, settings saved with the weights, used by `render`
-  - [x] Step 3 — Position of the feet from the angles
-  - [x] Step 4 — The three new terms: steps, lifted feet, symmetry
-  - [x] Step 5 — Measures: defaults against the port, the three terms on
-  - [x] Step 6 — Documentation and checks
+
 
 ## 🐛 Open bugs (Bugs ouverts)
 
@@ -29,7 +23,7 @@
 
 ### Milestone 2 — The biped walks (in this order, D-033)
 - [ ] 3. Evaluation in MuJoCo Warp (RM-03 protocol: all the measures of `cadrage.md` → Success, plus 100 other episodes), curves (CSV + matplotlib) and headless GIF (native MuJoCo, ≤ 2 MB); compare a few MuJoCo Warp / native episodes — milestone: 2 — depends on: 2 — EF-08, EF-09, EQ-09 — D-023
-- [ ] 4. Baseline measurement of the ported policy (current reward), gait and time with both feet in the air included; then thresholds of the walk and speed of the run set with Antoine (Q4) — milestone: 2 — depends on: 3 — EQ-05, RM-05, D-035
+- [ ] 4. Baseline measurement of the ported policy (current reward), gait and time with both feet in the air included (the steps of `features/reglages-recompense/gait.py` can be reused); then thresholds of the walk and speed of the run set with Antoine (Q4) — milestone: 2 — depends on: 3 — EQ-05, RM-05, D-035
 - [ ] 5. Reward that follows a target speed (0.5 to 1.0 m/s): an upright walk with alternating feet, until the criterion is passed — milestone: 2 — depends on: 4 — RM-05, EQ-05
 - [ ] 6. Move the JAX training of the biped (`scripts/train_biped.py`, its policy and its root test lines) to `jax-examples/` once the port is done, with its versions and a short README entry; update the README and `rules.md`, which name the script and its policy — milestone: 2 — depends on: 2 — D-026
 - [ ] 7. Optional: running, by a second training with other settings of the reward, three at most; does not hold back `v0.2` — milestone: 2 — depends on: 5 — EF-10, D-035
@@ -52,7 +46,6 @@
 
 | Date | Task |
 |---|---|
-| 2026-12-15 | Choice of the simulation and learning stack: MuJoCo Warp + PyTorch + RSL-RL, measured against all JAX on the biped (D-021 to D-023) |
 | 2026-12-16 | Scoping revision for the new stack (MuJoCo Warp + PyTorch; RSL-RL in lesson 03; D-024, D-025) |
 | 2026-12-16 | Install guide and `check_setup.py` for MuJoCo Warp + PyTorch (torch from its own index, JAX check kept in `jax-examples/`, D-026) |
 | 2026-12-16 | Lesson 00: MuJoCo, MuJoCo Warp and PyTorch basics on the pendulum (approved, content final) |
@@ -62,3 +55,4 @@
 | 2026-12-17 | `v0.1` delivery: milestone 1 done, first published version (`features/livraison-v0.1.md`) |
 | 2026-12-17 | PPO written by hand in PyTorch: the motorized pendulum swings up and stays upright, 100 % of the episodes with 3 training seeds (D-038, D-039) |
 | 2026-12-18 | Port of the biped to MuJoCo Warp and PyTorch with the hand-written PPO: no fall in 30 episodes, mean return 2 060 (RSL-RL 1 960), 5.5 min per training; time limit separated from the fall (D-040) |
+| 2026-12-19 | Reward and fall settings of the biped as options of `train`, kept in `policy.json`; three terms of the walk, off by default: steps, lifted feet, alike steps (D-042) |

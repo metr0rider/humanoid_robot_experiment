@@ -1,6 +1,6 @@
 # Feature: Adjustable reward and fall settings
 
-**Status**: 🟡 In progress (plan approved by Antoine on 2026-12-18)
+**Status**: ✅ Done on 2026-12-19 (plan approved by Antoine on 2026-12-18)
 **Priority**: normal
 **Milestone**: 2 — The biped walks (task 2c, before the evaluation)
 **Requirements covered**: EQ-01, EQ-05, EQ-07, EQ-09; prepares RM-05 (alternating feet) for tasks 5 and 7 (D-035)
