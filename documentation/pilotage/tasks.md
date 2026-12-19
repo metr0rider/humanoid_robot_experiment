@@ -14,7 +14,7 @@
   - [x] Step 3 — The protocol in MuJoCo Warp, the verdict, wrong inputs
   - [x] Step 4 — `--native` and `--compare`
   - [x] Step 5 — `plot.py`: curves of a training and of an episode
-  - [ ] Step 6 — `make_gif.py`
+  - [x] Step 6 — `make_gif.py`
   - [ ] Step 7 — Real measures on the policy of the port
   - [ ] Step 8 — Documentation and checks
 
