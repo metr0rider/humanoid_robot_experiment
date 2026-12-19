@@ -64,7 +64,8 @@ def test_the_gif_stops_at_the_fall(tmp_path):
 @pytest.mark.parametrize("options, message", [
     (["--out", "walk.mp4"], "must end with .gif"),
     (["--weights", "missing.npz"], "Weights file not found"),
-    (["--seconds", "0"], "must be above 0 and at most 16"),
+    (["--seconds", "0"], "must be at least 0.02 (one action) and at most 16"),
+    (["--seconds", "0.005"], "must be at least 0.02 (one action) and at most 16"),
     (["--seed", "-1"], "must be between 0"),
 ])
 def test_wrong_options_give_a_clear_message(tmp_path, options, message):

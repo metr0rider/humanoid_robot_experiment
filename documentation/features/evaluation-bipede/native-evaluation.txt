@@ -1,15 +1,15 @@
 Weights: ../../documentation/features/portage-bipede/time-limit/seed1.npz
 Simulated with native MuJoCo (CPU), policy without noise
-  seed 0: 16 s | 1.61 m/s | height 0.95 | tilt 0.6 deg (2.9 at most) | 1.56 steps/s (left -, right 0.51 m 0.40 s) | sliding 0.73 m/s | both feet up 0 % | return 2049 -> failure (faster than 1.0 m/s)
-  seed 1: 16 s | 1.62 m/s | height 0.95 | tilt 0.5 deg (3.0 at most) | 1.56 steps/s (left -, right 0.51 m 0.40 s) | sliding 0.73 m/s | both feet up 0 % | return 2049 -> failure (faster than 1.0 m/s)
-  seed 2: 16 s | 1.62 m/s | height 0.95 | tilt 0.6 deg (2.9 at most) | 1.56 steps/s (left -, right 0.51 m 0.40 s) | sliding 0.75 m/s | both feet up 0 % | return 2046 -> failure (faster than 1.0 m/s)
-  seed 3: 16 s | 1.61 m/s | height 0.95 | tilt 0.6 deg (2.9 at most) | 1.56 steps/s (left -, right 0.51 m 0.40 s) | sliding 0.75 m/s | both feet up 0 % | return 2048 -> failure (faster than 1.0 m/s)
-  seed 4: 16 s | 1.61 m/s | height 0.95 | tilt 0.6 deg (3.5 at most) | 1.50 steps/s (left -, right 0.50 m 0.40 s) | sliding 0.72 m/s | both feet up 0 % | return 2046 -> failure (faster than 1.0 m/s)
-  seed 5: 16 s | 1.61 m/s | height 0.95 | tilt 0.6 deg (3.6 at most) | 1.50 steps/s (left -, right 0.50 m 0.40 s) | sliding 0.74 m/s | both feet up 0 % | return 2045 -> failure (faster than 1.0 m/s)
-  seed 6: 16 s | 1.61 m/s | height 0.95 | tilt 0.6 deg (4.5 at most) | 1.56 steps/s (left -, right 0.51 m 0.40 s) | sliding 0.77 m/s | both feet up 0 % | return 2047 -> failure (faster than 1.0 m/s)
-  seed 7: 16 s | 1.62 m/s | height 0.95 | tilt 0.5 deg (3.1 at most) | 1.56 steps/s (left -, right 0.51 m 0.40 s) | sliding 0.73 m/s | both feet up 0 % | return 2049 -> failure (faster than 1.0 m/s)
-  seed 8: 16 s | 1.61 m/s | height 0.95 | tilt 0.5 deg (3.1 at most) | 1.50 steps/s (left -, right 0.50 m 0.40 s) | sliding 0.72 m/s | both feet up 0 % | return 2045 -> failure (faster than 1.0 m/s)
-  seed 9: 16 s | 1.62 m/s | height 0.95 | tilt 0.6 deg (3.3 at most) | 1.50 steps/s (left -, right 0.51 m 0.40 s) | sliding 0.75 m/s | both feet up 0 % | return 2048 -> failure (faster than 1.0 m/s)
-Seeds 0 to 9: 0/10 successes, 0 falls; mean: 1.61 m/s | height 0.95 | tilt 0.6 deg (3.3 at most) | 1.54 steps/s (left -, right 0.51 m 0.40 s) | sliding 0.74 m/s | both feet up 0 % | return 2047
-Seeds 100 to 199: 0/100 successes, 0 falls; mean: 1.61 m/s | height 0.95 | tilt 0.6 deg (3.2 at most) | 1.54 steps/s (left -, right 0.51 m 0.40 s) | sliding 0.74 m/s | both feet up 0 % | return 2048
+  seed 0: 16 s | 1.61 m/s | height 0.95 | tilt 0.6 deg (2.9 at most) | 1.56 steps/s (left 0.00, right 1.56 of 0.51 m 0.40 s) | sliding 0.73 m/s | both feet up 0 % | return 2049 -> failure (faster than 1.0 m/s)
+  seed 1: 16 s | 1.62 m/s | height 0.95 | tilt 0.5 deg (3.0 at most) | 1.56 steps/s (left 0.00, right 1.56 of 0.51 m 0.40 s) | sliding 0.73 m/s | both feet up 0 % | return 2049 -> failure (faster than 1.0 m/s)
+  seed 2: 16 s | 1.62 m/s | height 0.95 | tilt 0.6 deg (2.9 at most) | 1.56 steps/s (left 0.00, right 1.56 of 0.51 m 0.40 s) | sliding 0.75 m/s | both feet up 0 % | return 2046 -> failure (faster than 1.0 m/s)
+  seed 3: 16 s | 1.61 m/s | height 0.95 | tilt 0.6 deg (2.9 at most) | 1.56 steps/s (left 0.00, right 1.56 of 0.51 m 0.40 s) | sliding 0.75 m/s | both feet up 0 % | return 2048 -> failure (faster than 1.0 m/s)
+  seed 4: 16 s | 1.61 m/s | height 0.95 | tilt 0.6 deg (3.5 at most) | 1.50 steps/s (left 0.00, right 1.50 of 0.50 m 0.40 s) | sliding 0.72 m/s | both feet up 0 % | return 2046 -> failure (faster than 1.0 m/s)
+  seed 5: 16 s | 1.61 m/s | height 0.95 | tilt 0.6 deg (3.6 at most) | 1.50 steps/s (left 0.00, right 1.50 of 0.50 m 0.40 s) | sliding 0.74 m/s | both feet up 0 % | return 2045 -> failure (faster than 1.0 m/s)
+  seed 6: 16 s | 1.61 m/s | height 0.95 | tilt 0.6 deg (4.5 at most) | 1.56 steps/s (left 0.00, right 1.56 of 0.51 m 0.40 s) | sliding 0.77 m/s | both feet up 0 % | return 2047 -> failure (faster than 1.0 m/s)
+  seed 7: 16 s | 1.62 m/s | height 0.95 | tilt 0.5 deg (3.1 at most) | 1.56 steps/s (left 0.00, right 1.56 of 0.51 m 0.40 s) | sliding 0.73 m/s | both feet up 0 % | return 2049 -> failure (faster than 1.0 m/s)
+  seed 8: 16 s | 1.61 m/s | height 0.95 | tilt 0.5 deg (3.1 at most) | 1.50 steps/s (left 0.00, right 1.50 of 0.50 m 0.40 s) | sliding 0.72 m/s | both feet up 0 % | return 2045 -> failure (faster than 1.0 m/s)
+  seed 9: 16 s | 1.62 m/s | height 0.95 | tilt 0.6 deg (3.3 at most) | 1.50 steps/s (left 0.00, right 1.50 of 0.51 m 0.40 s) | sliding 0.75 m/s | both feet up 0 % | return 2048 -> failure (faster than 1.0 m/s)
+Seeds 0 to 9: 0/10 successes, 0 falls; mean: 1.61 m/s | height 0.95 | tilt 0.6 deg (3.3 at most) | 1.54 steps/s (left 0.00, right 1.54 of 0.51 m 0.40 s) | sliding 0.74 m/s | both feet up 0 % | return 2047
+Seeds 100 to 199: 0/100 successes, 0 falls; mean: 1.61 m/s | height 0.95 | tilt 0.6 deg (3.2 at most) | 1.54 steps/s (left 0.00, right 1.54 of 0.51 m 0.40 s) | sliding 0.74 m/s | both feet up 0 % | return 2048
 Goal for now (9/10 and at least 90/100 without a fall, 0.5 to 1.0 m/s; the other measures are judged from task 4): not reached

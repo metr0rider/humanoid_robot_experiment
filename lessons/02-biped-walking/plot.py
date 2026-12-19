@@ -66,7 +66,13 @@ def read_log(path: Path) -> dict[str, list[float]]:
         robots = int(settings["num_envs"])
         if robots < 1:
             raise ValueError(f"num_envs={robots}")
-        return {name: [float(row[name]) for row in rows] for name in COLUMNS} | {"robots": [robots]}
+        log = {name: [float(row[name]) for row in rows] for name in COLUMNS}
+        # nan or infinity would break the curves; no action at all, the length of the episodes.
+        if not all(math.isfinite(value) for values in log.values() for value in values):
+            raise ValueError("nan or infinity")
+        if min(log["actions"]) <= 0:
+            raise ValueError(f"actions={min(log['actions']):g}")
+        return log | {"robots": [robots]}
     except KeyError:
         sys.exit(f"The settings of the log {path} (its first line) do not give num_envs.")
     except (TypeError, ValueError) as error:  # TypeError: a short line gives None
@@ -176,10 +182,10 @@ def save(figure, out: Path) -> None:
 
 
 def positive_seconds(text: str) -> float:
-    """A duration above 0, for --seconds."""
+    """A duration of at least one action (0.02 s) and at most an episode (16 s), for --seconds."""
     number = float(text)
-    if not 0 < number <= benv.EPISODE_STEPS * benv.ACTION_SECONDS:
-        raise argparse.ArgumentTypeError(f"must be above 0 and at most 16, not {number}")
+    if not benv.ACTION_SECONDS <= number <= benv.EPISODE_STEPS * benv.ACTION_SECONDS:
+        raise argparse.ArgumentTypeError(f"must be at least 0.02 (one action) and at most 16, not {number}")
     return number
 
 
@@ -190,8 +196,10 @@ def main() -> None:
     parser.add_argument("--weights", type=Path, help="with --episode: the weights; by default yours")
     parser.add_argument("--seconds", type=positive_seconds, default=4.0,
                         help="with --episode: how many seconds to draw, from the start (default: 4)")
-    parser.add_argument("--out", type=Path, help="file of the picture; by default next to the log or the weights")
+    parser.add_argument("--out", type=Path, help="file of the picture, .png; by default next to the log or the weights")
     args = parser.parse_args()
+    if args.out is not None and args.out.suffix != ".png":
+        sys.exit(f"The picture must end with .png: {args.out}")
 
     if args.episode is None:
         if args.weights is not None:

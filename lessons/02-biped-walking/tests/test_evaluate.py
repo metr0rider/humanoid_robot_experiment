@@ -76,6 +76,31 @@ def test_a_limp_shows_in_the_steps_of_each_foot():
     assert result["right_length"] == pytest.approx(0.5) and result["right_duration"] == pytest.approx(0.6)
 
 
+def test_the_steps_of_each_foot_are_counted():
+    # Alternating feet: 4 steps of each foot.
+    result = measured(*walking(*[(0.3, 25)] * 8))
+    assert result["left_steps_per_second"] == result["right_steps_per_second"] == pytest.approx(4 / (199 * DT))
+    # The left foot drags at its last step (the seventh of the walk, at action 150): it passes in front
+    # without leaving the ground. The steps of the left foot begin at actions 0, 50, 100 and 150.
+    places, heights = walking(*[(0.3, 25)] * 8)
+    for t in range(125, 200):
+        heights[t][0] = 0.0
+    result = measured(places, heights)
+    assert result["right_steps_per_second"] == pytest.approx(4 / (199 * DT))
+    assert result["left_steps_per_second"] == pytest.approx(3 / (199 * DT))
+    assert result["steps_per_second"] == pytest.approx(7 / (199 * DT))
+
+
+def test_a_foot_that_lands_just_before_passing_in_front_makes_a_step():
+    # The foot is lifted 6 actions (0.12 s), and lands 2 actions before it passes the other one by 0.10 m.
+    places, heights = walking(*[(0.3, 25)] * 8, lift=0)
+    for begin in range(25, 200, 25):
+        side = (begin // 25) % 2
+        for t in range(begin - 8, begin - 2):
+            heights[t][side] = 0.05
+    assert measured(places, heights)["steps_per_second"] == pytest.approx(7 / (199 * DT))  # all but the first
+
+
 @pytest.mark.parametrize("places, heights", [
     (apart([0.0] * 200), None),  # standing still
     (walking(*[(0.3, 25)] * 8)[0], None),  # shuffling: the feet pass, but never leave the ground
@@ -309,6 +334,7 @@ def test_the_results_can_go_elsewhere(command, weights, tmp_path):
     (["--weights", "missing.npz"], "Weights file not found"),
     (["--weights", "{bad}"], "Could not read the weights file"),
     (["--weights", "{weights}", "--out", "{folder}/no/such/folder/out.txt"], "Could not write the results"),
+    (["--weights", "{weights}", "--out", "{weights}"], "must end with .txt"),  # would replace the weights
 ])
 def test_wrong_inputs_give_a_clear_message(command, weights, tmp_path, arguments, message):
     bad = tmp_path / "bad.npz"

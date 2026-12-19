@@ -24,9 +24,10 @@ The measures of an episode, from the state of the robot before each action:
   walk has a low one;
 - mean and largest tilt of the torso (degrees): a walk bent forward has a
   large one;
-- steps per second: the foot behind passes in front by at least 0.10 m (as
-  the reward counts them), and it was in the air at least 0.1 s: shuffling,
-  stepping in place and bounces are not steps;
+- steps per second, of both feet and of each foot: the foot behind passes in
+  front by at least 0.10 m (as the reward counts them), and it was in the air
+  at least 0.1 s: shuffling, stepping in place and bounces are not steps. A
+  walk alternates its feet: as many steps of the left foot as of the right one;
 - the mean length and duration of the steps of each foot: a robot that limps
   makes steps of one foot longer or slower than those of the other;
 - sliding: the mean forward speed of a foot standing on the ground (m/s);
@@ -56,7 +57,8 @@ import ppo
 from biped import find_weights, rules_of
 
 DT = benv.ACTION_SECONDS
-STEP_GAP = benv.RewardSettings().step_gap  # m: a step, the foot passes in front by at least this
+# The measure has its own numbers: a change of the reward must not change it (EQ-05).
+STEP_GAP = 0.10  # m: a step, the foot passes in front by at least this (the step_gap of the reward, by default)
 LIFT_HEIGHT = 0.03  # m: a foot higher than this is in the air
 SHORTEST_LIFT = 0.1  # s: a step counts if its foot stayed in the air at least this long
 SHORTEST_FLIGHT = 2  # actions: both feet in the air for fewer actions than this is a bounce
@@ -102,8 +104,9 @@ def gait_measures(forward: torch.Tensor, height: torch.Tensor, valid: torch.Tens
     The robots are followed together, action after action. A step begins when
     another foot comes in front by STEP_GAP; it is judged when the next one
     begins, or at the end of the episode: it counts if its foot was in the air
-    at least SHORTEST_LIFT during one lift, from the lift that carried it in
-    front (begun before) to the next step. Its length is the widest gap between
+    at least SHORTEST_LIFT during one lift, between the previous step and the
+    next one: the lift that carried it in front, even if it landed just before
+    passing the other foot by STEP_GAP, or a lift after. Its length is the widest gap between
     the feet during it, its duration the time until the next step; the first
     step of an episode, begun from the feet together, has neither.
     """
@@ -112,10 +115,11 @@ def gait_measures(forward: torch.Tensor, height: torch.Tensor, valid: torch.Tens
     ahead = zeros.clone()  # +1 left foot in front, -1 right foot, 0 not yet
     since, widest = zeros.clone(), zeros.clone()  # actions and widest gap since the last step
     air = torch.zeros(episodes, 2)  # actions in the air of each foot, in a row until now
+    recent = torch.zeros(episodes, 2)  # longest lift of each foot since the last step, in actions
     foot = torch.full((episodes,), -1)  # the foot of the step being made: 0 left, 1 right, -1 none
     lift = zeros.clone()  # its longest lift, in actions
     known = torch.zeros(episodes, dtype=torch.bool)  # its length and duration are known
-    steps = zeros.clone()
+    steps = torch.zeros(episodes, 2)  # counted steps, of the left and of the right foot
     totals, numbers = torch.zeros(2, episodes, 2), torch.zeros(episodes, 2)  # length and duration, per foot
     slide, on_ground = zeros.clone(), zeros.clone()
     flight, flying = zeros.clone(), zeros.clone()  # both feet in the air: counted, and in a row until now
@@ -129,12 +133,12 @@ def gait_measures(forward: torch.Tensor, height: torch.Tensor, valid: torch.Tens
         """
         # Counted in actions: 5 x 0.02 in float32 numbers gives 0.0999999, just under 0.1.
         made = ending & (foot >= 0) & (lift >= SHORTEST_LIFT / DT - 1e-6)
-        steps.add_(made.float())
+        side = foot.clamp(min=0)
+        # index_put_ with accumulate adds at (row, side), here only where made is true.
+        steps.index_put_((rows, side), made.float(), accumulate=True)
         if length is None:
             return
         complete = made & known
-        side = foot.clamp(min=0)
-        # index_put_ with accumulate adds at (row, side) only where complete is true.
         totals[0].index_put_((rows, side), torch.where(complete, length, 0), accumulate=True)
         totals[1].index_put_((rows, side), torch.where(complete, duration, 0), accumulate=True)
         numbers.index_put_((rows, side), complete.float(), accumulate=True)
@@ -143,6 +147,7 @@ def gait_measures(forward: torch.Tensor, height: torch.Tensor, valid: torch.Tens
         now_valid = valid[t]
         up = height[t] > LIFT_HEIGHT
         air = torch.where(now_valid[:, None], torch.where(up, air + 1, 0), air)
+        recent = torch.maximum(recent, air)
         carried = air[rows, foot.clamp(min=0)]
         lift = torch.where(now_valid & (foot >= 0), torch.maximum(lift, carried), lift)
 
@@ -152,7 +157,8 @@ def gait_measures(forward: torch.Tensor, height: torch.Tensor, valid: torch.Tens
         judge(stepped, widest, (since + 1) * DT)
         new_foot = torch.where(now > 0, 0, 1)
         foot = torch.where(stepped, new_foot, foot)
-        lift = torch.where(stepped, air[rows, new_foot], lift)
+        lift = torch.where(stepped, recent[rows, new_foot], lift)
+        recent = torch.where(stepped[:, None], air, recent)  # from this step on; a lift going on still counts
         known = torch.where(stepped, ahead != 0, known)
         ahead = torch.where(stepped, now, ahead)
         widest = torch.where(stepped, gap.abs(), torch.where(now_valid, torch.maximum(widest, gap.abs()), widest))
@@ -177,7 +183,8 @@ def gait_measures(forward: torch.Tensor, height: torch.Tensor, valid: torch.Tens
     # A foot with no complete step has no mean: nan, "not a number".
     means = totals / numbers.where(numbers > 0, torch.nan)
     return {
-        "steps_per_second": steps / seconds,
+        "steps_per_second": steps.sum(dim=1) / seconds,
+        "left_steps_per_second": steps[:, 0] / seconds, "right_steps_per_second": steps[:, 1] / seconds,
         "left_length": means[0, :, 0], "right_length": means[0, :, 1],
         "left_duration": means[1, :, 0], "right_duration": means[1, :, 1],
         "sliding": slide / on_ground.clamp(min=1),
@@ -314,13 +321,13 @@ def compare(act_warp: Callable, act_native: Callable, reward: benv.RewardSetting
         results.append(values)
     warp, native = results
     lines = [f"Comparison of the engines, seeds {FIRST_SEEDS[0]} to {FIRST_SEEDS[-1]}:",
-             f"  {'measure':18} {'MuJoCo Warp':>12} {'native':>12} {'gap':>9} {'largest gap':>12}"]
+             f"  {'measure':22} {'MuJoCo Warp':>12} {'native':>12} {'gap':>9} {'largest gap':>12}"]
     for name in warp:
         gaps = (warp[name] - native[name]).abs()
         gaps = gaps[~gaps.isnan()]
         largest = gaps.max().item() if len(gaps) else math.nan
         mean_warp, mean_native = mean_of(warp[name]), mean_of(native[name])
-        lines.append(f"  {name:18} {mean_warp:12.3f} {mean_native:12.3f} {mean_warp - mean_native:9.3f} "
+        lines.append(f"  {name:22} {mean_warp:12.3f} {mean_native:12.3f} {mean_warp - mean_native:9.3f} "
                      f"{largest:12.3f}")
     lines.append("  (largest gap: the largest difference of one episode between the engines; "
                  "nan: a measure that has no value in one of them, a foot with no complete step)")
@@ -342,7 +349,8 @@ def describe(values: dict[str, float]) -> str:
     """The measures of an episode, or their means, in one line."""
     def step(side: str) -> str:
         length, duration = values[f"{side}_length"], values[f"{side}_duration"]
-        return f"{side} -" if math.isnan(length) else f"{side} {length:.2f} m {duration:.2f} s"
+        size = "" if math.isnan(length) else f" of {length:.2f} m {duration:.2f} s"
+        return f"{side} {values[f'{side}_steps_per_second']:.2f}{size}"
 
     return (f"{values['speed']:.2f} m/s | height {values['height']:.2f} | "
             f"tilt {values['tilt']:.1f} deg ({values['largest_tilt']:.1f} at most) | "
@@ -387,7 +395,7 @@ def evaluate(act: Callable, reward: benv.RewardSettings, fall: benv.FallSettings
 def main() -> None:
     parser = argparse.ArgumentParser(description="Measure a trained biped with the protocol of the lessons.")
     parser.add_argument("--weights", type=Path, help="weights file; by default yours, checkpoints/policy.npz")
-    parser.add_argument("--out", type=Path, help="file of the results; by default next to the weights: "
+    parser.add_argument("--out", type=Path, help="file of the results, .txt; by default next to the weights: "
                         "policy.evaluation.txt for policy.npz, policy.native-evaluation.txt with --native, "
                         "policy.comparison.txt with --compare")
     engine = parser.add_mutually_exclusive_group()  # one or the other, not both
@@ -396,6 +404,8 @@ def main() -> None:
     engine.add_argument("--compare", action="store_true",
                         help="play episodes 0 to 9 in both engines, and show the gap of each measure")
     args = parser.parse_args()
+    if args.out is not None and args.out.suffix != ".txt":
+        sys.exit(f"The file of the results must end with .txt: {args.out}")
 
     path = find_weights(args.weights)
     policy = ppo.load_policy(path, benv.OBS_DIM, benv.ACTION_DIM)

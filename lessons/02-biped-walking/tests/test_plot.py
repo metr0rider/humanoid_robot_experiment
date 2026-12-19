@@ -82,6 +82,8 @@ def test_the_training_is_drawn_next_to_its_log(command, tmp_path, capsys):
     (f"# num_envs=8\n{HEADER}\n1,3,65536,high,0,0.6,0,1,0,0,0,0,0,65536,50,1.0\n", "not a number"),
     (f"# num_envs=8\n{HEADER}\n1,3,65536\n", "not a number"),
     (b"\xff\xfe", "Could not read the log"),
+    (f"# num_envs=8\n{HEADER}\n1,3,65536,2.0,0,0.6,0,1,0,0,0,0,0,0,50,1.0\n", "not a number: actions=0"),
+    (f"# num_envs=8\n{HEADER}\n1,3,65536,nan,0,0.6,0,1,0,0,0,0,0,512,50,1.0\n", "not a number: nan or infinity"),
 ])
 def test_a_wrong_log_gives_a_clear_message(command, tmp_path, content, message):
     log = tmp_path / "policy.csv"
@@ -158,8 +160,18 @@ def test_an_episode_needs_weights(command, arguments, message):
     ["--episode", "0", "--seconds", "0"],
     ["--episode", "0", "--seconds", "17"],
     ["--episode", "0", "--seconds", "nan"],
+    ["--episode", "0", "--seconds", "0.01"],  # less than one action
 ])
 def test_options_that_do_not_go_together_or_impossible_values_are_refused(command, arguments, capsys):
     with pytest.raises(SystemExit) as stop:
         command(*arguments)
     assert stop.value.code == 2 and "error:" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("arguments", [["--out", "policy.npz"], ["--episode", "0", "--out", "walk.gif"]])
+def test_the_picture_must_be_a_png_file(command, tmp_path, arguments):
+    write_log(tmp_path / "policy.csv", (65536, 0.5, 30, 10))
+    arguments = [str(tmp_path / a) if a.endswith((".npz", ".gif")) else a for a in arguments]
+    with pytest.raises(SystemExit, match="The picture must end with .png"):
+        command(*arguments)
+    assert not (tmp_path / "policy.npz").exists()
