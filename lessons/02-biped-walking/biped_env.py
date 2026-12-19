@@ -120,8 +120,9 @@ class FallSettings:
                              f"not {self.lowest_height}.")
         if not 0 < self.largest_pitch <= math.pi:
             raise ValueError(f"largest_pitch must be between 0 and pi (3.14) rad, not {self.largest_pitch}.")
-        if self.fall_steps < 1:
-            raise ValueError(f"fall_steps must be at least 1, not {self.fall_steps}.")
+        if not 1 <= self.fall_steps <= EPISODE_STEPS:
+            raise ValueError(f"fall_steps must be at least 1 and at most the {EPISODE_STEPS} actions "
+                             f"of an episode, not {self.fall_steps}.")
         if self.fall_penalty < 0:
             raise ValueError(f"fall_penalty cannot be negative, not {self.fall_penalty}: 0 switches it off.")
 
@@ -135,7 +136,8 @@ def check_numbers(settings) -> None:
             raise ValueError(f"{field.name} must be a number, not {value!r}.")
         if field.type == "int" and not isinstance(value, int):
             raise ValueError(f"{field.name} must be a whole number, not {value}.")
-        if not math.isfinite(value):
+        # A whole number too large for a float (10**400, from a file) is not finite either.
+        if abs(value) > sys.float_info.max or not math.isfinite(value):
             raise ValueError(f"{field.name} must be a finite number, not {value}.")
 
 

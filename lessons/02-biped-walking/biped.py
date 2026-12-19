@@ -77,12 +77,14 @@ def fall_of(weights: Path) -> biped_env.FallSettings:
             raise ValueError("its part \"fall\" is not a list of names and values")
         names = {field.name for field in fields(biped_env.FallSettings)}
         if unknown := sorted(set(values) - names):  # := names the result, to use it in the message
-            raise ValueError(f"unknown settings of the fall: {', '.join(unknown)}")
+            # repr puts quotes and shows strange characters as codes, instead of sending them to the terminal.
+            raise ValueError(f"unknown settings of the fall: {', '.join(map(repr, unknown))}")
         fall = biped_env.FallSettings(**values)  # a missing setting keeps the value of the lesson
         fall.check()
     # JSONDecodeError and UnicodeDecodeError are kinds of ValueError; KeyError: no "fall";
-    # TypeError: the file holds a list or a number instead of names.
-    except (OSError, ValueError, KeyError, TypeError) as error:
+    # TypeError: the file holds a list or a number instead of names; RecursionError: brackets
+    # nested thousands of times, more than json can read.
+    except (OSError, ValueError, KeyError, TypeError, RecursionError) as error:
         sys.exit(f"Could not read the settings file {path}: {error}")
     return fall
 
@@ -323,8 +325,8 @@ SETTINGS_HELP = {
 REWARD_HELP = {
     "pitch_strictness": "how fast the points drop when the torso leans",
     "height_strictness": "how fast the points drop when the pelvis is not at its standing height",
-    "alive_points": "points for each action, standing still included",
-    "speed_points": "points for each m/s forward",
+    "alive_points": "points for each action (50 per second), standing still included",
+    "speed_points": "points for each m/s forward, at each action",
     "slowest": "m/s: going back faster than this costs nothing more",
     "fastest": "m/s: going faster than this brings nothing more",
     "order_cost": "cost of strong orders to the motors",

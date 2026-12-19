@@ -206,6 +206,7 @@ def test_invalid_options_are_refused(run, tmp_path, capsys, options, message):
     (["--speed-points", "nan"], "speed_points must be a finite number"),
     (["--lowest-height", "0.9"], "lowest_height must be between 0 and the standing height"),
     (["--fall-steps", "0"], "fall_steps must be at least 1"),
+    (["--fall-steps", "100000000000000000000"], "at most the 800 actions"),
 ])
 def test_impossible_settings_are_refused(run, tmp_path, options, message):
     with pytest.raises(SystemExit, match=message):
@@ -363,7 +364,9 @@ def test_watching_uses_the_rules_of_the_training(run, window, weights, monkeypat
     ("[1, 2]", "list indices"),
     ('{"reward": {}}', "'fall'"),
     ('{"fall": 3}', 'part "fall" is not a list'),
-    ('{"fall": {"fall_steps": 2, "height": 1}}', "unknown settings of the fall: height"),
+    ('{"fall": {"fall_steps": 2, "height": 1}}', "unknown settings of the fall: 'height'"),
+    ('{"fall": {"lowest_height": 1%s}}' % ("0" * 400), "lowest_height must be a finite number"),
+    ("[" * 60_000, "recursion"),
     ('{"fall": {"fall_steps": 0}}', "fall_steps must be at least 1"),
     ('{"fall": {"largest_pitch": "high"}}', "largest_pitch must be a number"),
     ("x" * 100_001, "far too large"),
