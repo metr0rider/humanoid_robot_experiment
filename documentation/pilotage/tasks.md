@@ -16,7 +16,7 @@
   - [x] Step 5 — `plot.py`: curves of a training and of an episode
   - [x] Step 6 — `make_gif.py`
   - [x] Step 7 — Real measures on the policy of the port
-  - [ ] Step 8 — Documentation and checks
+  - [x] Step 8 — Documentation and checks
 
 ## 🐛 Open bugs (Bugs ouverts)
 

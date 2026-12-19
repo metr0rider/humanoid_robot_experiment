@@ -8,7 +8,8 @@ All the options are explained by: python biped.py -h
 train saves the weights in checkpoints/policy.npz, next to the log of the
 training, checkpoints/policy.csv, and to its settings, checkpoints/policy.json.
 render uses the weights, and the settings of the fall. No weights are given with
-this lesson: the training takes about 6 minutes on a Jetson AGX Thor.
+this lesson: the training takes about 6 minutes on a Jetson AGX Thor. To measure
+and draw the trained biped: evaluate.py, plot.py and make_gif.py.
 """
 
 from __future__ import annotations

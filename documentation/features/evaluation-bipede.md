@@ -94,7 +94,7 @@ Not concerned: accessibility and screen sizes (no interface, the GIF and the PNG
 - [x] Step 5 — `plot.py`: the curves of a training from its log, and those of one episode of the evaluation (criterion 7)
 - [x] Step 6 — `make_gif.py`: one episode, 8 s, 25 pictures per second, a camera that follows the robot, at most 2 MB (criterion 6)
 - [x] Step 7 — Real measures on `portage-bipede/time-limit/seed1.npz`: the protocol against `choix-pile/evaluate.py` and `gait.py`, the duration, the comparison of the engines, the GIF and the curves looked at by Antoine (criteria 4, 6 to 9)
-- [ ] Step 8 — Documentation (`dev.md`, `context.md`, `architecture.md`, docstrings) and checks (criterion 10)
+- [x] Step 8 — Documentation (`dev.md`, `context.md`, `architecture.md`, docstrings) and checks (criterion 10)
 
 ## Notes / Decisions
 
@@ -128,3 +128,4 @@ Not concerned: accessibility and screen sizes (no interface, the GIF and the PNG
   Every episode fails for now, "faster than 1.0 m/s": the robot of the port goes as fast as it can, task 5 asks for a target speed. `comparison.txt`: the two engines within 0.005 m/s, 0.077 m and 2.6 points of return on each episode (criterion 4). `walk.gif`: 8 s, 1.5 MB (criterion 6). `training.png`, `episode0.png` (criterion 7).
   Found while drawing `training.png`: the curve of the episode length went up to 90 s after 42 M actions. The training of the port collapsed there (936 of the 1 024 robots fell in one collection, mean reward from 2.56 to 1.58, recovered by 43.3 M); the robots then start again together and end together, 16 s later, and most collections of 64 actions see no end: the length estimated collection by collection (all the actions shared between the ends) gave nonsense. `plot.py` now adds the actions and the ends over 13 collections, the last 16 s of each robot (as many as an episode lasts at most, read from `num_envs` in the log): the curve stays at 16 s and shows the collapse. Tests: lesson 02 quick 231 passed, heavy 28 passed; root quick 85 passed; ruff.
   Looked at by Antoine on 2026-12-19: `walk.gif`, `training.png` and `episode0.png` approved.
+- Step 8 (2026-12-19): decision D-043 in `architecture.md` (the evaluation of lesson 02, its goal 9/10 and 90/100, the step with a lift, provisional numbers), the structure of lesson 02; `dev.md` (the commands of the three tools), `context.md` (what lesson 02 does, its results files, the measure of the port), the docstring of `biped.py`. The text of the lesson stays for milestone 3. Tests: root quick 85 passed, heavy 2 passed; lesson 02 quick 231 passed, heavy 28 passed; ruff (criterion 10).

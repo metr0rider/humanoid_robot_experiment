@@ -34,11 +34,15 @@ python lessons/01-reinforcement-learning-pendulum/pendulum.py train     # 101 s 
 python lessons/01-reinforcement-learning-pendulum/pendulum.py render    # needs a screen; otherwise make_gif.py
 python lessons/01-reinforcement-learning-pendulum/evaluate.py           # --native: without GPU
 
-# Lesson 02 (biped, PPO by hand): train, watch; all the options with -h
+# Lesson 02 (biped, PPO by hand): train, watch, measure; all the options with -h
 python lessons/02-biped-walking/biped.py train      # about 5.5 min on the Jetson
 python lessons/02-biped-walking/biped.py render     # needs a screen; train first: no weights come with the lesson
 python lessons/02-biped-walking/biped.py train --step-points 0.5 --symmetry-cost 0.2   # a reward setting changed;
                                                     # all the settings are kept in checkpoints/policy.json (D-042)
+python lessons/02-biped-walking/evaluate.py         # protocol RM-03 in MuJoCo Warp, about 10 s (D-043)
+python lessons/02-biped-walking/evaluate.py --native    # the same without GPU, about 2 min; --compare: both engines
+python lessons/02-biped-walking/plot.py             # curves of the training; --episode 0: one episode
+python lessons/02-biped-walking/make_gif.py         # no screen needed: checkpoints/walk.gif, 8 s, under 2 MB
 
 # The first biped, in a JAX environment (overwrites scripts/biped_policy.npz)
 python scripts/train_biped.py --train --steps 20000000

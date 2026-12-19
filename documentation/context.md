@@ -33,7 +33,8 @@ Motorized pendulum, lesson 01 (`lessons/01-reinforcement-learning-pendulum/`), o
 Biped, lesson 02 (`lessons/02-biped-walking/`), the port of `scripts/train_biped.py`, code ready, text to be written:
 1. `python biped.py train`: 1 024 bipeds in MuJoCo Warp, the PPO of lesson 01 with 128 neurons; 50 M actions in about 5.5 min on the Jetson (151 000 actions/s). Writes `checkpoints/policy.npz`, its log and `policy.json` (its settings), and keeps those of the training before. Every term of the reward and of the fall is an option (`-h`); the terms of the walk (steps, lifted feet, alike steps) are off by default (D-042).
 2. `python biped.py render`: the trained biped in a window, native MuJoCo, real speed. No weights come with the lesson yet (D-041).
-3. Measured on 2026-12-18, 3 seeds, native evaluator of `features/choix-pile/evaluate.py`: no fall in 30 episodes, mean return 2 060.3, 1.55 to 1.61 m/s; the robot alternates its feet (`features/portage-bipede.md`).
+3. `python evaluate.py`: the protocol RM-03 in MuJoCo Warp (seeds 0 to 9, then 100 to 199) with every measure of the walk of `cadrage.md` → Success, plus the steps of each foot; for now only the fall and the speed (0.5 to 1.0 m/s) are judged (D-043). `--native` without GPU, `--compare` both engines. `python plot.py` draws a training or an episode, `python make_gif.py` an episode into a GIF, without a screen.
+4. Measured on 2026-12-18, 3 seeds, native evaluator of `features/choix-pile/evaluate.py`: no fall in 30 episodes, mean return 2 060.3, 1.55 to 1.61 m/s; the robot alternates its feet (`features/portage-bipede.md`). Measured again on 2026-12-19 with `evaluate.py` (seed 1): 0/10 and 0/100 for now, every episode too fast (1.61 m/s); its left foot drags, all its counted steps are those of the right foot (`features/evaluation-bipede.md`).
 
 ## Data
 
@@ -43,7 +44,8 @@ Biped, lesson 02 (`lessons/02-biped-walking/`), the port of `scripts/train_biped
 | Trained policy | `scripts/biped_policy.npz` | Actor and critic weights (17→128→128→6 / →1) and `log_std`; overwritten at every save |
 | Pendulum policy | `lessons/01-…/policy.npz` (reference), `checkpoints/policy.npz` next to it (yours, outside git) | Same key names as the biped's (3→64→64→1 / →1); (inputs, outputs) matrices, the transpose of PyTorch's |
 | Biped policy, lesson 02 | `lessons/02-…/checkpoints/policy.npz` (yours, outside git); measured ones in `features/portage-bipede/` and `features/reglages-recompense/` | Same key names, 17→128→128→6 / →1 |
-| Settings of a biped training | `policy.json` next to the weights | Seed, steps, PPO, reward and fall settings, versions (D-042); `render` reads its `fall` |
+| Settings of a biped training | `policy.json` next to the weights | Seed, steps, PPO, reward and fall settings, versions (D-042); `render` and `make_gif.py` read its `fall`, `evaluate.py` and `plot.py` its reward too |
+| Results of an evaluation of the biped | next to the weights: `policy.evaluation.txt`, `.native-evaluation.txt`, `.comparison.txt`; pictures `policy.training.png`, `policy.episodeN.png`, `checkpoints/walk.gif` | Replaced at each run: they are computed from the weights and the log |
 | Biped observation | computed in `train_biped.py` and in `lessons/02-…/biped_env.py` (`observe`) | 17 values: pelvis height, tilt and velocities, 6 joint angles and 6 joint velocities |
 | MuJoCo log | `MUJOCO_LOG.TXT` (created by MuJoCo on error) | Engine errors, for example a window that cannot open |
 
