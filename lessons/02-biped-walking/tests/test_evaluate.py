@@ -330,3 +330,128 @@ def test_a_wrong_settings_file_stops_the_evaluation(command, weights):
     weights.with_suffix(".json").write_text('{"reward": {"speed": 1}, "fall": {}}')
     with pytest.raises(SystemExit, match="unknown settings of the reward: 'speed'"):
         command("--weights", str(weights))
+
+
+# --- Native MuJoCo and the comparison -----------------------------------------
+
+
+def native_robots(monkeypatch, speed=0.8, falls_after=None, diverges_at=None):
+    """Replace biped_env.act_once: the robot goes forward at `speed`, leans
+    too much from action `falls_after` on, and gives impossible numbers at
+    action `diverges_at`, counted from the start of each episode (put_at)."""
+    done = {"actions": 0}
+    real_put_at = benv.put_at
+
+    def put_at(model, data, positions):
+        done["actions"] = 0
+        real_put_at(model, data, positions)
+
+    def act_once(model, data, act):
+        positions, speeds = benv.state_of(data)
+        act(benv.observe(positions, speeds))  # the action is chosen, as by the real one
+        done["actions"] += 1
+        positions[:, benv.X] += speed * DT
+        if falls_after is not None and done["actions"] > falls_after:
+            positions[:, benv.PITCH] = 1.0
+        data.qpos[:] = positions[0].numpy()
+        if done["actions"] == diverges_at:
+            return torch.full_like(positions, torch.nan), torch.full_like(speeds, torch.nan)
+        return positions, torch.zeros_like(speeds)
+
+    monkeypatch.setattr(benv, "put_at", put_at)
+    monkeypatch.setattr(benv, "act_once", act_once)
+
+
+def test_native_mujoco_plays_the_same_episodes(robots, monkeypatch):
+    # The same made-up movement in both: 0.8 m/s, a fall after 100 actions (3 actions leaning).
+    native_robots(monkeypatch, falls_after=100)
+    robots.plan = staticmethod(lambda robot: (0.8, 103, None))
+    fall = benv.FallSettings()
+    native = evaluate.play_native(still, range(2), benv.RewardSettings(), fall)
+    warp = evaluate.play(still, range(2), benv.RewardSettings(), fall)
+    assert native.valid.sum(dim=0).tolist() == warp.valid.sum(dim=0).tolist() == [103, 103]
+    assert native.fell.tolist() == warp.fell.tolist() == [True, True]
+    assert torch.equal(native.positions[0], torch.stack([benv.episode_start(0), benv.episode_start(1)]))
+    # The measures before the fall: only the native robot leans as it falls, the fake ones of play stay upright.
+    native.valid[101:], warp.valid[101:] = False, False
+    for name, values in evaluate.measure(native.positions, native.valid).items():
+        expected = evaluate.measure(warp.positions, warp.valid)[name]
+        assert values.tolist() == pytest.approx(expected.tolist(), rel=1e-4, abs=1e-5, nan_ok=True), name
+
+
+def test_native_mujoco_scores_with_the_rules_of_the_training(robots, monkeypatch):
+    # A robot that does not move and leans at once: 3 actions, then the fall and its penalty.
+    native_robots(monkeypatch, speed=0.0, falls_after=0)
+    reward, fall = benv.RewardSettings(alive_points=2.0), benv.FallSettings(fall_penalty=7.0)
+    native = evaluate.play_native(still, range(1), reward, fall)
+    assert native.valid.sum().item() == 3 and native.fell.tolist() == [True]
+    leaning = benv.episode_start(0)[None].clone()
+    leaning[:, benv.PITCH] = 1.0
+    orders = benv.orders_of(still(leaning))
+    once = benv.reward(leaning, torch.zeros(1, 9), orders, reward).item()
+    assert native.returns.item() == pytest.approx(3 * once - 7.0, rel=1e-5)
+
+
+def test_a_diverged_native_simulation_makes_the_evaluation_worthless(monkeypatch):
+    native_robots(monkeypatch, diverges_at=20)
+    with pytest.raises(SystemExit, match="episode 5 diverged"):
+        evaluate.play_native(still, range(5, 7), benv.RewardSettings(), benv.FallSettings())
+
+
+def faster_native(robots, monkeypatch, played):
+    """play_native replaced by the fake robots of play: what --native and --compare do with it is checked."""
+    real_play = evaluate.play
+
+    def play_native(act, seeds, reward, fall):
+        played.append(("native", act, seeds))
+        return real_play(act, seeds, reward, fall)
+
+    monkeypatch.setattr(evaluate, "play_native", play_native)
+
+    def play(act, seeds, reward, fall):
+        played.append(("warp", act, seeds))
+        return real_play(act, seeds, reward, fall)
+
+    monkeypatch.setattr(evaluate, "play", play)
+
+
+def test_native_needs_no_gpu(command, weights, monkeypatch, robots, capsys):
+    played = []
+    faster_native(robots, monkeypatch, played)
+    monkeypatch.setattr(benv, "start_gpu", lambda: pytest.fail("the GPU was started"))
+    command("--weights", str(weights), "--native")
+    assert [engine for engine, _, _ in played] == ["native", "native"]
+    written = (weights.parent / "policy.native-evaluation.txt").read_text()
+    assert "Simulated with native MuJoCo (CPU)" in written and "Seeds 100 to 199: 100/100" in written
+
+
+def test_compare_plays_episodes_0_to_9_in_both_engines(command, weights, monkeypatch, robots):
+    played = []
+    faster_native(robots, monkeypatch, played)
+    command("--weights", str(weights), "--compare")
+    assert [(engine, seeds) for engine, _, seeds in played] == [("warp", range(10)), ("native", range(10))]
+    written = (weights.parent / "policy.comparison.txt").read_text()
+    assert "Comparison of the engines, seeds 0 to 9:" in written
+    speed = next(line for line in written.splitlines() if line.strip().startswith("speed "))
+    assert speed.split()[1:] == ["0.800", "0.800", "0.000", "0.000"]
+    assert not (weights.parent / "policy.evaluation.txt").exists()
+
+
+def test_native_and_compare_cannot_go_together(command, weights):
+    with pytest.raises(SystemExit) as stop:
+        command("--weights", str(weights), "--native", "--compare")
+    assert stop.value.code == 2  # the error of argparse, with its message
+
+
+@pytest.mark.heavy
+def test_both_engines_play_the_same_beginning():
+    if not torch.cuda.is_available():
+        pytest.skip("no CUDA GPU")
+    benv.start_gpu()
+    torch.manual_seed(0)
+    policy = ppo.Policy(benv.OBS_DIM, benv.ACTION_DIM)
+    native = evaluate.play_native(policy.best_action, range(3), benv.RewardSettings(), benv.FallSettings())
+    warp = evaluate.play(policy.cuda().best_action, range(3), benv.RewardSettings(), benv.FallSettings())
+    # The first 0.4 s, within the gap between the engines (D-023); the angles and the height.
+    angles = [benv.Z, benv.PITCH, 3, 4, 5, 6, 7, 8]
+    assert torch.allclose(native.positions[:20, :, angles], warp.positions[:20, :, angles], atol=5e-3)

@@ -2,6 +2,8 @@
 
     python evaluate.py                       your weights, checkpoints/policy.npz
     python evaluate.py --weights other.npz   other weights
+    python evaluate.py --native              in native MuJoCo on the CPU, as the window plays them
+    python evaluate.py --compare             episodes 0 to 9 in both engines, and their gaps
 
 The protocol of the lessons (RM-03): 10 episodes, seeds 0 to 9, then 100 others,
 seeds 100 to 199, all played together in MuJoCo Warp, the environment of the
@@ -39,12 +41,14 @@ provisional: they are set with the first measure of the trained robot
 from __future__ import annotations
 
 import argparse
+import copy
 import math
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+import mujoco
 import torch
 
 import biped_env as benv
@@ -252,6 +256,77 @@ def play(act: Callable, seeds: range, reward: benv.RewardSettings, fall: benv.Fa
     return Episodes(torch.stack(states).cpu(), torch.stack(valid).cpu(), returns.cpu(), fell.cpu())
 
 
+@torch.no_grad()
+def play_native(act: Callable, seeds: range, reward: benv.RewardSettings, fall: benv.FallSettings) -> Episodes:
+    """The same episodes as play, one after the other in native MuJoCo on the CPU, as the window plays them.
+
+    The rules are those of BipedEnv.step, for one robot: the same fall, the
+    same reward, the same end. Slower than play (about a minute and a half for 110
+    episodes), but it needs no GPU, and it shows the gap between the engines.
+    """
+    model = benv.load_model()
+    data = mujoco.MjData(model)
+    positions = torch.full((benv.EPISODE_STEPS, len(seeds), 9), torch.nan)
+    valid = torch.zeros(benv.EPISODE_STEPS, len(seeds), dtype=torch.bool)
+    returns, fell = torch.zeros(len(seeds)), torch.zeros(len(seeds), dtype=torch.bool)
+    chosen = []  # the last action, kept for the reward, which looks at the orders to the motors
+
+    def acting(obs: torch.Tensor) -> torch.Tensor:
+        chosen[:] = [act(obs)]
+        return chosen[0]
+
+    for i, seed in enumerate(seeds):
+        benv.put_at(model, data, benv.episode_start(seed))
+        gait = benv.Gait.start(1)
+        falling_steps, steps = torch.zeros(1, dtype=torch.long), torch.zeros(1, dtype=torch.long)
+        for t in range(benv.EPISODE_STEPS):
+            positions[t, i], valid[t, i] = benv.state_of(data)[0][0], True
+            now, speeds = benv.act_once(model, data, acting)
+            steps += 1
+            if benv.has_diverged(now, speeds).any():
+                sys.exit(f"The simulation of episode {seed} diverged (impossible numbers): "
+                         "the evaluation is worth nothing.")
+            falling_steps = benv.count_falling_steps(falling_steps, now, fall)
+            fallen, time_over = benv.how_episodes_end(falling_steps, steps, torch.zeros(1, dtype=torch.bool), fall)
+            score = benv.reward(now, speeds, benv.orders_of(chosen[0]), reward)
+            walk, gait = benv.gait_reward(gait, *benv.feet_of(now), reward)
+            returns[i] += (score + walk - fall.fall_penalty * fallen).item()
+            if fallen.any() or time_over.any():
+                fell[i] = bool(fallen)
+                break
+    return Episodes(positions, valid, returns, fell)
+
+
+def compare(act_warp: Callable, act_native: Callable, reward: benv.RewardSettings,
+            fall: benv.FallSettings) -> list[str]:
+    """Episodes 0 to 9 in MuJoCo Warp and in native MuJoCo: the mean of each measure, and the gap.
+
+    The two engines compute the same physics with different numbers (float32
+    on the GPU, float64 on the CPU) and a different order of the sums: a
+    walk drifts a little from one to the other, more as time goes on (D-023).
+    """
+    results = []
+    for player, act in (play, act_warp), (play_native, act_native):
+        episodes = player(act, FIRST_SEEDS, reward, fall)
+        values = measure(episodes.positions, episodes.valid)
+        values["return"], values["falls"] = episodes.returns, episodes.fell.float()
+        values["seconds"] = episodes.valid.sum(dim=0) * DT
+        results.append(values)
+    warp, native = results
+    lines = [f"Comparison of the engines, seeds {FIRST_SEEDS[0]} to {FIRST_SEEDS[-1]}:",
+             f"  {'measure':18} {'MuJoCo Warp':>12} {'native':>12} {'gap':>9} {'largest gap':>12}"]
+    for name in warp:
+        gaps = (warp[name] - native[name]).abs()
+        gaps = gaps[~gaps.isnan()]
+        largest = gaps.max().item() if len(gaps) else math.nan
+        mean_warp, mean_native = mean_of(warp[name]), mean_of(native[name])
+        lines.append(f"  {name:18} {mean_warp:12.3f} {mean_native:12.3f} {mean_warp - mean_native:9.3f} "
+                     f"{largest:12.3f}")
+    lines.append("  (largest gap: the largest difference of one episode between the engines; "
+                 "nan: a measure that has no value in one of them, a foot with no complete step)")
+    return lines
+
+
 def verdict(fell: bool, speed: float) -> str:
     """Success, or the reason of the failure, judged on what has a threshold now: the fall and the speed."""
     if fell:
@@ -296,10 +371,11 @@ def report(seeds: range, episodes: Episodes, details: bool) -> tuple[list[str], 
     return lines, successes
 
 
-def evaluate(act: Callable, reward: benv.RewardSettings, fall: benv.FallSettings) -> list[str]:
-    """The whole protocol; returns the lines of the result."""
-    first, first_count = report(FIRST_SEEDS, play(act, FIRST_SEEDS, reward, fall), details=True)
-    others, other_count = report(OTHER_SEEDS, play(act, OTHER_SEEDS, reward, fall), details=False)
+def evaluate(act: Callable, reward: benv.RewardSettings, fall: benv.FallSettings,
+             player: Callable = play) -> list[str]:
+    """The whole protocol; returns the lines of the result. player: play, or play_native."""
+    first, first_count = report(FIRST_SEEDS, player(act, FIRST_SEEDS, reward, fall), details=True)
+    others, other_count = report(OTHER_SEEDS, player(act, OTHER_SEEDS, reward, fall), details=False)
     lines = first + others
     reached = first_count >= NEEDED_FIRST and other_count >= NEEDED_OTHERS
     lines.append(f"Goal for now ({NEEDED_FIRST}/10 and at least {NEEDED_OTHERS}/100 without a fall, "
@@ -311,18 +387,34 @@ def evaluate(act: Callable, reward: benv.RewardSettings, fall: benv.FallSettings
 def main() -> None:
     parser = argparse.ArgumentParser(description="Measure a trained biped with the protocol of the lessons.")
     parser.add_argument("--weights", type=Path, help="weights file; by default yours, checkpoints/policy.npz")
-    parser.add_argument("--out", type=Path, help="file of the results; by default next to the weights, "
-                        "policy.evaluation.txt for policy.npz")
+    parser.add_argument("--out", type=Path, help="file of the results; by default next to the weights: "
+                        "policy.evaluation.txt for policy.npz, policy.native-evaluation.txt with --native, "
+                        "policy.comparison.txt with --compare")
+    engine = parser.add_mutually_exclusive_group()  # one or the other, not both
+    engine.add_argument("--native", action="store_true",
+                        help="simulate with native MuJoCo on the CPU, as the window: no GPU needed, slower")
+    engine.add_argument("--compare", action="store_true",
+                        help="play episodes 0 to 9 in both engines, and show the gap of each measure")
     args = parser.parse_args()
 
     path = find_weights(args.weights)
     policy = ppo.load_policy(path, benv.OBS_DIM, benv.ACTION_DIM)
     reward, fall = rules_of(path)
-    out = args.out or path.with_suffix(".evaluation.txt")
-    benv.start_gpu()
-    lines = [f"Weights: {path}", "Simulated with MuJoCo Warp (GPU), policy without noise"]
+    suffix = ".comparison.txt" if args.compare else ".native-evaluation.txt" if args.native else ".evaluation.txt"
+    out = args.out or path.with_suffix(suffix)
+    on_cpu = policy.best_action  # load_policy gives the policy on the CPU
+    if not args.native:
+        benv.start_gpu()
+        on_gpu = copy.deepcopy(policy).to(DEVICE).best_action  # a copy: to() moves the networks themselves
+    engine = "both engines" if args.compare else "native MuJoCo (CPU)" if args.native else "MuJoCo Warp (GPU)"
+    lines = [f"Weights: {path}", f"Simulated with {engine}, policy without noise"]
     print("\n".join(lines), flush=True)
-    results = evaluate(policy.to(DEVICE).best_action, reward, fall)
+    if args.compare:
+        results = compare(on_gpu, on_cpu, reward, fall)
+    elif args.native:
+        results = evaluate(on_cpu, reward, fall, play_native)
+    else:
+        results = evaluate(on_gpu, reward, fall)
     print("\n".join(results))
     try:
         out.write_text("\n".join(lines + results) + "\n")
