@@ -93,6 +93,9 @@ def test_the_default_settings_change_nothing():
                 * (0.5 + 1.5 * speeds[:, benv.X].clamp(-0.5, 1.5))
                 - 0.015 * (orders**2).sum(dim=1) - 0.05 * speeds[:, benv.PITCH] ** 2)
     assert torch.allclose(benv.reward(positions, speeds, orders), expected, atol=1e-6)
+    # The target speed is off: the reward is the same to the last digit, whatever its other numbers (EQ-05).
+    other_target = benv.RewardSettings(target_speed=3.0, target_width=0.01)
+    assert torch.equal(benv.reward(positions, speeds, orders, other_target), benv.reward(positions, speeds, orders))
     assert torch.equal(benv.is_falling(positions), (height < 0.5) | (positions[:, benv.PITCH].abs() > 0.7))
     # The terms of the walk are off: exactly 0, whatever the feet do.
     gait = benv.Gait.start(500)
@@ -139,6 +142,48 @@ def test_each_reward_setting_changes_its_term(settings, vx, expected):
     assert strict.item() < soft.item()
 
 
+def target(**settings):
+    """The settings of a reward that only follows a speed: 2 points at 0.75 m/s, nothing for going faster."""
+    return benv.RewardSettings(**{"alive_points": 0.0, "speed_points": 0.0, "target_points": 2.0, **settings})
+
+
+@pytest.mark.parametrize("vx, expected", [
+    (0.75, 2.0),  # at the target: all the points
+    (1.0, 2 * math.exp(-1)),  # one width away: about a third
+    (0.5, 2 * math.exp(-1)),  # as much slower as faster
+    (2.0, 2 * math.exp(-25)),  # far away: almost nothing
+])
+def test_the_target_speed_pays_most_at_the_target(vx, expected):
+    positions, speeds = standing()
+    speeds[0, benv.X] = vx
+    assert benv.reward(positions, speeds, torch.zeros(1, 6), target()).item() == pytest.approx(expected, abs=1e-6)
+
+
+def test_the_target_speed_can_ask_to_stand_still():
+    positions, speeds = standing(3)
+    speeds[:, benv.X] = torch.tensor([0.0, 0.3, -0.3])
+    scores = benv.reward(positions, speeds, torch.zeros(3, 6), target(target_speed=0.0, target_width=0.1))
+    assert scores[0].item() == pytest.approx(2.0) and scores[1].item() == pytest.approx(scores[2].item())
+    assert scores[1].item() < 0.2  # going back is not standing still either
+
+
+def test_the_target_speed_pays_less_when_leaning_or_crouching():
+    positions, speeds = standing(3)
+    speeds[:, benv.X] = 0.75
+    positions[1, benv.PITCH], positions[2, benv.Z] = 0.5, -0.2
+    scores = benv.reward(positions, speeds, torch.zeros(3, 6), target())
+    assert scores[0].item() == pytest.approx(2.0)
+    assert scores[1].item() == pytest.approx(2 * math.exp(-3 * 0.25), abs=1e-6)
+    assert scores[2].item() == pytest.approx(2 * math.exp(-12 * 0.04), abs=1e-6)
+
+
+def test_the_target_speed_adds_to_the_other_points():
+    positions, speeds = standing()
+    speeds[0, benv.X] = 0.75
+    settings = benv.RewardSettings(target_points=1.0)  # the reward of the lesson, plus 1 point at 0.75 m/s
+    assert benv.reward(positions, speeds, torch.zeros(1, 6), settings).item() == pytest.approx(0.5 + 1.5 * 0.75 + 1)
+
+
 def test_each_fall_setting_changes_the_fall():
     positions, _ = standing(3)
     positions[0, benv.Z] = -0.2  # pelvis at 0.545 m
@@ -168,6 +213,11 @@ def test_each_fall_setting_changes_the_fall():
     (benv.RewardSettings(step_gap=0.0), "step_gap must be above 0"),
     (benv.RewardSettings(lift_height=-0.01), "lift_height must be above 0"),
     (benv.RewardSettings(longest_lift=0.0), "longest_lift must be above 0"),
+    (benv.RewardSettings(target_points=-1.0), "target_points cannot be negative"),
+    (benv.RewardSettings(target_speed=-0.5), "target_speed cannot be negative"),
+    (benv.RewardSettings(target_width=0.0), "target_width must be above 0"),
+    (benv.RewardSettings(target_width=-0.1), "target_width must be above 0"),
+    (benv.RewardSettings(target_width=math.nan), "target_width must be a finite number"),
     (benv.RewardSettings(speed_points=math.nan), "speed_points must be a finite number"),
     (benv.RewardSettings(alive_points=math.inf), "alive_points must be a finite number"),
     (benv.RewardSettings(alive_points="1"), "alive_points must be a number"),

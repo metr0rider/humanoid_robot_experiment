@@ -80,6 +80,11 @@ class RewardSettings:
     speed_points: float = 1.5  # points for each m/s forward
     slowest: float = -0.5  # m/s: going back faster than this costs nothing more
     fastest: float = 1.5  # m/s: going faster than this brings nothing more
+    # A speed to follow (see reward below), off by default: with speed_points at
+    # 0, it asks for a speed instead of "as fast as possible".
+    target_points: float = 0.0  # points for each action at the target speed, fewer away from it
+    target_speed: float = 0.75  # m/s; 0 asks the robot to stand still
+    target_width: float = 0.25  # m/s: this far from the target, about a third of the points
     order_cost: float = 0.015  # cost of strong orders to the motors
     rocking_cost: float = 0.05  # cost of rocking the torso back and forth
     # The walk (see gait_reward below), off by default.
@@ -93,10 +98,11 @@ class RewardSettings:
     def check(self) -> None:
         """Stop with ValueError if a setting is impossible."""
         check_numbers(self)
-        for name in "pitch_strictness", "height_strictness", "order_cost", "rocking_cost", "symmetry_cost":
+        for name in ("pitch_strictness", "height_strictness", "order_cost", "rocking_cost", "symmetry_cost",
+                     "target_points", "target_speed"):
             if getattr(self, name) < 0:
                 raise ValueError(f"{name} cannot be negative, not {getattr(self, name)}: 0 switches it off.")
-        for name in "step_gap", "lift_height", "longest_lift":
+        for name in "step_gap", "lift_height", "longest_lift", "target_width":
             if getattr(self, name) <= 0:
                 raise ValueError(f"{name} must be above 0, not {getattr(self, name)}.")
         if self.slowest >= self.fastest:
@@ -242,6 +248,11 @@ def reward(positions: torch.Tensor, speeds: torch.Tensor, orders: torch.Tensor,
     pelvis is at its standing height. Both drop quickly otherwise, so the robot
     gains little by throwing itself forward. Standing still brings 0.5 point.
 
+    A target speed can bring points too, off by default (target_points 0):
+    all of them at target_speed, fewer and fewer away from it, along a bell
+    curve; they are multiplied by upright and tall as well, so a robot bent in
+    two at the right speed does not get them.
+
     Two small costs are taken away: strong orders to the motors, and rocking
     the torso back and forth.
 
@@ -253,6 +264,8 @@ def reward(positions: torch.Tensor, speeds: torch.Tensor, orders: torch.Tensor,
     upright = torch.exp(-s.pitch_strictness * positions[:, PITCH] ** 2)
     tall = torch.exp(-s.height_strictness * (height_of(positions) - STANDING_HEIGHT) ** 2)
     progress = s.alive_points + s.speed_points * speeds[:, X].clamp(s.slowest, s.fastest)
+    if s.target_points:  # off: not even computed, the reward stays the same to the last digit
+        progress = progress + s.target_points * torch.exp(-((speeds[:, X] - s.target_speed) / s.target_width) ** 2)
     costs = s.order_cost * (orders**2).sum(dim=1) + s.rocking_cost * speeds[:, PITCH] ** 2
     return upright * tall * progress - costs
 
