@@ -181,6 +181,25 @@ def turned(x: float | torch.Tensor, z: float | torch.Tensor,
     return x * cos + z * sin, z * cos - x * sin
 
 
+def ankles_of(positions: torch.Tensor) -> list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]:
+    """Where each ankle is, and the angle of its foot: (x, z, angle), left then right.
+
+    Found by following the leg from the pelvis, joint after joint; feet_of and
+    sole_corners place the sole from there.
+    """
+    pitch = positions[:, PITCH]
+    hip_x, hip_z = turned(0.0, -HIP_BELOW_PELVIS, pitch)
+    hip_x, hip_z = positions[:, X] + hip_x, height_of(positions) + hip_z
+    ankles = []
+    for first in 3, 6:  # the columns of the left, then the right hip
+        hip, knee, ankle = (positions[:, first + i] for i in range(3))
+        # The angles add up: the knee turns with the thigh, the foot with the shin.
+        thigh_x, thigh_z = turned(0.0, -THIGH, pitch + hip)
+        shin_x, shin_z = turned(0.0, -SHIN, pitch + hip + knee)
+        ankles.append((hip_x + thigh_x + shin_x, hip_z + thigh_z + shin_z, pitch + hip + knee + ankle))
+    return ankles
+
+
 def feet_of(positions: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     """Where the feet are: their forward position and the height of their lowest point.
 
@@ -193,22 +212,28 @@ def feet_of(positions: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     robot: here they come from the 9 positions alone, by following the leg
     from the pelvis, joint after joint.
     """
-    pitch = positions[:, PITCH]
-    hip_x, hip_z = turned(0.0, -HIP_BELOW_PELVIS, pitch)
-    hip_x, hip_z = positions[:, X] + hip_x, height_of(positions) + hip_z
     forwards, heights = [], []
-    for first in 3, 6:  # the columns of the left, then the right hip
-        hip, knee, ankle = (positions[:, first + i] for i in range(3))
-        # The angles add up: the knee turns with the thigh, the foot with the shin.
-        thigh_x, thigh_z = turned(0.0, -THIGH, pitch + hip)
-        shin_x, shin_z = turned(0.0, -SHIN, pitch + hip + knee)
-        ankle_x, ankle_z = hip_x + thigh_x + shin_x, hip_z + thigh_z + shin_z
-        foot = pitch + hip + knee + ankle
+    for ankle_x, ankle_z, foot in ankles_of(positions):
         middle_x, _ = turned(SOLE_MIDDLE, -SOLE_BELOW_ANKLE, foot)
         _, heel_z = turned(SOLE_MIDDLE - HALF_SOLE, -SOLE_BELOW_ANKLE, foot)
         _, toe_z = turned(SOLE_MIDDLE + HALF_SOLE, -SOLE_BELOW_ANKLE, foot)
         forwards.append(ankle_x + middle_x)
         heights.append(ankle_z + torch.minimum(heel_z, toe_z))
+    return torch.stack(forwards, dim=1), torch.stack(heights, dim=1)
+
+
+def sole_corners(positions: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """The forward position and the height of the heel and of the toe of each sole (m).
+
+    Four columns: left heel, left toe, right heel, right toe. A foot that rolls
+    on its toe moves its heel, not its toe: the sliding is measured on them.
+    """
+    forwards, heights = [], []
+    for ankle_x, ankle_z, foot in ankles_of(positions):
+        for corner in SOLE_MIDDLE - HALF_SOLE, SOLE_MIDDLE + HALF_SOLE:
+            x, z = turned(corner, -SOLE_BELOW_ANKLE, foot)
+            forwards.append(ankle_x + x)
+            heights.append(ankle_z + z)
     return torch.stack(forwards, dim=1), torch.stack(heights, dim=1)
 
 

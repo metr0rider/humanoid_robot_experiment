@@ -12,7 +12,7 @@
   - [x] 1. Presets: `train --preset`, one checked reading for the six parts
   - [x] 2. `--save-at`: weights at chosen percents of the training
   - [x] 3. Target speed in the reward, off by default
-  - [ ] 4. Sliding, baseline, `--behaviour`; numbers approved by Antoine
+  - [x] 4. Sliding, baseline, `--behaviour`; numbers approved by Antoine
   - [ ] 5. `walk`
   - [ ] 6. `fall`
   - [ ] 7. `stand`

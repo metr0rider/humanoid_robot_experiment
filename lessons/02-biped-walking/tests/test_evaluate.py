@@ -67,7 +67,7 @@ def test_a_steady_walk():
         assert result[name] == pytest.approx(0.3)
     for name in "left_duration", "right_duration":
         assert result[name] == pytest.approx(0.5)
-    assert result["sliding"] == 0 and result["both_feet_up"] == 0
+    assert result["both_feet_up"] == 0
 
 
 def test_a_limp_shows_in_the_steps_of_each_foot():
@@ -120,13 +120,49 @@ def test_a_foot_lifted_long_enough_makes_a_step():
     assert measured(*walking(*[(0.3, 25)] * 8, lift=4))["steps_per_second"] == 0
 
 
-def test_sliding_is_the_speed_of_a_foot_on_the_ground():
-    actions = torch.arange(100) * DT
-    # Both feet on the ground, carried forward at 0.5 m/s.
-    assert measured(apart([0.0] * 100, (0.5 * actions).tolist()))["sliding"] == pytest.approx(0.5, rel=1e-4)
-    # The left foot in the air moves at 2 m/s, the right one stands still: no sliding.
-    places = [[2.0 * time, 0.0] for time in actions.tolist()]
-    assert measured(places, [[0.05, 0.0]] * 100)["sliding"] == 0
+def sliding(forward, height):
+    """The sliding of one episode: forward and height of the 4 corners of the soles at each action."""
+    forward, height = torch.tensor(forward).float()[:, None], torch.tensor(height).float()[:, None]
+    return evaluate.sliding_of(forward, height, torch.ones(len(forward), 1, dtype=torch.bool)).item()
+
+
+def test_sliding_is_the_speed_of_a_corner_on_the_ground():
+    times = (torch.arange(100) * DT).tolist()
+    on_ground = [[0.0] * 4] * 100
+    # The 4 corners on the ground, carried forward at 0.5 m/s.
+    assert sliding([[0.5 * s] * 4 for s in times], on_ground) == pytest.approx(0.5, rel=1e-4)
+    # Standing still: no sliding.
+    assert sliding([[0.0] * 4] * 100, on_ground) == 0
+    # Only the left heel touches and slides at 1 m/s; the other corners move fast in the air.
+    heights = [[0.0, 0.05, 0.05, 0.05]] * 100
+    assert sliding([[s, 3 * s, 3 * s, 3 * s] for s in times], heights) == pytest.approx(1.0, rel=1e-4)
+
+
+def test_a_foot_rolling_on_its_toe_does_not_slide():
+    # The heel rises and moves forward, the toe stays where it touches the ground.
+    times = (torch.arange(100) * DT).tolist()
+    forward = [[0.2 + 0.1 * s, 0.3, 0.0, 0.1] for s in times]
+    heights = [[0.01 + 0.02 * s, 0.0, 0.0, 0.0] for s in times]  # the heel already off the ground
+    assert sliding(forward, heights) == 0
+
+
+def test_a_foot_just_above_the_ground_does_not_slide():
+    # 1 cm above the ground: above the contact height of 5 mm, but under the lift height of 3 cm.
+    times = (torch.arange(100) * DT).tolist()
+    assert sliding([[2.0 * s] * 4 for s in times], [[0.01] * 4] * 100) == 0
+    assert evaluate.CONTACT_HEIGHT < evaluate.LIFT_HEIGHT
+
+
+def test_the_corners_of_the_soles_match_the_feet():
+    generator = torch.Generator().manual_seed(1)
+    positions = benv.episode_start(0).expand(200, 9) + 0.3 * torch.randn(200, 9, generator=generator)
+    forward, height = benv.feet_of(positions)
+    corner_x, corner_z = benv.sole_corners(positions)
+    # The middle of the sole is halfway between the heel and the toe; its lowest corner gives the height of the foot.
+    assert torch.allclose(forward, (corner_x[:, 0::2] + corner_x[:, 1::2]) / 2, atol=1e-6)
+    assert torch.allclose(height, torch.minimum(corner_z[:, 0::2], corner_z[:, 1::2]), atol=1e-6)
+    x, _ = benv.sole_corners(benv.episode_start(0)[None])  # one robot, at its start
+    assert x[0, 1] > x[0, 0] and x[0, 3] > x[0, 2]
 
 
 def test_both_feet_in_the_air_bounces_aside():
@@ -260,16 +296,66 @@ def test_a_diverged_simulation_makes_the_evaluation_worthless(robots):
         evaluate.play(still, range(100, 105), benv.RewardSettings(), benv.FallSettings())
 
 
-@pytest.mark.parametrize("fell, speed, expected", [
-    (False, 0.75, "success"),
-    (False, 0.5, "success"),
-    (False, 1.0, "success"),
-    (True, 0.75, "failure (fell)"),
-    (False, 0.4, "failure (slower than 0.5 m/s)"),
-    (False, 1.6, "failure (faster than 1.0 m/s)"),
+# The measures of a good walk; each case below changes one of them.
+WALK = {"speed": 0.8, "tilt": 2.0, "largest_tilt": 8.0, "height": 0.94, "left_steps_per_second": 0.9,
+        "right_steps_per_second": 1.0, "sliding": 0.05, "both_feet_up": 0.0}
+
+
+@pytest.mark.parametrize("behaviour, fell, change, expected", [
+    ("walk", False, {}, "success"),
+    ("walk", False, {"speed": 0.5}, "success"),
+    ("walk", False, {"speed": 1.0}, "success"),
+    ("walk", True, {}, "failure (fell)"),
+    ("walk", False, {"speed": 0.4}, "failure (slower than 0.5 m/s)"),
+    ("walk", False, {"speed": 1.6}, "failure (faster than 1.0 m/s)"),
+    ("walk", False, {"tilt": 12.0}, "failure (leans 12.0 deg on average, more than 10)"),
+    ("walk", False, {"largest_tilt": 35.0}, "failure (leans up to 35.0 deg, more than 30)"),
+    ("walk", False, {"height": 0.8}, "failure (crouched: height 0.80, lower than 0.85)"),
+    ("walk", False, {"left_steps_per_second": 0.3}, "failure (a foot makes 0.30 steps/s, fewer than 0.5)"),
+    ("walk", False, {"left_steps_per_second": 0.6}, "failure (the feet do not alternate: 0.60 and 1.00 steps/s)"),
+    ("walk", False, {"sliding": 0.2}, "failure (slides 0.20 m/s, more than 0.1)"),
+    ("walk", False, {"both_feet_up": 0.08}, "failure (both feet in the air 8 % of the time, more than 5 %)"),
+    ("fall", True, {}, "success"),
+    ("fall", False, {}, "failure (did not fall)"),
+    ("stand", False, {"speed": 0.05, "left_steps_per_second": 0.0, "right_steps_per_second": 0.0}, "success"),
+    ("stand", False, {"speed": -0.3}, "failure (moves at -0.30 m/s, not slower than 0.1 both ways)"),
+    ("stand", False, {"speed": 0.3}, "failure (moves at 0.30 m/s, not slower than 0.1 both ways)"),
+    ("stand", False, {"speed": 0.0, "height": 0.88}, "failure (crouched: height 0.88, lower than 0.9)"),
+    ("stand", False, {"speed": 0.0, "tilt": 15.0}, "failure (leans 15.0 deg on average, more than 10)"),
+    ("stand", True, {"speed": 0.0}, "failure (fell)"),
+    ("limp", False, {"left_steps_per_second": 0.0}, "success"),
+    ("limp", False, {"left_steps_per_second": 0.4}, "success"),
+    ("limp", False, {}, "failure (no limp: 0.90 and 1.00 steps/s)"),
+    ("limp", False, {"left_steps_per_second": 0.0, "right_steps_per_second": 0.0},
+     "failure (a foot makes 0.00 steps/s, fewer than 0.5)"),
+    ("limp", False, {"left_steps_per_second": 0.0, "speed": 1.6}, "failure (faster than 1.0 m/s)"),
+    ("limp", False, {"left_steps_per_second": 0.0, "tilt": 12.0}, "failure (leans 12.0 deg on average, more than 10)"),
+    ("run", False, {"speed": 1.6, "both_feet_up": 0.2, "height": 0.82}, "success"),
+    ("run", False, {"speed": 1.2, "both_feet_up": 0.2}, "failure (slower than 1.3 m/s)"),
+    ("run", False, {"speed": 1.6, "both_feet_up": 0.05}, "failure (both feet in the air 5 % of the time, less than 10 %)"),
+    ("run", False, {"speed": 1.6, "both_feet_up": 0.2, "height": 0.75},
+     "failure (crouched: height 0.75, lower than 0.8)"),
+    ("run", False, {"speed": 1.6, "both_feet_up": 0.2, "left_steps_per_second": 0.2},
+     "failure (a foot makes 0.20 steps/s, fewer than 0.5)"),  # hopping on one foot, or feet together
+    ("run", False, {"speed": 1.6, "both_feet_up": 0.2, "tilt": 20.0}, "failure (leans 20.0 deg on average, more than 10)"),
 ])
-def test_the_verdict_judges_the_fall_and_the_speed(fell, speed, expected):
-    assert evaluate.verdict(fell, speed) == expected
+def test_the_verdict_of_each_behaviour(behaviour, fell, change, expected):
+    assert evaluate.verdict(behaviour, fell, {**WALK, **change}) == expected
+
+
+def test_the_robot_of_the_port_does_not_walk_it_limps_too_fast():
+    # Its measures (galerie-comportements/baseline-portage-bipede-time-limit.txt): the left foot never steps.
+    port = {**WALK, "speed": 1.61, "tilt": 0.6, "largest_tilt": 3.3, "height": 0.95,
+            "left_steps_per_second": 0.0, "right_steps_per_second": 1.53, "sliding": 0.05}
+    assert evaluate.verdict("walk", False, port) == "failure (faster than 1.0 m/s)"
+    assert evaluate.verdict("walk", False, {**port, "speed": 0.8}).startswith("failure (a foot makes 0.00")
+    assert evaluate.verdict("limp", False, {**port, "speed": 0.8}) == "success"
+
+
+@pytest.fixture
+def by_speed(monkeypatch):
+    """A behaviour that only asks 0.5 to 1.0 m/s: the fake robots have no legs to judge."""
+    monkeypatch.setitem(evaluate.BEHAVIOURS, "walk", evaluate.Behaviour("0.5 to 1.0 m/s", evaluate.walking_speed))
 
 
 @pytest.mark.parametrize("plan, reached, counts", [
@@ -280,7 +366,7 @@ def test_the_verdict_judges_the_fall_and_the_speed(fell, speed, expected):
     # Two too fast among the first 10.
     (lambda robot: (1.6 if robot < 2 else 0.8, None, None), "not reached", ("8/10", "98/100")),
 ])
-def test_the_goal_needs_9_of_10_and_90_of_100(robots, plan, reached, counts):
+def test_the_goal_needs_9_of_10_and_90_of_100(robots, by_speed, plan, reached, counts):
     robots.plan = staticmethod(plan)
     lines = evaluate.evaluate(still, benv.RewardSettings(), benv.FallSettings())
     assert lines[-1].endswith(f": {reached}")
@@ -290,8 +376,8 @@ def test_the_goal_needs_9_of_10_and_90_of_100(robots, plan, reached, counts):
 
 
 @pytest.fixture
-def command(monkeypatch, robots):
-    """Run evaluate.py with some arguments, on the CPU and the fake robots."""
+def command(monkeypatch, robots, by_speed):
+    """Run evaluate.py with some arguments, on the CPU and the fake robots, the walk judged by its speed."""
     monkeypatch.setattr(benv, "start_gpu", lambda: "no GPU (test)")
     monkeypatch.setattr(evaluate, "DEVICE", "cpu")
 
@@ -327,7 +413,21 @@ def test_the_command_measures_with_the_policy_without_noise(command, weights, ca
 
 def test_the_results_can_go_elsewhere(command, weights, tmp_path):
     command("--weights", str(weights), "--out", str(tmp_path / "mine.txt"))
-    assert "Goal for now" in (tmp_path / "mine.txt").read_text()
+    assert "Goal of the behaviour walk" in (tmp_path / "mine.txt").read_text()
+
+
+def test_the_command_judges_the_behaviour_asked(command, weights, capsys):
+    command("--weights", str(weights))  # the walk by default
+    assert capsys.readouterr().out.splitlines()[-2].startswith("Goal of the behaviour walk (0.5 to 1.0 m/s;")
+    command("--weights", str(weights), "--behaviour", "fall")  # the fake robots never fall
+    printed = capsys.readouterr().out
+    assert "Seeds 0 to 9: 0/10 successes" in printed and "-> failure (did not fall)" in printed
+    assert "Goal of the behaviour fall (falls before the end of the 16 s; 9/10 and at least 90/100): not reached" in printed
+
+
+def test_an_unknown_behaviour_is_refused(command, weights):
+    with pytest.raises(SystemExit, match="Unknown behaviour 'jump': choose among walk, fall, stand, limp, run"):
+        command("--weights", str(weights), "--behaviour", "jump")
 
 
 @pytest.mark.parametrize("arguments, message", [

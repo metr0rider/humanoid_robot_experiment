@@ -4,6 +4,7 @@
     python evaluate.py --weights other.npz   other weights
     python evaluate.py --native              in native MuJoCo on the CPU, as the window plays them
     python evaluate.py --compare             episodes 0 to 9 in both engines, and their gaps
+    python evaluate.py --behaviour stand     judged as a robot that should stand still
 
 The protocol of the lessons (RM-03): 10 episodes, seeds 0 to 9, then 100 others,
 seeds 100 to 199, all played together in MuJoCo Warp, the environment of the
@@ -12,11 +13,13 @@ render --seed n). The policy acts without noise. The reward and the fall are
 those of the training, read from the settings file next to the weights. The
 results are shown and written next to the weights: policy.evaluation.txt.
 
-The goal of the lesson, set before the training (RM-05): no fall in 16 s, at
-a mean speed between 0.5 and 1.0 m/s, upright, alternating the feet, in at
-least 9 episodes out of 10 (and 90 out of the 100 others). For now only the
-fall and the speed are judged: the thresholds of the other measures are set
-at task 4 (documentation/features/evaluation-bipede.md), they are only shown.
+Each episode is judged by the definition of a behaviour (BEHAVIOURS below),
+the walk by default; the goal is reached with at least 9 successful episodes
+out of 10, and 90 out of the 100 others. The walk is the goal of the lesson
+(RM-05): no fall in 16 s, a mean speed between 0.5 and 1.0 m/s, upright, the
+pelvis high, alternating the feet, without sliding. The four other behaviours
+of the gallery (documentation/features/galerie-comportements.md): the robot
+falls, stands still, walks with a limp, or runs.
 
 The measures of an episode, from the state of the robot before each action:
 - distance and mean speed (m/s);
@@ -30,13 +33,15 @@ The measures of an episode, from the state of the robot before each action:
   walk alternates its feet: as many steps of the left foot as of the right one;
 - the mean length and duration of the steps of each foot: a robot that limps
   makes steps of one foot longer or slower than those of the other;
-- sliding: the mean forward speed of a foot standing on the ground (m/s);
+- sliding: the mean forward speed of the heel or the toe of a sole while it
+  touches the ground (under 5 mm, now and one action before), m/s: a foot
+  that rolls on its toe, or swings just above the ground, does not slide;
 - share of the time with both feet in the air, bounces shorter than 0.04 s
   aside: running has some, walking none.
 
-The numbers that decide what a step, a lifted foot or a bounce is are
-provisional: they are set with the first measure of the trained robot
-(documentation/features/evaluation-bipede.md, task 4).
+The numbers that decide what a step, a lifted foot, a contact or a bounce is
+were set with the first measures of trained robots
+(documentation/features/galerie-comportements.md).
 """
 
 from __future__ import annotations
@@ -62,10 +67,21 @@ STEP_GAP = 0.10  # m: a step, the foot passes in front by at least this (the ste
 LIFT_HEIGHT = 0.03  # m: a foot higher than this is in the air
 SHORTEST_LIFT = 0.1  # s: a step counts if its foot stayed in the air at least this long
 SHORTEST_FLIGHT = 2  # actions: both feet in the air for fewer actions than this is a bounce
+CONTACT_HEIGHT = 0.005  # m: a heel or a toe lower than this touches the ground
 
 FIRST_SEEDS, OTHER_SEEDS = range(10), range(100, 200)
 NEEDED_FIRST, NEEDED_OTHERS = 9, 90  # successful episodes needed
 SLOWEST, FASTEST = 0.5, 1.0  # m/s: the mean speed asked for a walk (D-035)
+# The numbers of the behaviours (documentation/features/galerie-comportements.md).
+MOST_TILT, LARGEST_TILT = 10.0, 30.0  # degrees: upright, the mean tilt and the largest one at most
+LOWEST_HEIGHT = 0.85  # fraction of the standing height: a mean height lower than this is crouched
+FEWEST_STEPS = 0.5  # steps per second of each foot, at least, to walk
+ALTERNATION = 0.7  # the foot that steps less makes at least this share of the steps of the other
+MOST_SLIDING = 0.10  # m/s at most
+MOST_IN_AIR = 0.05  # share of the time with both feet in the air, at most, for a walk
+STILL_SPEED, STILL_HEIGHT = 0.1, 0.90  # standing still: slower than this both ways, and this high
+LIMP = 0.5  # a limp: one foot makes less than this share of the steps of the other
+RUN_SPEED, RUN_HEIGHT, RUN_IN_AIR = 1.3, 0.80, 0.10  # m/s at least, height at least, share in the air at least
 DEVICE = "cuda"  # where the policy computes: the GPU, as the robots
 
 
@@ -96,7 +112,7 @@ def body_measures(positions: torch.Tensor, valid: torch.Tensor) -> dict[str, tor
 
 
 def gait_measures(forward: torch.Tensor, height: torch.Tensor, valid: torch.Tensor) -> dict[str, torch.Tensor]:
-    """Steps, sliding and both feet in the air, for each episode.
+    """Steps and both feet in the air, for each episode.
 
     forward, height: the forward position and the height of each foot (see
     biped_env.feet_of), left then right, shape (actions, episodes, 2).
@@ -121,7 +137,6 @@ def gait_measures(forward: torch.Tensor, height: torch.Tensor, valid: torch.Tens
     known = torch.zeros(episodes, dtype=torch.bool)  # its length and duration are known
     steps = torch.zeros(episodes, 2)  # counted steps, of the left and of the right foot
     totals, numbers = torch.zeros(2, episodes, 2), torch.zeros(episodes, 2)  # length and duration, per foot
-    slide, on_ground = zeros.clone(), zeros.clone()
     flight, flying = zeros.clone(), zeros.clone()  # both feet in the air: counted, and in a row until now
     rows = torch.arange(episodes)
 
@@ -164,13 +179,6 @@ def gait_measures(forward: torch.Tensor, height: torch.Tensor, valid: torch.Tens
         widest = torch.where(stepped, gap.abs(), torch.where(now_valid, torch.maximum(widest, gap.abs()), widest))
         since = torch.where(stepped, 0, torch.where(now_valid, since + 1, since))
 
-        # Sliding: a foot on the ground now and before, how fast it moved forward.
-        if t > 0:
-            standing = now_valid[:, None] & ~up & (height[t - 1] <= LIFT_HEIGHT)
-            moved = (forward[t] - forward[t - 1]).abs() / DT
-            slide += torch.where(standing, moved, 0).sum(dim=1)
-            on_ground += standing.sum(dim=1)
-
         both = now_valid & up.all(dim=1)
         landed = now_valid & ~both
         flight += torch.where(landed & (flying >= SHORTEST_FLIGHT), flying, 0)
@@ -187,9 +195,21 @@ def gait_measures(forward: torch.Tensor, height: torch.Tensor, valid: torch.Tens
         "left_steps_per_second": steps[:, 0] / seconds, "right_steps_per_second": steps[:, 1] / seconds,
         "left_length": means[0, :, 0], "right_length": means[0, :, 1],
         "left_duration": means[1, :, 0], "right_duration": means[1, :, 1],
-        "sliding": slide / on_ground.clamp(min=1),
         "both_feet_up": flight / count.clamp(min=1),
     }
+
+
+def sliding_of(forward: torch.Tensor, height: torch.Tensor, valid: torch.Tensor) -> torch.Tensor:
+    """The sliding of each episode: the mean speed of a corner of a sole touching the ground (m/s).
+
+    forward, height: the heel and the toe of each sole (see
+    biped_env.sole_corners), shape (actions, episodes, 4). A corner counts
+    when it touches the ground now and one action before; 0 if none ever does.
+    """
+    touching = (height < CONTACT_HEIGHT) & valid[..., None]
+    both = touching[1:] & touching[:-1]  # now and one action before
+    moved = (forward[1:] - forward[:-1]).abs() / DT
+    return torch.where(both, moved, 0).sum(dim=(0, 2)) / both.sum(dim=(0, 2)).clamp(min=1)
 
 
 def measure(positions: torch.Tensor, valid: torch.Tensor) -> dict[str, torch.Tensor]:
@@ -202,7 +222,9 @@ def measure(positions: torch.Tensor, valid: torch.Tensor) -> dict[str, torch.Ten
     actions, episodes, _ = positions.shape
     forward, height = benv.feet_of(positions.reshape(-1, 9))
     forward, height = forward.reshape(actions, episodes, 2), height.reshape(actions, episodes, 2)
-    return body_measures(positions, valid) | gait_measures(forward, height, valid)
+    corner_x, corner_z = (value.reshape(actions, episodes, 4) for value in benv.sole_corners(positions.reshape(-1, 9)))
+    return (body_measures(positions, valid) | gait_measures(forward, height, valid)
+            | {"sliding": sliding_of(corner_x, corner_z, valid)})
 
 
 def mean_of(values: torch.Tensor) -> float:
@@ -334,15 +356,107 @@ def compare(act_warp: Callable, act_native: Callable, reward: benv.RewardSetting
     return lines
 
 
-def verdict(fell: bool, speed: float) -> str:
-    """Success, or the reason of the failure, judged on what has a threshold now: the fall and the speed."""
+def upright(values: dict[str, float], lowest: float = LOWEST_HEIGHT) -> str | None:
+    """None if the robot stays upright and high, or else why not."""
+    if values["tilt"] > MOST_TILT:
+        return f"leans {values['tilt']:.1f} deg on average, more than {MOST_TILT:g}"
+    if values["largest_tilt"] > LARGEST_TILT:
+        return f"leans up to {values['largest_tilt']:.1f} deg, more than {LARGEST_TILT:g}"
+    if values["height"] < lowest:
+        return f"crouched: height {values['height']:.2f}, lower than {lowest:g}"
+    return None
+
+
+def steps_of(values: dict[str, float]) -> tuple[float, float]:
+    """The steps per second of the foot that steps less, and of the one that steps more."""
+    left, right = values["left_steps_per_second"], values["right_steps_per_second"]
+    return min(left, right), max(left, right)
+
+
+def alternating(values: dict[str, float]) -> str | None:
+    """None if both feet step, about as often each, or else why not."""
+    fewer, more = steps_of(values)
+    if fewer < FEWEST_STEPS:
+        return f"a foot makes {fewer:.2f} steps/s, fewer than {FEWEST_STEPS:g}"
+    if fewer < ALTERNATION * more:
+        return f"the feet do not alternate: {fewer:.2f} and {more:.2f} steps/s"
+    return None
+
+
+def walking_speed(values: dict[str, float]) -> str | None:
+    """None if the mean speed is the one of a walk, or else why not."""
+    if values["speed"] < SLOWEST:
+        return f"slower than {SLOWEST} m/s"
+    if values["speed"] > FASTEST:
+        return f"faster than {FASTEST} m/s"
+    return None
+
+
+def first_of(*reasons: str | None) -> str | None:
+    """The first reason of a failure, or None if there is none."""
+    return next((reason for reason in reasons if reason is not None), None)
+
+
+def judge_walk(values: dict[str, float]) -> str | None:
+    return first_of(walking_speed(values), upright(values), alternating(values),
+                    f"slides {values['sliding']:.2f} m/s, more than {MOST_SLIDING:g}"
+                    if values["sliding"] > MOST_SLIDING else None,
+                    f"both feet in the air {100 * values['both_feet_up']:.0f} % of the time, more than "
+                    f"{100 * MOST_IN_AIR:.0f} %" if values["both_feet_up"] > MOST_IN_AIR else None)
+
+
+def judge_stand(values: dict[str, float]) -> str | None:
+    if abs(values["speed"]) >= STILL_SPEED:
+        return f"moves at {values['speed']:.2f} m/s, not slower than {STILL_SPEED:g} both ways"
+    return upright(values, STILL_HEIGHT)
+
+
+def judge_limp(values: dict[str, float]) -> str | None:
+    fewer, more = steps_of(values)
+    return first_of(walking_speed(values), upright(values),
+                    f"a foot makes {more:.2f} steps/s, fewer than {FEWEST_STEPS:g}" if more < FEWEST_STEPS else None,
+                    f"no limp: {fewer:.2f} and {more:.2f} steps/s" if fewer >= LIMP * more else None)
+
+
+def judge_run(values: dict[str, float]) -> str | None:
+    return first_of(f"slower than {RUN_SPEED:g} m/s" if values["speed"] < RUN_SPEED else None,
+                    upright(values, RUN_HEIGHT), alternating(values),
+                    f"both feet in the air {100 * values['both_feet_up']:.0f} % of the time, less than "
+                    f"{100 * RUN_IN_AIR:.0f} %" if values["both_feet_up"] < RUN_IN_AIR else None)
+
+
+@dataclass(frozen=True)
+class Behaviour:
+    """A behaviour of the gallery: what it asks, and the judge of an episode that did not fall.
+
+    judge gives None for a success, or the reason of the failure.
+    """
+
+    summary: str
+    judge: Callable[[dict[str, float]], str | None]
+    falls: bool = False  # True: the episode must end by a fall
+
+
+BEHAVIOURS = {
+    "walk": Behaviour("no fall, 0.5 to 1.0 m/s, upright, alternating feet, no sliding", judge_walk),
+    "fall": Behaviour("falls before the end of the 16 s", lambda values: None, falls=True),
+    "stand": Behaviour("no fall, slower than 0.1 m/s both ways, upright and high", judge_stand),
+    "limp": Behaviour("no fall, 0.5 to 1.0 m/s, upright, one foot makes less than half of the steps of the other",
+                      judge_limp),
+    "run": Behaviour("no fall, 1.3 m/s or more, upright, alternating feet, both feet in the air 10 % of the time",
+                     judge_run),
+}
+
+
+def verdict(behaviour: str, fell: bool, values: dict[str, float]) -> str:
+    """Success, or the reason of the failure, of one episode judged as the behaviour."""
+    asked = BEHAVIOURS[behaviour]
+    if asked.falls:
+        return "success" if fell else "failure (did not fall)"
     if fell:
         return "failure (fell)"
-    if speed < SLOWEST:
-        return f"failure (slower than {SLOWEST} m/s)"
-    if speed > FASTEST:
-        return f"failure (faster than {FASTEST} m/s)"
-    return "success"
+    reason = asked.judge(values)
+    return "success" if reason is None else f"failure ({reason})"
 
 
 def describe(values: dict[str, float]) -> str:
@@ -359,7 +473,7 @@ def describe(values: dict[str, float]) -> str:
             f"return {values['return']:.0f}")
 
 
-def report(seeds: range, episodes: Episodes, details: bool) -> tuple[list[str], int]:
+def report(seeds: range, episodes: Episodes, details: bool, behaviour: str = "walk") -> tuple[list[str], int]:
     """The lines that describe the episodes, and the number of successes."""
     results = measure(episodes.positions, episodes.valid)
     results["return"] = episodes.returns
@@ -368,7 +482,7 @@ def report(seeds: range, episodes: Episodes, details: bool) -> tuple[list[str], 
     for i, seed in enumerate(seeds):
         values = {name: value[i].item() for name, value in results.items()}
         fell = bool(episodes.fell[i])
-        judged = verdict(fell, values["speed"])
+        judged = verdict(behaviour, fell, values)
         successes += judged == "success"
         if details:
             end = f"fell after {seconds[i]:.1f} s" if fell else f"{seconds[i]:.0f} s"
@@ -380,15 +494,14 @@ def report(seeds: range, episodes: Episodes, details: bool) -> tuple[list[str], 
 
 
 def evaluate(act: Callable, reward: benv.RewardSettings, fall: benv.FallSettings,
-             player: Callable = play) -> list[str]:
+             player: Callable = play, behaviour: str = "walk") -> list[str]:
     """The whole protocol; returns the lines of the result. player: play, or play_native."""
-    first, first_count = report(FIRST_SEEDS, player(act, FIRST_SEEDS, reward, fall), details=True)
-    others, other_count = report(OTHER_SEEDS, player(act, OTHER_SEEDS, reward, fall), details=False)
+    first, first_count = report(FIRST_SEEDS, player(act, FIRST_SEEDS, reward, fall), True, behaviour)
+    others, other_count = report(OTHER_SEEDS, player(act, OTHER_SEEDS, reward, fall), False, behaviour)
     lines = first + others
     reached = first_count >= NEEDED_FIRST and other_count >= NEEDED_OTHERS
-    lines.append(f"Goal for now ({NEEDED_FIRST}/10 and at least {NEEDED_OTHERS}/100 without a fall, "
-                 f"{SLOWEST} to {FASTEST} m/s; the other measures are judged from task 4): "
-                 f"{'reached' if reached else 'not reached'}")
+    lines.append(f"Goal of the behaviour {behaviour} ({BEHAVIOURS[behaviour].summary}; {NEEDED_FIRST}/10 "
+                 f"and at least {NEEDED_OTHERS}/100): {'reached' if reached else 'not reached'}")
     return lines
 
 
@@ -403,7 +516,11 @@ def main() -> None:
                         help="simulate with native MuJoCo on the CPU, as the window: no GPU needed, slower")
     engine.add_argument("--compare", action="store_true",
                         help="play episodes 0 to 9 in both engines, and show the gap of each measure")
+    parser.add_argument("--behaviour", default="walk", metavar="NAME",
+                        help=f"judge as this behaviour: {', '.join(BEHAVIOURS)} (default: walk)")
     args = parser.parse_args()
+    if args.behaviour not in BEHAVIOURS:
+        sys.exit(f"Unknown behaviour {args.behaviour!r}: choose among {', '.join(BEHAVIOURS)}")
     if args.out is not None and args.out.suffix != ".txt":
         sys.exit(f"The file of the results must end with .txt: {args.out}")
 
@@ -422,9 +539,9 @@ def main() -> None:
     if args.compare:
         results = compare(on_gpu, on_cpu, reward, fall)
     elif args.native:
-        results = evaluate(on_cpu, reward, fall, play_native)
+        results = evaluate(on_cpu, reward, fall, play_native, args.behaviour)
     else:
-        results = evaluate(on_gpu, reward, fall)
+        results = evaluate(on_gpu, reward, fall, behaviour=args.behaviour)
     print("\n".join(results))
     try:
         out.write_text("\n".join(lines + results) + "\n")
