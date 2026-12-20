@@ -78,6 +78,8 @@ LOWEST_HEIGHT = 0.85  # fraction of the standing height: a mean height lower tha
 FEWEST_STEPS = 0.5  # steps per second of each foot, at least, to walk
 ALTERNATION = 0.7  # the foot that steps less makes at least this share of the steps of the other
 MOST_SLIDING = 0.10  # m/s at most
+SHORTEST_STEP, MOST_STEPS = 0.25, 3.0  # a walk: steps of 0.25 m at least for each foot, 3 per second at most
+LIKENESS = 0.8  # a walk: the steps of one foot are at least this share of those of the other, in length and duration
 MOST_IN_AIR = 0.05  # share of the time with both feet in the air, at most, for a walk
 STILL_SPEED, STILL_HEIGHT = 0.1, 0.90  # standing still: slower than this both ways, and this high
 LIMP = 0.5  # a limp: one foot makes less than this share of the steps of the other
@@ -397,8 +399,30 @@ def first_of(*reasons: str | None) -> str | None:
     return next((reason for reason in reasons if reason is not None), None)
 
 
+def real_steps(values: dict[str, float]) -> str | None:
+    """None if the steps are long enough and not too many, or else why not: a robot can trot on the spot."""
+    for side in "left", "right":
+        length = values[f"{side}_length"]
+        if not length >= SHORTEST_STEP:  # nan (no complete step) is not either
+            return f"the steps of the {side} foot are {length:.2f} m, shorter than {SHORTEST_STEP:g}"
+    if values["steps_per_second"] > MOST_STEPS:
+        return f"{values['steps_per_second']:.1f} steps/s, more than {MOST_STEPS:g}"
+    return None
+
+
+def alike_steps(values: dict[str, float]) -> str | None:
+    """None if both feet make steps of about the same length and duration, or else why not: a limp."""
+    for measure, unit in ("length", "m"), ("duration", "s"):
+        left, right = values[f"left_{measure}"], values[f"right_{measure}"]
+        if not min(left, right) >= LIKENESS * max(left, right):  # nan: not either
+            return (f"the steps of the two feet differ in {measure}: {left:.2f} and {right:.2f} {unit}, "
+                    f"less than {100 * LIKENESS:.0f} %")
+    return None
+
+
 def judge_walk(values: dict[str, float]) -> str | None:
-    return first_of(walking_speed(values), upright(values), alternating(values),
+    return first_of(walking_speed(values), upright(values), alternating(values), real_steps(values),
+                    alike_steps(values),
                     f"slides {values['sliding']:.2f} m/s, more than {MOST_SLIDING:g}"
                     if values["sliding"] > MOST_SLIDING else None,
                     f"both feet in the air {100 * values['both_feet_up']:.0f} % of the time, more than "
@@ -438,7 +462,8 @@ class Behaviour:
 
 
 BEHAVIOURS = {
-    "walk": Behaviour("no fall, 0.5 to 1.0 m/s, upright, alternating feet, no sliding", judge_walk),
+    "walk": Behaviour("no fall, 0.5 to 1.0 m/s, upright, alternating feet of 0.25 m at least, 3 steps/s at most, "
+                      "alike steps of both feet, no sliding", judge_walk),
     "fall": Behaviour("falls before the end of the 16 s", lambda values: None, falls=True),
     "stand": Behaviour("no fall, slower than 0.1 m/s both ways, upright and high", judge_stand),
     "limp": Behaviour("no fall, 0.5 to 1.0 m/s, upright, one foot makes less than half of the steps of the other",

@@ -60,7 +60,9 @@ SOLE_BELOW_ANKLE = 0.075  # ...and 7.5 cm below it
 HALF_SOLE = 0.15  # half the length of the foot
 OBS_LIMIT = 10.0  # no number of an observation goes beyond this
 
-# The starting posture: knees slightly bent, legs slightly apart (rad).
+# The starting posture: knees slightly bent, legs slightly apart (rad). A
+# positive hip angle sends the leg back: the robot starts with its right leg in
+# front (see StartSettings for the other side).
 START_JOINTS = (0.03, 0.12, -0.08, -0.03, 0.12, -0.08)
 START_JOINTS_SPREAD = 0.01
 START_PITCH_SPREAD = 0.015
@@ -90,6 +92,7 @@ class RewardSettings:
     # The walk (see gait_reward below), off by default.
     step_points: float = 0.0  # points for each step: the foot behind passes in front
     step_gap: float = 0.10  # m: by at least this much
+    step_lift: float = 0.0  # s: a step pays only if its foot was in the air this long since the last step; 0: always
     lift_points: float = 0.0  # points for each second with one foot in the air and the other on the ground
     lift_height: float = 0.03  # m: a foot higher than this is in the air
     longest_lift: float = 0.5  # s: a foot in the air longer than this brings nothing more
@@ -99,7 +102,7 @@ class RewardSettings:
         """Stop with ValueError if a setting is impossible."""
         check_numbers(self)
         for name in ("pitch_strictness", "height_strictness", "order_cost", "rocking_cost", "symmetry_cost",
-                     "target_points", "target_speed"):
+                     "target_points", "target_speed", "step_lift"):
             if getattr(self, name) < 0:
                 raise ValueError(f"{name} cannot be negative, not {getattr(self, name)}: 0 switches it off.")
         for name in "step_gap", "lift_height", "longest_lift", "target_width":
@@ -131,6 +134,24 @@ class FallSettings:
                              f"of an episode, not {self.fall_steps}.")
         if self.fall_penalty < 0:
             raise ValueError(f"fall_penalty cannot be negative, not {self.fall_penalty}: 0 switches it off.")
+
+
+@dataclass(frozen=True)
+class StartSettings:
+    """How the episodes begin during the training.
+
+    The starting posture has the right leg in front. Its mirror, the two legs
+    swapped, has the left one in front: with mirror_share at 0.5, half of the
+    starts are mirrored, and no leg is favoured from the start.
+    """
+
+    mirror_share: float = 0.0  # share of the starts with the left leg in front; 0: never
+
+    def check(self) -> None:
+        """Stop with ValueError if a setting is impossible."""
+        check_numbers(self)
+        if not 0 <= self.mirror_share <= 1:
+            raise ValueError(f"mirror_share must be between 0 and 1, not {self.mirror_share}.")
 
 
 def check_numbers(settings) -> None:
@@ -309,12 +330,14 @@ class Gait:
     last_length: torch.Tensor  # m, widest gap of the last complete step; 0: none yet
     last_duration: torch.Tensor  # s, duration of the last complete step
     air_time: torch.Tensor  # s in the air of each foot, two columns: left, right
+    longest_air: torch.Tensor  # s, the longest time in the air of each foot since the last step, two columns
 
     @staticmethod
     def start(count: int, device: torch.device | str = "cpu") -> Gait:
         """The memory of `count` robots that have not moved yet."""
         zeros = [torch.zeros(count, device=device) for _ in range(5)]
-        return Gait(*zeros, air_time=torch.zeros(count, 2, device=device))
+        return Gait(*zeros, air_time=torch.zeros(count, 2, device=device),
+                    longest_air=torch.zeros(count, 2, device=device))
 
     def forget(self, ended: torch.Tensor) -> None:
         """Clear the memory of the robots where `ended` is true: they begin a new episode."""
@@ -330,7 +353,9 @@ def gait_reward(gait: Gait, forward: torch.Tensor, height: torch.Tensor,
     each one switched off by 0:
     - a step: the foot that was behind passes in front by at least step_gap.
       The first foot that goes in front also counts. Moving the feet by a few
-      millimetres around the same place brings nothing;
+      millimetres around the same place brings nothing. With step_lift above
+      0, the foot must also have been in the air that long since the last
+      step: a foot dragged in front brings nothing;
     - a lift: one foot in the air, the other on the ground, paid for each
       second, during longest_lift seconds at most. Both feet in the air is a
       jump: nothing;
@@ -357,10 +382,17 @@ def gait_reward(gait: Gait, forward: torch.Tensor, height: torch.Tensor,
 
     up = height > s.lift_height
     air_time = torch.where(up, gait.air_time + ACTION_SECONDS, 0.0)
+    longest_air = torch.maximum(gait.longest_air, air_time)
+    paid = stepped
+    if s.step_lift:  # off: not even computed, the reward stays the same to the last digit
+        # The foot that comes in front: the left one (column 0) when the gap is positive.
+        foot = torch.where(now > 0, 0, 1)
+        carried = longest_air.gather(1, foot[:, None])[:, 0]
+        paid = stepped & (carried >= s.step_lift - 1e-6)  # 1e-6: 5 x 0.02 in float32 is just under 0.1
     one_foot_up = up[:, 0] ^ up[:, 1]  # ^: one or the other, not both
     lifted = one_foot_up & (air_time.max(dim=1).values <= s.longest_lift + 1e-6)
 
-    score = (s.step_points * stepped + s.lift_points * ACTION_SECONDS * lifted
+    score = (s.step_points * paid + s.lift_points * ACTION_SECONDS * lifted
              - s.symmetry_cost * symmetry)
     memory = Gait(
         ahead=torch.where(stepped, now, gait.ahead),
@@ -369,6 +401,7 @@ def gait_reward(gait: Gait, forward: torch.Tensor, height: torch.Tensor,
         last_length=torch.where(complete, length, gait.last_length),
         last_duration=torch.where(complete, duration, gait.last_duration),
         air_time=air_time,
+        longest_air=torch.where(stepped[:, None], air_time, longest_air),  # from this step on
     )
     return score, memory
 
@@ -407,7 +440,16 @@ def how_episodes_end(falling_steps: torch.Tensor, steps: torch.Tensor, diverged:
     return fallen, time_over
 
 
-def draw_starts(count: int, generator: torch.Generator) -> torch.Tensor:
+def mirrored(positions: torch.Tensor) -> torch.Tensor:
+    """The same positions with the two legs swapped: the left leg takes the angles of the right one.
+
+    The two legs of biped.xml are the same, and every joint turns around the
+    same axis: the mirror of a posture is a posture of the robot too.
+    """
+    return torch.cat([positions[:, :3], positions[:, 6:9], positions[:, 3:6]], dim=1)
+
+
+def draw_starts(count: int, generator: torch.Generator, mirror_share: float = 0.0) -> torch.Tensor:
     """The starting positions of `count` robots: standing, with small random differences.
 
     They are small, because the robot has to learn to walk, not to catch itself.
@@ -415,12 +457,20 @@ def draw_starts(count: int, generator: torch.Generator) -> torch.Tensor:
     numbers that follow the bell curve: most of them between -1 and 1, rarely
     beyond 3. The generator produces them: started from the same seed, it always
     gives the same ones.
+
+    mirror_share: the share of the robots that start mirrored, left leg in
+    front (StartSettings). At 0, no other number is drawn: the starts are
+    those of the lesson, to the last digit.
     """
     random = torch.randn(count, 1 + ACTION_DIM, generator=generator, device=generator.device)
     positions = torch.zeros(count, 9, device=generator.device)
     positions[:, PITCH] = START_PITCH_SPREAD * random[:, 0]
     middle = torch.tensor(START_JOINTS, device=generator.device)
     positions[:, JOINTS] = middle + START_JOINTS_SPREAD * random[:, 1:]
+    if mirror_share:
+        # rand: numbers between 0 and 1, evenly spread; below the share, the robot starts mirrored.
+        flip = torch.rand(count, generator=generator, device=generator.device) < mirror_share
+        positions = torch.where(flip[:, None], mirrored(positions), positions)
     return positions
 
 
@@ -515,10 +565,11 @@ class BipedEnv:
     action_dim = ACTION_DIM
 
     def __init__(self, num_envs: int, seed: int = 0, use_graph: bool = True,
-                 reward: RewardSettings = RewardSettings(), fall: FallSettings = FallSettings()):
+                 reward: RewardSettings = RewardSettings(), fall: FallSettings = FallSettings(),
+                 start: StartSettings = StartSettings()):
         """Put `num_envs` bipeds on the GPU.
 
-        reward, fall: the settings of the exercise; checked here (ValueError).
+        reward, fall, start: the settings of the exercise; checked here (ValueError).
         use_graph: replay the physics and the restarts as CUDA graphs (lesson
         00). Only the tests set it to False, to check that the result is the same.
         """
@@ -529,8 +580,9 @@ class BipedEnv:
             raise ValueError(f"At least one biped is needed, not {num_envs}.")
         reward.check()
         fall.check()
+        start.check()
         self.num_envs = num_envs
-        self.reward_settings, self.fall = reward, fall
+        self.reward_settings, self.fall, self.start = reward, fall, start
         self.generator = torch.Generator(device="cuda").manual_seed(seed)
 
         model = load_model()
@@ -671,7 +723,7 @@ class BipedEnv:
         self.run_reset()  # everything to zero, the speeds too
         # where(condition, a, b) takes a where the condition is true, b elsewhere.
         # [:, None] gives the condition a column, to use it for the 9 positions.
-        starts = draw_starts(self.num_envs, self.generator)
+        starts = draw_starts(self.num_envs, self.generator, self.start.mirror_share)
         self.positions.copy_(torch.where(ended[:, None], starts, self.positions))
         self.steps.masked_fill_(ended, 0)  # writes 0 where `ended` is true
         self.falling_steps.masked_fill_(ended, 0)

@@ -36,7 +36,7 @@ Existing logic: every setting is already an option of `train` and is kept in `po
 | Walks well (`walk`) | the walking criterion of `cadrage.md` (RM-05): no fall, 0.5 to 1.0 m/s, upright, alternating feet; its numbers set at step 4 |
 | Runs (`run`) | no fall, faster than the walk, upright, alternating feet, a clear share of the time with both feet in the air (D-035); its numbers set with those of the walk |
 
-The five names are shared by the presets (`presets/walk.json`) and `--behaviour walk`. All five are required, at most ten trainings each, the three final seeds included; a behaviour is reached when the three final seeds pass (as lesson 01), and the seed published with the lesson is one of them (EQ-10). The numbers are set after the baseline measurement and before any work on the reward (D-033).
+The five names are shared by the presets (`presets/walk.json`) and `--behaviour walk`. All five are required, at most ten trainings each (fifteen for the walk, decided by Antoine on 2026-12-20), the three final seeds included; a behaviour is reached when the three final seeds pass (as lesson 01), and the seed published with the lesson is one of them (EQ-10). The numbers are set after the baseline measurement and before any work on the reward (D-033).
 
 ### Edge cases
 
@@ -89,6 +89,70 @@ Each objection, with its answer approved by Antoine:
 9. GIF size, volume in git, full paths in `policy.json`, tries that replace each other → a GIF criterion; only the tries kept are versioned; the name of the preset only; `checkpoints/<preset>.npz` by default.
 10. Smaller points → the baseline measured again if `evaluate.py` changes; five names fixed; a failing case per condition; EQ-04, EQ-07, EQ-10 listed; the name or path rule and the place of `presets/` written.
 
+### Mirror symmetry in PPO (approved by Antoine on 2026-12-20, after two reviews)
+
+**The problem.** No walk found so far passes, for two reasons:
+- an uneven rhythm: tries 4 to 7, 59 to 62 % between the durations of the steps of the two feet (80 % asked);
+- too many steps: tries 6 and 7, 3.57 and 3.25 steps per second (3 at most), since the starts are symmetric (try 4: 2.57). `step_points` (20, paid per step) pushes toward quick steps.
+
+What was tried against the uneven rhythm, and why it is not enough:
+- a cost on unlike steps (tries 5 and 7): the reward compares the steps where it times them, when a foot passes `step_gap` (0.25 m) in front; try 7 is even there (0.31 and 0.30 s), and uneven at the 0.10 m of the evaluation. A cost sees one moment of the step, the robot limps in between;
+- symmetric starts (tries 6 and 7, `mirror_share` 0.5): the steps have the same length now, but not the same rhythm.
+
+**Measured before this design** (native MuJoCo, one-off script, nothing saved; the measure becomes a function of the lesson, see below):
+- the robots of tries 4 to 7, evaluated from mirrored starts, limp on the same leg: the preference is in the network, not in the start;
+- the **mirror gap** of these robots, on the 400 situations of episode 0: the gap between the action and the mirror of the action in the mirrored situation, divided by the noise of each motor, averaged over the 6 motors and the situations: **7.7 to 9.3** (try 6: 7.7, try 4: 8.6). Symmetric starts did not make the network symmetric;
+- their noise differs between the legs: right ankle 0.37 against left ankle 0.19 for try 6;
+- the physics is symmetric: from a start and from its mirror, with mirrored random orders, the positions stay mirrored within 2e-14 after 50 actions (1 s).
+
+**The fact used.** In `biped.xml` the two legs are the same, and every joint turns around the same axis (y): the mirror of a situation swaps the two legs, with no change of sign. In the observation: the angles of the joints (columns 5-7 and 8-10) and their speeds (11-13 and 14-16); the height, the pitch and the three speeds of the pelvis do not change. In an action: orders 0-2 and 3-5. A policy without a preferred leg answers the mirror of a situation with the mirror of its answer.
+
+**Options.**
+- **A. A mirror loss (the idea of Yu, Turk & Liu, 2018)** — chosen. At each batch, the loss of the actor gains a term that is 0 when the actor answers the mirror of a situation with the mirror of its answer, larger otherwise: the actor is pulled toward the same gait on both sides, at every moment of the step and from the first update, before a leg is chosen. RSL-RL has the same idea (`use_mirror_loss` in its `symmetry_cfg`); its exact formula is read at lesson 03 before the lesson compares them.
+- B. Mirrored data (Mittal et al., 2024): each collection also gets its mirrored transitions. Twice the data per update; more of PPO changes (the old probabilities, the limit of the policy change); the actor sees both sides but stays free to differ. RSL-RL has it too (`use_data_augmentation`).
+- C. Symmetric by construction: one network for a leg, used for both. Exact, but a new network and a new format of the weights, and the two lessons no longer share `ppo.py`.
+- D. No change to PPO: more noise (`entropy_weight`), longer trainings, other seeds. Tries 6 and 7 kept more noise (0.14 to 0.17 at the end, 0.11 for try 4) and still found an uneven rhythm. Fallback.
+- E. A cost on the time in the air, foot against foot, all along the step: `Gait` already follows the time in the air of each foot (`air_time`, `longest_air`); comparing them covers the whole step, without touching PPO. Simpler, but a reward term again, which the robot may get around as it did with the others. Studied after the second review: **try 9 if the mirror does not bring the symmetry**.
+
+**The loss, in noise units (chosen by Antoine against the plain squared gap of the literature).** With `mu` the actions of the actor, `sigma` its noise, `M` the swap of the legs, `mu' = M mu(M obs)` and `sigma' = M sigma`:
+
+    mirror_loss = mean over the batch of  sum over the 6 motors of  (mu - mu')^2 / (2 sigma sigma')   +   sum over the 6 motors of (log sigma - log sigma')^2
+
+- The first part is the gap in noise units (the KL divergence between the two choices when the noise is the same): it keeps the same scale while the noise drops from 0.6 to 0.1, as the loss of PPO does. A plain squared gap, as in Yu et al. and probably RSL-RL, would weigh about 100 times less at the end of the training than at its start: the lesson says why it differs from them. `sigma sigma'` is not learned through this term (`detach`): otherwise the actor could lower the loss by making more noise.
+- The second part makes the noise of the two legs alike, with no change of the format of the weights.
+- Both branches, `mu(obs)` and `mu(M obs)`, learn: they are the same network.
+- Before `tanh`, as PPO computes its probabilities: at the end of tries 4 and 7, 3 % of the orders are beyond `SATURATED` (2.0), where a gap no longer changes the motor; said in the lesson.
+- The critic is not mirrored: the symmetry of the actions does not need it.
+
+**Where each part goes (lesson 01 unchanged, the roles of D-038 kept).**
+- `ppo.py`, the same in both lessons (D-009): `train` and `update` take an optional `extra_loss(policy, obs)`, as `after_update`: when given, its value is added to the loss of each batch that is used. Nothing else: `ppo.Settings`, the options and the columns of the log of lesson 01 do not change. D-038 does not change.
+- `biped_env.py`, the rules of the robot: `mirror_obs(obs)` and `mirror_action(action)`, the pairs of columns built from `JOINTS`.
+- `biped.py`, the learning of the lesson: `mirror_loss(policy, obs)`, `mirror_gap(policy, obs)` (the measure above), the weight, and the function given to `ppo.train` when the weight is above 0.
+- The settings: the part `start` stays as it is (`mirror_share`; the settings of tries 6 and 7 kept for the lesson are read again unchanged); a new part `mirror` with `mirror_weight` (option `--mirror-weight`), read by `train` only, never given to `BipedEnv`. A file without it reads 0.
+- The log of lesson 02 gains a column `mirror_gap`: the mirror gap **without the weight**, averaged over the batches used of each update, **computed at every weight, 0 included** (so trainings with and without the loss compare). Computed in `biped.py`; `plot.py` reads only its own columns and is not disturbed (test).
+- Not added (decided by Antoine): a log of the policy change of PPO (its KL divergence), which would add a column to the log of both lessons; a slowdown of PPO is seen on the mean reward against the weight 0.
+
+**Limits, said in the lesson.**
+- A symmetric policy can in theory still limp: the mirror of a limp is a limp on the other leg. In practice it takes away the preference for a leg; `alike_steps` measures it.
+- The mirror is written for the robot in a plane. A robot in 3D, or a robot that receives a command (turn left or right), needs a larger mirror: the roll, the yaw and the sideways speed change sign, and the mirror of "turn left" is "turn right". Without it, the loss would force the same answer to both commands.
+
+**Tests.**
+- The mirror of the mirror gives back the observation and the action; `observe` of a mirrored state equals `mirror_obs` of the observation; the pairs of columns match the names `left_*` and `right_*` of the joints and the motors of `biped.xml`.
+- The physics is symmetric: native MuJoCo, 50 actions, within 1e-9 (measured 2e-14); MuJoCo Warp on the GPU, heavy test, within 1e-3.
+- The loss is 0 for an actor and a noise that answer symmetrically, above 0 otherwise; a few steps of Adam on the loss alone lower the mirror gap of an asymmetric actor, without changing the noise through its first part; a spy checks that `extra_loss` is added once per batch used.
+- `ppo.train` without `extra_loss` gives the same weights to the last digit as before the change: a fingerprint of the weights of a tiny training on the CPU, recorded **before** `ppo.py` is changed; an `extra_loss` worth `0 * loss` gives the same weights too. The same in both lessons.
+- `mirror_weight` negative, infinite or not a number refused; a `policy.json` without the part `mirror` reads 0; the files of tries 6 and 7 still read; `mirror_gap` in the log at weight 0 and above.
+
+**Rollback.** `mirror_weight` 0, the default: the code of today.
+
+**Choosing the weight (rule written before the runs).** Checks of the tool, outside the budget of the walk: five runs of 2 M actions with `--preset walk --mirror-share 0.5`, seed 1, weights 0, 0.01, 0.1, 1 and 10. They check that the tool works (no `nan`, the mirror gap lower when the weight is higher); 2 M actions say nothing of the walk (the steps come between 30 and 76 % of a training). **Rule: the largest weight whose mirror gap at 2 M is lower than at the weight 0 and whose mean reward at 2 M is at least 90 % of the one at the weight 0.**
+
+**The tries that follow (written before try 8).** One seed cannot prove the effect of the mirror alone: conclusions are drawn on the mirror gap measured at the evaluation (deterministic), and `alike_steps` is not credited to the mirror alone.
+- Try 8: try 6 with the chosen weight, nothing else changed (`symmetry_cost` 1 of the preset kept). It will probably still fail on the cadence: it shows the effect of the mirror on the rhythm.
+- If the steps of try 8 are alike (80 % at least) but too many: try 9 aims at the cadence, fewer points per step (`step_points`) or longer steps asked (`step_gap`).
+- If they are not alike: try 9 is option E (time in the air compared foot against foot), with the mirror kept if its gap dropped.
+- Tries 10 to 12: decided with Antoine after try 9, from the same rule: one lever at a time, written before the run.
+
 ## Open questions (Questions ouvertes)
 
 Answered by Antoine on 2026-12-19:
@@ -114,7 +178,7 @@ Answered by Antoine on 2026-12-19:
 10. ⬜ **Walks with a limp**: as 9, with `limp`.
 11. ⬜ **Walks well**: as 9, with `walk` (RM-05).
 12. ⬜ **Runs**: as 9, with `run`.
-13. ⬜ Each behaviour reached by its three final seeds, in ten trainings at most, the final seeds included; a behaviour not reached is decided with Antoine and written here; the seed to publish is one that passes. Proof: the evaluations of the three seeds.
+13. ⬜ Each behaviour reached by its three final seeds, in ten trainings at most (fifteen for the walk), the final seeds included; a behaviour not reached is decided with Antoine and written here; the seed to publish is one that passes. Proof: the evaluations of the three seeds.
 14. ⬜ Each training kept is written here and can be replayed (EQ-04, EQ-09): command, seed, versions, duration, results; each GIF kept weighs less than 1.5 MB. Proof: the sheet, the size of the files.
 15. ⬜ The checks pass: ruff, the quick tests of the root and of lesson 02, the heavy tests. Proof: their output.
 
@@ -129,6 +193,11 @@ Steps 1 to 4 build the tools and fix the numbers, with no work on the reward (D-
 - [x] 3. Target speed in `reward()`: `target_points`, `target_speed`, `target_width`, off by default, checked; tests, among them the default reward unchanged to the last digit (criterion 6)
 - [x] 4. Sliding measured better, baseline of the robot of the port measured again; the five definitions in `evaluate.py` with `--behaviour`, the default verdict becomes `walk`; tests; **the numbers proposed to Antoine and approved** before step 5 (criteria 1, 7)
 - [ ] 5. `walk`: exploration (one seed), with `--save-at`; its 5 % stage evaluated at the first training, to check early that it falls; `presets/walk.json` (criterion 11)
+  - [x] 5a. Symmetric starts: `mirror_share`, part `start`; tests (tries 6 and 7)
+  - [ ] 5b. Fingerprint of the weights of a tiny training, recorded before `ppo.py` changes; `extra_loss` in `ppo.py` (both lessons); tests
+  - [ ] 5c. `mirror_obs`, `mirror_action` in `biped_env.py`; `mirror_loss`, `mirror_gap`, part `mirror` and `--mirror-weight` in `biped.py`; `mirror_gap` in the log; tests (Design, "Mirror symmetry in PPO")
+  - [ ] 5d. Checks of the tool: five runs of 2 M actions, the weight chosen by the rule written before
+  - [ ] 5e. Tries 8 to 12 as written in the Design, then `presets/walk.json`
 - [ ] 6. `fall`: the stage of `walk` that falls, compared with the final robot; curves and GIF (criterion 8)
 - [ ] 7. `stand`: exploration, `presets/stand.json` (criterion 9)
 - [ ] 8. `limp`: exploration, `presets/limp.json` (criterion 10)
@@ -164,3 +233,40 @@ Steps 1 to 4 build the tools and fix the numbers, with no work on the reward (D-
 
     With these numbers: the walk terms robot, slowed down to 0.8 m/s with the same gait, would fail the walk on the alternation (0.80 against 1.25: 64 %) and pass none of the limp (more than half); the robot of the port, slowed down, would be a limp.
   - New tests: 30 (each condition of each behaviour fails alone, standing still going back, a limp with no step at all, hopping for the run, the corners of the soles, a foot rolling on its toe, a foot just above the ground, the option and a wrong name). Tests: lesson 02 quick 327 passed, heavy 28 passed; ruff.
+- Step 5, try 1 of `walk` (2026-12-20), 1 of 7: `python biped.py train --speed-points 0 --target-points 1.5 --target-speed 0.75 --step-points 5 --lift-points 3 --symmetry-cost 1 --save-at 2,5,10,25 --out checkpoints/gallery/walk-try1.npz` (seed 1, 50 M actions, 330 s; PyTorch 2.15.0+cu132, MuJoCo 3.17.0). Evaluated:
+
+  | Weights | Falls (0-9, 100-199) | Speed | Height | Steps/s left, right | Verdict |
+  |---|---|---|---|---|---|
+  | final | 0, 0 | 0.74 m/s | 0.92 | 0.00, 2.20 (0.17 m) | `walk` failed (a foot makes 0.00 steps/s); **`limp` reached** (10/10, 100/100) |
+  | at 2 % | 10, 90 | -0.05 m/s | 0.91 | 0.00, 0.14 | **`fall` reached** (10/10, 90/100: just enough) |
+  | at 5 % | 0, 0 | 0.02 m/s | 0.84 | 0.00, 0.04 | stands still, but crouched (0.84 < 0.90): not `stand` |
+  | at 10 % | 0, 0 | 0.17 m/s | 0.92 | 0.00, 0.06 | |
+  | at 25 % | 0, 0 | 0.72 m/s | 0.94 | 0.00, 0.06 | slides forward without steps |
+
+  The target speed is followed (0.74 m/s), but the left foot never lifts: the right one makes short quick steps (0.17 m, 2.2 per second) and the left one follows it low. The reward pays a step even if its foot never left the ground, and a lift even if it is always the same foot: a limp pays as well as a walk. The training also shows the evolution the lesson wants: it falls at 2 %, stands at 5 %, slides forward at 25 %, limps at the end.
+- New term `step_lift` (approved by Antoine on 2026-12-20, after try 1): a step pays its `step_points` only if its foot was in the air (above `lift_height`) at least `step_lift` seconds since the last step, the rule of the evaluation. `Gait` remembers the longest time in the air of each foot since the last step (`longest_air`). 0 by default: not even computed, the reward of the lesson is unchanged (the returns of the robot of the port in native MuJoCo, identical). Tests: the steps of a walk with each foot lifted 0.2 s before its step pay (all but the first one, begun from the ground), exactly 0.1 s is enough, 0.08 s is not, a dragged foot brings nothing, a negative or infinite value is refused.
+- Step 5, try 2 of `walk` (2026-12-20), 2 of 7: the settings of try 1 plus `--step-lift 0.1` (`--out checkpoints/gallery/walk-try2.npz`, seed 1, 50 M actions, 331 s).
+
+  | Weights | Falls (0-9, 100-199) | Speed | Height | Tilt | Steps/s left, right | Verdict |
+  |---|---|---|---|---|---|---|
+  | final | 0, 5 | 0.73 m/s | 0.93 | 3.7° | 0.07, 0.13 | `walk` failed (a foot makes 0.13 steps/s) |
+  | at 2 % | 10, 100 | 0.47 m/s | 0.92 | 4.0° | 0.00, 0.00 | **`fall` reached** (10/10, 100/100) |
+  | at 5 % | 0, 0 | 0.01 m/s | 0.90 | 10.6° | 0.00, 0.06 | not `stand`: leans 10.6° |
+  | at 10 % | 0, 0 | 0.02 m/s | 0.95 | 6.7° | 0.00, 0.06 | **`stand` reached** (10/10, 100/100) |
+  | at 25 % | 0, 0 | 0.72 m/s | 0.93 | 2.9° | 0.00, 0.06 | glides without steps |
+
+  With a step paid only when its foot lifts, the robot no longer steps at all: it reaches the target speed by gliding, its feet together and low (under 3 cm, the sliding on the ground small), which pays the target speed without the work of a step. The 5 points of a step weigh too little against the 1.5 points per action (75 per second) of the target speed.
+- Step 5, try 3 of `walk` (2026-12-20), 3 of 7: the settings of try 2 with `--step-points 20 --lift-points 5` (`--out checkpoints/gallery/walk-try3.npz`, seed 1, 50 M actions, 333 s). **The verdict of `walk` is reached**, 10/10 and 100/100, no fall: 0.75 m/s, upright (2.2°, 5.0° at most), height 0.88, 3.07 steps/s of each foot, sliding 0.01 m/s. But the steps are **0.12 m long and last 0.14 to 0.18 s: 6.1 steps per second**, about three times the cadence of a person walking at this speed (about 0.4 m, 1.9 steps per second); the GIF (`checkpoints/gallery/walk-try3.gif`) shows a robot trotting on the spot with its knees bent, its feet just passing the 0.10 m that make a step. The 20 points of each step pay many small steps. At 25 %, it was still gliding (0.72 m/s, 0.2 step per second). The numbers of `walk` do not exclude it: a decision for Antoine.
+- Decision of Antoine (2026-12-20), after watching the GIF of try 3: the walk also asks real steps. Two numbers added to `walk` (`real_steps` in `evaluate.py`): the mean length of the steps of each foot 0.25 m at least (`SHORTEST_STEP`; a foot with no complete step fails), and 3 steps per second at most in all (`MOST_STEPS`). Tests: each one fails alone, and the measures of try 3 now fail. The trot of try 3 is kept, to show in the lesson how a robot gets around a criterion: its settings in `presets/trot-in-place.json`, its weights, log, evaluation (now "not reached") and GIF (1.1 MB) in `galerie-comportements/trot-in-place/`.
+- Step 5, try 4 of `walk` (2026-12-20), 4 of 7: the settings of try 3 with `--step-gap 0.25`, a step paid only when its foot passes 0.25 m in front of the other (`--out checkpoints/gallery/walk-try4.npz`, seed 1, 50 M actions, 334 s). **`walk` reached**, with the numbers revised: 10/10 and 100/100, no fall; 0.75 m/s; upright (1.1°, 5.4° at most); height 0.95; 1.25 and 1.31 steps/s of the left and the right foot (2.57 in all); steps of 0.29 m for both feet; sliding 0.01 m/s; never both feet in the air. One unevenness left: the steps of the left foot last 0.29 s, those of the right foot 0.49 s; the alternation counts the steps, not their duration. At 25 %, it was still gliding (0.73 m/s, 0.06 step per second). Its settings become `presets/walk.json`:
+  `python biped.py train --speed-points 0 --target-points 1.5 --target-speed 0.75 --step-points 20 --step-gap 0.25 --step-lift 0.1 --lift-points 5 --symmetry-cost 1`.
+- Decision of Antoine (2026-12-20), after watching the GIF of try 4 ("it still limps a little on the left"): the walk also asks alike steps of both feet. A number added to `walk` (`alike_steps` in `evaluate.py`): the steps of one foot are at least 80 % of those of the other, in mean length and in mean duration (`LIKENESS`). Antoine would like 90 % if it can be reached: to raise once the measures of the next tries are known. Try 4 now fails (durations 0.29 and 0.49 s: 59 %). Tests: each measure fails alone, a case just above 80 % passes.
+- Step 5, try 5 of `walk` (2026-12-20), 5 of 7: `--preset walk --symmetry-cost 20` (`--out checkpoints/gallery/walk-try5.npz`, seed 1, 50 M actions, 325 s). `walk` failed: no fall, 0.74 m/s, upright, but **the limp is larger**: steps of 0.20 m in 0.27 s for the left foot, 0.40 m in 0.59 s for the right one (50 % and 46 %); the return drops from 2 372 to 1 600: the robot pays the cost rather than changing its gait. The limp is chosen early in the training, and a cost alone does not get it out of it. With `symmetry_cost 1`, the limp of try 4 cost about 1.3 points per second against 75 for the target speed: nothing to gain by correcting it; at 20, about 26.
+- Tries 4 and 5 kept for the lesson (decided by Antoine on 2026-12-20): they show a walk that limps, and a cost that makes it worse. In `galerie-comportements/limping-walk/` (try 4) and `galerie-comportements/symmetry-cost/` (try 5): weights, settings, log, evaluation with the verdict of today (both "not reached": durations 0.29 and 0.49 s for try 4; lengths 0.20 and 0.40 m for try 5), GIF of 6 s (1.13 and 1.15 MB). Decided after try 5: symmetry learned in PPO (Design, "Mirror symmetry in PPO"), to review before coding.
+- Review of the design "Mirror symmetry in PPO" (`kit:critique`, 2026-12-20): among its objections, **the starts are not symmetric**: `START_JOINTS` gives +0.03 rad to the left hip and -0.03 to the right one, so every episode, in the training and in the evaluation, starts with the right leg in front. Antoine's decision (2026-12-20): before the mirror in PPO, try symmetric starts (try 6), then symmetric starts with a stronger `symmetry_cost` (try 7); the mirror in PPO waits for their results. The design stays to revise with the objections (a hook in `ppo.py` so that lesson 01 does not change, a weight that follows the noise, the noise of each motor mirrored too, the pairs of legs read from the model).
+- New setting `mirror_share` (2026-12-20), a fourth part `start` of the settings (`StartSettings` in `biped_env.py`, option `--mirror-share` of `train`, part `start` of the presets and of `policy.json`; a file without it reads 0): the share of the starts of the training that are mirrored, the two legs swapped (`mirrored`), left leg in front; 0.5 gives as many on each side. At 0, no other random number is drawn: the starts of the lesson to the last digit (test). The evaluation keeps its starts (RM-03). New tests: 13 (the lesson starts right leg in front, the mirror swaps the feet, the starts unchanged at 0, all mirrored at 1, half at 0.5, impossible values, the option, the preset, an old `policy.json`, the environment on the GPU). Tests: lesson 02 quick 351 passed; ruff.
+- Measure without training (2026-12-20): the robots of tries 4 and 5, evaluated from the mirrored starts (left leg in front), keep the same limp, on the same leg: try 4 steps of 0.29 m in 0.29 s for the left foot, 0.49 s for the right one (as from the usual starts); try 5 0.20 and 0.40 m. The limp is not a memory of the start: the network itself prefers a leg. Symmetric starts may still keep that preference from forming during the training: try 6 says.
+- Step 5, try 6 of `walk` (2026-12-20), 6 of 7: `--preset walk --mirror-share 0.5` (`--out checkpoints/gallery/walk-try6.npz`, seed 1, 50 M actions, 338 s). `walk` failed, but closer: no fall, 0.74 m/s, upright (1.7°, 3.6° at most), height 0.95, **steps of 0.28 m for both feet** (lengths alike now), 1.81 and 1.75 steps/s; but **3.57 steps/s in all** (more than 3) and steps of 0.34 s for the left foot against 0.21 s for the right one (62 %, under 80 %): the rhythm still limps, the length no longer. Return 2 650 (2 372 for try 4). The training changes too: the steps appear at about 30 % (76 % for try 4), and the noise stays higher (0.17 at the end, 0.11 for try 4). At 25 %: limp with one foot (1.36 and 0.10 steps/s). GIF: `checkpoints/gallery/walk-try6.gif`.
+- Step 5, try 7 of `walk` (2026-12-20), 7 of 7: `--preset walk --mirror-share 0.5 --symmetry-cost 10` (`--out checkpoints/gallery/walk-try7.npz`, seed 1, 50 M actions, 340 s). `walk` failed, as try 6: no fall, 0.76 m/s, upright (3.3°, 5.8° at most), steps of 0.27 and 0.28 m, 1.63 steps/s of each foot, **3.25 steps/s in all** (more than 3), durations 0.37 and 0.23 s (62 %). Return 2 500. At 25 %: glides (0.06 step/s). GIF: `checkpoints/gallery/walk-try7.gif`.
+- Diagnosis without training (2026-12-20): the reward and the evaluation do not time a step at the same moment. The reward counts a step when the foot passes 0.25 m in front (`step_gap` of `walk`), the evaluation at 0.10 m (`STEP_GAP`, its own number, EQ-05). Measured with 0.25 m (a one-off change of `STEP_GAP`, nothing saved), the steps of try 7 last **0.31 and 0.30 s: alike**; those of try 6 0.32 and 0.23 s; those of try 4 0.32 and 0.46 s. The cost of try 7 did its job on its own measure: the feet pass 0.25 m in front at an even rhythm, but not 0.10 m. The rhythm is uneven inside each step, where the reward does not look. **The 7 tries of exploration are used**; next to decide with Antoine.
+- Decisions of Antoine (2026-12-20), after tries 6 and 7: **the budget of the walk goes from 10 to 15 trainings** (12 tries of exploration and the 3 final seeds; `cadrage.md` revised); the design of the mirror in PPO is revised with the objections of the review; tries 6 and 7 are kept for the lesson, to show their settings and explain why they are not good enough: `galerie-comportements/mirrored-starts/` (try 6) and `galerie-comportements/mirrored-starts-symmetry-cost/` (try 7), weights, settings, log, evaluation, GIF of 6 s (1.17 and 1.16 MB).

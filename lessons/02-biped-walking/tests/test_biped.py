@@ -30,9 +30,10 @@ class FakeEnv:
     obs_dim, action_dim = biped_env.OBS_DIM, biped_env.ACTION_DIM
     reward, counts = 1.0, {"falls": 3, "time_limits": 1, "diverged": 0}
 
-    def __init__(self, num_envs, seed, reward, fall):
+    def __init__(self, num_envs, seed, reward, fall, start):
         self.num_envs = num_envs
         FakeEnv.settings = reward, fall  # what train asked for
+        FakeEnv.start = start
 
     def reset(self):
         return torch.randn(self.num_envs, self.obs_dim)
@@ -83,14 +84,15 @@ def test_the_help_explains_every_option(run, capsys):
     assert stop.value.code == 0
     shown = capsys.readouterr().out
     options = ["--seed", "--steps", "--num-envs", "--out", "--weights"]
-    for kind in ppo.Settings, biped_env.RewardSettings, biped_env.FallSettings:
+    for kind in ppo.Settings, biped_env.RewardSettings, biped_env.FallSettings, biped_env.StartSettings:
         options += ["--" + name.replace("_", "-") for name in vars(kind())]
     for option in options:
         assert f"  {option} " in shown, option
     assert biped.SETTINGS_HELP.keys() == vars(ppo.Settings()).keys()
     assert biped.REWARD_HELP.keys() == vars(biped_env.RewardSettings()).keys()
     assert biped.FALL_HELP.keys() == vars(biped_env.FallSettings()).keys()
-    for title in "settings of PPO", "settings of the reward", "settings of the fall":
+    assert biped.START_HELP.keys() == vars(biped_env.StartSettings()).keys()
+    for title in "settings of PPO", "settings of the reward", "settings of the fall", "settings of the starts":
         assert title in shown
     assert "(default: 0.015)" in shown and "(default: 3)" in shown  # order_cost, fall_steps
     assert str(biped.HERE) not in shown  # no path of this computer
@@ -286,6 +288,25 @@ def test_a_preset_gives_the_settings_of_the_training(run, presets, tmp_path, cap
     assert "Preset: walk.json" in capsys.readouterr().out
 
 
+def test_the_starts_can_be_mirrored(run, presets, tmp_path):
+    run(*train_options(tmp_path))
+    assert FakeEnv.start == biped_env.StartSettings()  # the lesson by default: right leg in front
+    assert json.loads((tmp_path / "policy.json").read_text())["start"] == {"mirror_share": 0.0}
+    run(*train_options(tmp_path, "--mirror-share", "0.5"))
+    assert FakeEnv.start == biped_env.StartSettings(mirror_share=0.5)
+    assert json.loads((tmp_path / "policy.json").read_text())["start"] == {"mirror_share": 0.5}
+    assert "start: mirror_share=0.5 " in rows_of(tmp_path / "policy.csv")[0]
+    presets("both-sides", {**SMALL, "start": {"mirror_share": 0.5}})
+    run("train", "--preset", "both-sides")
+    assert FakeEnv.start == biped_env.StartSettings(mirror_share=0.5)
+
+
+def test_settings_saved_before_the_start_part_still_read(tmp_path):
+    path = tmp_path / "old.json"
+    path.write_text(json.dumps({"seed": 1, "ppo": {}, "reward": {}, "fall": {}}))
+    assert biped.read_settings(path)["start"] == biped_env.StartSettings()
+
+
 def test_an_option_wins_over_the_preset(run, presets, tmp_path):
     presets("walk", SMALL)
     run("train", "--preset", "walk", "--speed-points", "3", "--seed", "9", "--out", str(tmp_path / "try.npz"))
@@ -301,7 +322,7 @@ def test_a_trained_policy_json_is_a_preset(run, presets, tmp_path):
     (tmp_path / "presets" / "again.json").write_text((tmp_path / "policy.json").read_text())
     run("train", "--preset", "again")
     second = json.loads((tmp_path / "checkpoints" / "again.json").read_text())
-    for part in "seed", "steps", "num_envs", "ppo", "reward", "fall":
+    for part in "seed", "steps", "num_envs", "ppo", "reward", "fall", "start":
         assert second[part] == first[part]
 
 
@@ -356,6 +377,9 @@ def test_the_presets_are_next_to_the_lesson_whatever_the_current_folder(run, mon
     ("bad", '{"fall": {"fall_steps": 2.5}}', "fall_steps must be a whole number"),
     ("bad", '{"fall": {"fall_steps": 0}}', "fall_steps must be at least 1"),
     ("bad", '{"fall": {"height": 1}}', "unknown settings of the fall: 'height'"),
+    ("bad", '{"start": {"mirror_share": 2}}', "mirror_share must be between 0 and 1"),
+    ("bad", '{"start": {"mirror_share": "half"}}', "mirror_share must be a number"),
+    ("bad", '{"start": {"mirror": 1}}', "unknown settings of the start: 'mirror'"),
 ])
 def test_a_wrong_preset_stops_before_the_training(run, presets, tmp_path, capsys, name, content, message):
     presets("walk", SMALL)
@@ -367,7 +391,7 @@ def test_a_wrong_preset_stops_before_the_training(run, presets, tmp_path, capsys
 
 
 def test_a_gpu_without_enough_memory_gives_a_clear_message(run, tmp_path, monkeypatch):
-    def lacks_memory(num_envs, seed, reward, fall):
+    def lacks_memory(num_envs, seed, reward, fall, start):
         raise torch.cuda.OutOfMemoryError("CUDA out of memory")
 
     monkeypatch.setattr(biped_env, "BipedEnv", lacks_memory)

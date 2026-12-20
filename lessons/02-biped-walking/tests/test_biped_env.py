@@ -214,6 +214,8 @@ def test_each_fall_setting_changes_the_fall():
     (benv.RewardSettings(lift_height=-0.01), "lift_height must be above 0"),
     (benv.RewardSettings(longest_lift=0.0), "longest_lift must be above 0"),
     (benv.RewardSettings(target_points=-1.0), "target_points cannot be negative"),
+    (benv.RewardSettings(step_lift=-0.1), "step_lift cannot be negative"),
+    (benv.RewardSettings(step_lift=math.inf), "step_lift must be a finite number"),
     (benv.RewardSettings(target_speed=-0.5), "target_speed cannot be negative"),
     (benv.RewardSettings(target_width=0.0), "target_width must be above 0"),
     (benv.RewardSettings(target_width=-0.1), "target_width must be above 0"),
@@ -371,6 +373,35 @@ def test_unequal_steps_cost():
     assert walk(steps((0.3, 25), (0.3, 1)), symmetry_cost=1.0)[0] == [0] * 26
 
 
+def lifted(count, actions, feet=(0, 1)):
+    """Heights for the walk of steps(): the foot of step n, left when n is even, in the air during the
+    `actions` actions before its step, if it is among `feet`."""
+    heights = [[0.0, 0.0] for _ in range(25 * count)]
+    for n in range(1, count):
+        foot = n % 2
+        if foot in feet:
+            for i in range(25 * n - actions, 25 * n):
+                heights[i][foot] = 0.05
+    return [tuple(h) for h in heights]
+
+
+def test_a_step_can_ask_for_a_lifted_foot():
+    gaps = steps(*[(0.3, 25)] * 8)
+    # Without step_lift, every step pays, lifted or not.
+    assert sum(walk(gaps, lifted(8, 10), step_points=1.0)[0]) == 8
+    assert sum(walk(gaps, None, step_points=1.0)[0]) == 8
+    # Each foot lifted 0.2 s before its step: all pay, but the first one, begun from the feet on the ground.
+    assert sum(walk(gaps, lifted(8, 10), step_points=1.0, step_lift=0.1)[0]) == 7
+    # Exactly 0.1 s, 5 actions: enough.
+    assert sum(walk(gaps, lifted(8, 5), step_points=1.0, step_lift=0.1)[0]) == 7
+    # 0.08 s: not enough.
+    assert sum(walk(gaps, lifted(8, 4), step_points=1.0, step_lift=0.1)[0]) == 0
+    # Only the left foot lifts, the right one drags: only the steps of the left foot pay.
+    assert sum(walk(gaps, lifted(8, 10, feet=(0,)), step_points=1.0, step_lift=0.1)[0]) == 3
+    # Feet that never leave the ground: nothing.
+    assert sum(walk(gaps, None, step_points=1.0, step_lift=0.1)[0]) == 0
+
+
 def test_a_new_episode_forgets_the_steps():
     _, gait = walk(swing(0.3, 25, 4) + [0.06] * 3, [(0.05, 0.0)] * 103)
     assert all(memory.abs().sum() > 0 for memory in vars(gait).values())
@@ -399,6 +430,59 @@ def test_starts_are_close_to_the_standing_posture():
     assert torch.allclose(starts.std(0), spread, atol=5e-4)
     again = benv.draw_starts(20_000, torch.Generator().manual_seed(0))
     assert torch.equal(starts, again)
+
+
+def test_the_lesson_starts_with_the_right_leg_in_front():
+    forward, _ = benv.feet_of(benv.draw_starts(1000, torch.Generator().manual_seed(0)))
+    assert (forward[:, 1] > forward[:, 0]).all()  # right foot ahead of the left one, every time
+
+
+def test_the_mirror_swaps_the_legs():
+    positions = torch.arange(18.0).reshape(2, 9)
+    mirror = benv.mirrored(positions)
+    assert mirror[0].tolist() == [0, 1, 2, 6, 7, 8, 3, 4, 5]
+    assert torch.equal(benv.mirrored(mirror), positions)  # twice: back to the start
+    forward, height = benv.feet_of(positions)
+    mirror_forward, mirror_height = benv.feet_of(mirror)
+    assert torch.allclose(mirror_forward, forward.flip(1)) and torch.allclose(mirror_height, height.flip(1))
+
+
+def test_without_mirror_the_starts_are_those_of_the_lesson():
+    # The drawing of the lesson, written again: no number more is drawn at 0.
+    random = torch.randn(500, 7, generator=torch.Generator().manual_seed(5))
+    expected = torch.zeros(500, 9)
+    expected[:, benv.PITCH] = benv.START_PITCH_SPREAD * random[:, 0]
+    expected[:, benv.JOINTS] = torch.tensor(benv.START_JOINTS) + benv.START_JOINTS_SPREAD * random[:, 1:]
+    for starts in (benv.draw_starts(500, torch.Generator().manual_seed(5)),
+                   benv.draw_starts(500, torch.Generator().manual_seed(5), mirror_share=0.0)):
+        assert torch.equal(starts, expected)
+
+
+def test_a_share_of_the_starts_can_be_mirrored():
+    plain = benv.draw_starts(20_000, torch.Generator().manual_seed(0))
+    all_mirrored = benv.draw_starts(20_000, torch.Generator().manual_seed(0), mirror_share=1.0)
+    assert torch.equal(all_mirrored, benv.mirrored(plain))  # the same numbers, legs swapped
+    half = benv.draw_starts(20_000, torch.Generator().manual_seed(0), mirror_share=0.5)
+    forward, _ = benv.feet_of(half)
+    left_in_front = (forward[:, 0] > forward[:, 1]).float().mean().item()
+    assert 0.48 < left_in_front < 0.52
+    again = benv.draw_starts(20_000, torch.Generator().manual_seed(0), mirror_share=0.5)
+    assert torch.equal(half, again)
+    # Each start is either the plain one or its mirror.
+    assert ((half == plain).all(1) | (half == benv.mirrored(plain)).all(1)).all()
+
+
+@pytest.mark.parametrize("share, message", [
+    (-0.1, "mirror_share must be between 0 and 1"),
+    (1.5, "mirror_share must be between 0 and 1"),
+    (math.nan, "mirror_share must be a finite number"),
+    (True, "mirror_share must be a number"),
+])
+def test_impossible_start_settings_are_refused(share, message):
+    with pytest.raises(ValueError, match=message):
+        benv.StartSettings(mirror_share=share).check()
+    benv.StartSettings(mirror_share=0.0).check()
+    benv.StartSettings(mirror_share=1.0).check()
 
 
 def test_missing_model_gives_a_clear_message(tmp_path):
@@ -454,6 +538,20 @@ def test_impossible_settings_stop_the_environment(gpu):
         benv.BipedEnv(1, fall=benv.FallSettings(fall_steps=0))
     with pytest.raises(ValueError, match="order_cost cannot be negative"):
         benv.BipedEnv(1, reward=benv.RewardSettings(order_cost=-1.0))
+    with pytest.raises(ValueError, match="mirror_share must be between 0 and 1"):
+        benv.BipedEnv(1, start=benv.StartSettings(mirror_share=2.0))
+
+
+@pytest.mark.heavy
+def test_the_environment_can_start_mirrored(gpu):
+    env = benv.BipedEnv(64, start=benv.StartSettings(mirror_share=1.0))
+    forward, _ = benv.feet_of(env.positions)
+    assert (forward[:, 0] > forward[:, 1]).all()  # every left foot in front
+    env.reset()
+    forward, _ = benv.feet_of(env.positions)
+    assert (forward[:, 0] > forward[:, 1]).all()
+    forward, _ = benv.feet_of(benv.BipedEnv(64).positions)
+    assert (forward[:, 1] > forward[:, 0]).all()  # the lesson: right foot in front
 
 
 @pytest.mark.heavy

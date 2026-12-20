@@ -298,7 +298,8 @@ def test_a_diverged_simulation_makes_the_evaluation_worthless(robots):
 
 # The measures of a good walk; each case below changes one of them.
 WALK = {"speed": 0.8, "tilt": 2.0, "largest_tilt": 8.0, "height": 0.94, "left_steps_per_second": 0.9,
-        "right_steps_per_second": 1.0, "sliding": 0.05, "both_feet_up": 0.0}
+        "right_steps_per_second": 1.0, "steps_per_second": 1.9, "left_length": 0.4, "right_length": 0.42,
+        "left_duration": 0.5, "right_duration": 0.52, "sliding": 0.05, "both_feet_up": 0.0}
 
 
 @pytest.mark.parametrize("behaviour, fell, change, expected", [
@@ -314,6 +315,18 @@ WALK = {"speed": 0.8, "tilt": 2.0, "largest_tilt": 8.0, "height": 0.94, "left_st
     ("walk", False, {"left_steps_per_second": 0.3}, "failure (a foot makes 0.30 steps/s, fewer than 0.5)"),
     ("walk", False, {"left_steps_per_second": 0.6}, "failure (the feet do not alternate: 0.60 and 1.00 steps/s)"),
     ("walk", False, {"sliding": 0.2}, "failure (slides 0.20 m/s, more than 0.1)"),
+    ("walk", False, {"left_length": 0.2}, "failure (the steps of the left foot are 0.20 m, shorter than 0.25)"),
+    ("walk", False, {"right_length": float("nan")}, "failure (the steps of the right foot are nan m, shorter than 0.25)"),
+    ("walk", False, {"steps_per_second": 3.5}, "failure (3.5 steps/s, more than 3)"),
+    ("walk", False, {"left_length": 0.32}, "failure (the steps of the two feet differ in length: 0.32 and 0.42 m, less than 80 %)"),
+    ("walk", False, {"left_length": 0.34}, "success"),  # 81 %
+    ("walk", False, {"left_duration": 0.29, "right_duration": 0.49},
+     "failure (the steps of the two feet differ in duration: 0.29 and 0.49 s, less than 80 %)"),  # try 4
+    ("walk", False, {"left_duration": 0.45, "right_duration": 0.5}, "success"),
+    # The trot on the spot of try 3 (galerie-comportements.md): long enough for the old numbers, not now.
+    ("walk", False, {"speed": 0.75, "height": 0.88, "left_steps_per_second": 3.07, "right_steps_per_second": 3.07,
+                     "steps_per_second": 6.13, "left_length": 0.12, "right_length": 0.12, "sliding": 0.01},
+     "failure (the steps of the left foot are 0.12 m, shorter than 0.25)"),
     ("walk", False, {"both_feet_up": 0.08}, "failure (both feet in the air 8 % of the time, more than 5 %)"),
     ("fall", True, {}, "success"),
     ("fall", False, {}, "failure (did not fall)"),
