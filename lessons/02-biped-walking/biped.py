@@ -555,6 +555,7 @@ REWARD_HELP = {
     "pause_gap": "m: a step pays nothing if, since the last step, both feet stood on the ground this close; 0: off",
     "pause_cost": "points lost for each second with both feet on the ground, side by side",
     "pause_width": "m: feet closer than this, forward, are side by side (for pause_cost)",
+    "flight_points": "points for each second with both feet in the air, as in a run",
     "lift_points": "points for each second with one foot in the air and the other on the ground",
     "lift_height": "m: a foot higher than this is in the air",
     "longest_lift": "s: a foot in the air longer than this brings nothing more",

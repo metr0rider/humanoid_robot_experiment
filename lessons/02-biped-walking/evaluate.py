@@ -86,7 +86,8 @@ LIKENESS = 0.9  # a walk: the steps of one foot are at least this share of those
 MOST_IN_AIR = 0.05  # share of the time with both feet in the air, at most, for a walk
 MOST_TOGETHER = 0.10  # share of the time with the feet side by side on the ground, at most, for a walk
 STILL_SPEED, STILL_HEIGHT = 0.1, 0.90  # standing still: slower than this both ways, and this high
-LIMP = 0.5  # a limp: one foot makes less than this share of the steps of the other
+LIMP = 0.5  # a limp: one foot makes less than this share of the steps of the other...
+LIMP_LIKENESS = 0.7  # ...or steps shorter or quicker than this share of those of the other
 RUN_SPEED, RUN_HEIGHT, RUN_IN_AIR = 1.3, 0.80, 0.10  # m/s at least, height at least, share in the air at least
 DEVICE = "cuda"  # where the policy computes: the GPU, as the robots
 
@@ -457,7 +458,17 @@ def judge_limp(values: dict[str, float]) -> str | None:
     fewer, more = steps_of(values)
     return first_of(walking_speed(values), upright(values),
                     f"a foot makes {more:.2f} steps/s, fewer than {FEWEST_STEPS:g}" if more < FEWEST_STEPS else None,
-                    f"no limp: {fewer:.2f} and {more:.2f} steps/s" if fewer >= LIMP * more else None)
+                    None if fewer < LIMP * more or unlike_steps(values) else
+                    f"no limp: {fewer:.2f} and {more:.2f} steps/s, steps alike at {100 * LIMP_LIKENESS:.0f} % at least")
+
+
+def unlike_steps(values: dict[str, float]) -> bool:
+    """True if the steps of one foot are clearly shorter or quicker than those of the other: a limp."""
+    for measure in "length", "duration":
+        left, right = values[f"left_{measure}"], values[f"right_{measure}"]
+        if min(left, right) < LIMP_LIKENESS * max(left, right):  # nan (no complete step): False
+            return True
+    return False
 
 
 def judge_run(values: dict[str, float]) -> str | None:
@@ -484,7 +495,8 @@ BEHAVIOURS = {
                       "alike steps of both feet, no stop feet together, no sliding", judge_walk),
     "fall": Behaviour("falls before the end of the 16 s", lambda values: None, falls=True),
     "stand": Behaviour("no fall, slower than 0.1 m/s both ways, upright and high", judge_stand),
-    "limp": Behaviour("no fall, 0.5 to 1.0 m/s, upright, one foot makes less than half of the steps of the other",
+    "limp": Behaviour("no fall, 0.5 to 1.0 m/s, upright, one foot makes less than half of the steps of the other "
+                      "or steps shorter or quicker than 70 % of those of the other",
                       judge_limp),
     "run": Behaviour("no fall, 1.3 m/s or more, upright, alternating feet, both feet in the air 10 % of the time",
                      judge_run),

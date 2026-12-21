@@ -1,0 +1,15 @@
+Weights: ../../documentation/features/galerie-comportements/pause-cost/seed1.at02.npz
+Simulated with MuJoCo Warp (GPU), policy without noise
+  seed 0: fell after 1.6 s | 0.36 m/s | height 0.95 | tilt 3.8 deg (20.8 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 33 -> failure (fell)
+  seed 1: fell after 1.9 s | 0.31 m/s | height 0.96 | tilt 3.5 deg (21.5 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 38 -> failure (fell)
+  seed 2: fell after 1.5 s | 0.39 m/s | height 0.95 | tilt 4.0 deg (20.3 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 30 -> failure (fell)
+  seed 3: fell after 1.7 s | 0.34 m/s | height 0.95 | tilt 3.7 deg (21.2 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 35 -> failure (fell)
+  seed 4: fell after 1.7 s | -0.38 m/s | height 0.96 | tilt 7.8 deg (29.8 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.01 m/s | both feet up 0 % | feet together 100 % | return 17 -> failure (fell)
+  seed 5: fell after 2.6 s | -0.24 m/s | height 0.97 | tilt 5.2 deg (29.3 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.01 m/s | both feet up 0 % | feet together 100 % | return 36 -> failure (fell)
+  seed 6: fell after 1.5 s | -0.42 m/s | height 0.95 | tilt 8.7 deg (29.3 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.01 m/s | both feet up 0 % | feet together 100 % | return 13 -> failure (fell)
+  seed 7: fell after 1.6 s | 0.35 m/s | height 0.95 | tilt 3.8 deg (20.8 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 34 -> failure (fell)
+  seed 8: fell after 2.1 s | -0.31 m/s | height 0.97 | tilt 6.1 deg (29.4 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.01 m/s | both feet up 0 % | feet together 100 % | return 25 -> failure (fell)
+  seed 9: fell after 1.5 s | 0.39 m/s | height 0.95 | tilt 4.1 deg (20.6 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 31 -> failure (fell)
+Seeds 0 to 9: 0/10 successes, 10 falls; mean: 0.08 m/s | height 0.96 | tilt 5.1 deg (24.3 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 29
+Seeds 100 to 199: 0/100 successes, 100 falls; mean: 0.02 m/s | height 0.95 | tilt 5.5 deg (25.4 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.01 m/s | both feet up 0 % | feet together 100 % | return 27
+Goal of the behaviour walk (no fall, 0.5 to 1.0 m/s, upright, alternating feet of 0.25 m at least, 3 steps/s at most, alike steps of both feet, no stop feet together, no sliding; 9/10 and at least 90/100): not reached

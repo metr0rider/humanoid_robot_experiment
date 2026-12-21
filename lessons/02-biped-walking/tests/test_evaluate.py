@@ -362,7 +362,16 @@ WALK = {"speed": 0.8, "tilt": 2.0, "largest_tilt": 8.0, "height": 0.94, "left_st
     ("stand", True, {"speed": 0.0}, "failure (fell)"),
     ("limp", False, {"left_steps_per_second": 0.0}, "success"),
     ("limp", False, {"left_steps_per_second": 0.4}, "success"),
-    ("limp", False, {}, "failure (no limp: 0.90 and 1.00 steps/s)"),
+    ("limp", False, {}, "failure (no limp: 0.90 and 1.00 steps/s, steps alike at 70 % at least)"),
+    # Try 5 (galerie-comportements.md): as many steps of both feet, but half as long and half as slow.
+    ("limp", False, {"left_length": 0.20, "right_length": 0.40, "left_duration": 0.27, "right_duration": 0.59},
+     "success"),
+    ("limp", False, {"left_duration": 0.29, "right_duration": 0.49}, "success"),  # try 4: 59 %
+    ("limp", False, {"left_length": 0.28, "right_length": 0.42}, "success"),  # 67 %
+    ("limp", False, {"left_length": 0.30, "right_length": 0.42},
+     "failure (no limp: 0.90 and 1.00 steps/s, steps alike at 70 % at least)"),  # 71 %
+    ("limp", False, {"left_length": float("nan"), "right_length": float("nan")},
+     "failure (no limp: 0.90 and 1.00 steps/s, steps alike at 70 % at least)"),
     ("limp", False, {"left_steps_per_second": 0.0, "right_steps_per_second": 0.0},
      "failure (a foot makes 0.00 steps/s, fewer than 0.5)"),
     ("limp", False, {"left_steps_per_second": 0.0, "speed": 1.6}, "failure (faster than 1.0 m/s)"),

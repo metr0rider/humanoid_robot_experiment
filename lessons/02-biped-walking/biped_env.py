@@ -97,6 +97,7 @@ class RewardSettings:
     pause_cost: float = 0.0  # points lost for each second with both feet on the ground, side by side
     pause_width: float = 0.10  # m: feet closer than this, forward, are side by side (for pause_cost)
     lift_points: float = 0.0  # points for each second with one foot in the air and the other on the ground
+    flight_points: float = 0.0  # points for each second with both feet in the air, as in a run
     lift_height: float = 0.03  # m: a foot higher than this is in the air
     longest_lift: float = 0.5  # s: a foot in the air longer than this brings nothing more
     symmetry_cost: float = 0.0  # cost of a step unlike the previous one, in length and in duration
@@ -105,7 +106,8 @@ class RewardSettings:
         """Stop with ValueError if a setting is impossible."""
         check_numbers(self)
         for name in ("pitch_strictness", "height_strictness", "order_cost", "rocking_cost", "symmetry_cost",
-                     "target_points", "target_speed", "step_lift", "pause_gap", "pause_cost"):
+                     "target_points", "target_speed", "step_lift", "pause_gap", "pause_cost",
+                     "flight_points"):
             if getattr(self, name) < 0:
                 raise ValueError(f"{name} cannot be negative, not {getattr(self, name)}: 0 switches it off.")
         for name in "step_gap", "lift_height", "longest_lift", "target_width", "pause_width":
@@ -377,7 +379,7 @@ def gait_reward(gait: Gait, forward: torch.Tensor, height: torch.Tensor,
                 settings: RewardSettings = RewardSettings()) -> tuple[torch.Tensor, Gait]:
     """The points of the walk for one action, and the memory that follows.
 
-    forward and height: where the feet are now (see feet_of). Four terms,
+    forward and height: where the feet are now (see feet_of). Five terms,
     each one switched off by 0:
     - a step: the foot that was behind passes in front by at least step_gap.
       The first foot that goes in front also counts. Moving the feet by a few
@@ -392,6 +394,9 @@ def gait_reward(gait: Gait, forward: torch.Tensor, height: torch.Tensor,
     - a lift: one foot in the air, the other on the ground, paid for each
       second, during longest_lift seconds at most. Both feet in the air is a
       jump: nothing;
+    - a flight: both feet in the air, as between two strides of a run, paid
+      for each second with flight_points, during longest_lift seconds at most
+      (the feet must come down);
     - symmetry: when a step ends, it is compared with the previous one, made
       by the other foot. Their difference in length (widest gap between the
       feet) and in duration, each divided by their mean, costs symmetry_cost.
@@ -433,8 +438,11 @@ def gait_reward(gait: Gait, forward: torch.Tensor, height: torch.Tensor,
         stopped = ((gap.abs() < s.pause_width) & ~up.any(dim=1)).float()
     one_foot_up = up[:, 0] ^ up[:, 1]  # ^: one or the other, not both
     lifted = one_foot_up & (air_time.max(dim=1).values <= s.longest_lift + 1e-6)
+    flying = 0.0
+    if s.flight_points:  # off: not even computed
+        flying = (up.all(dim=1) & (air_time.min(dim=1).values <= s.longest_lift + 1e-6)).float()
 
-    score = (s.step_points * paid + s.lift_points * ACTION_SECONDS * lifted
+    score = (s.step_points * paid + s.lift_points * ACTION_SECONDS * lifted + s.flight_points * ACTION_SECONDS * flying
              - s.symmetry_cost * symmetry - s.pause_cost * ACTION_SECONDS * stopped)
     memory = Gait(
         ahead=torch.where(stepped, now, gait.ahead),

@@ -217,6 +217,7 @@ def test_each_fall_setting_changes_the_fall():
     (benv.RewardSettings(step_lift=-0.1), "step_lift cannot be negative"),
     (benv.RewardSettings(pause_gap=-0.1), "pause_gap cannot be negative"),
     (benv.RewardSettings(pause_cost=-1.0), "pause_cost cannot be negative"),
+    (benv.RewardSettings(flight_points=-1.0), "flight_points cannot be negative"),
     (benv.RewardSettings(pause_width=0.0), "pause_width must be above 0"),
     (benv.RewardSettings(step_lift=math.inf), "step_lift must be a finite number"),
     (benv.RewardSettings(target_speed=-0.5), "target_speed cannot be negative"),
@@ -440,6 +441,21 @@ def test_a_stop_feet_together_can_cost():
     assert sum(walk([0.0] * 50, [(0.05, 0.0)] * 50, pause_cost=5.0)[0]) == 0
     # The width follows the setting: 15 cm apart are side by side with 0.2.
     assert sum(walk([0.15] * 50, None, pause_cost=5.0, pause_width=0.2)[0]) == pytest.approx(-5.0)
+
+
+def test_both_feet_in_the_air_can_pay():
+    # A run: 10 actions both feet up, then 10 with one foot down, five times.
+    stride = [(0.05, 0.05)] * 10 + [(0.0, 0.05)] * 10
+    # Off by default.
+    assert sum(walk([0.0] * 100, stride * 5)[0]) == 0
+    # On: 50 actions in flight, 0.02 s each, at 5 points per second: 5 points; one foot up pays nothing.
+    assert sum(walk([0.0] * 100, stride * 5, flight_points=5.0)[0]) == pytest.approx(5.0)
+    assert sum(walk([0.0] * 100, [(0.0, 0.05)] * 100, flight_points=5.0)[0]) == 0
+    assert sum(walk([0.0] * 100, None, flight_points=5.0)[0]) == 0
+    # The feet must come down: 1 s in the air pays only the first longest_lift seconds (0.5 s: 2.5 points).
+    assert sum(walk([0.0] * 50, [(0.05, 0.05)] * 50, flight_points=5.0)[0]) == pytest.approx(2.5)
+    # Higher than lift_height only: 2 cm is still on the ground.
+    assert sum(walk([0.0] * 100, [(0.02, 0.02)] * 100, flight_points=5.0)[0]) == 0
 
 
 def test_a_step_can_ask_for_a_lifted_foot():

@@ -1,0 +1,15 @@
+Weights: ../../documentation/features/galerie-comportements/pause-cost/seed1.at25.npz
+Simulated with MuJoCo Warp (GPU), policy without noise
+  seed 0: 16 s | 0.79 m/s | height 0.90 | tilt 1.9 deg (6.1 at most) | 1.81 steps/s (left 0.94 of 0.42 m 0.54 s, right 0.88 of 0.42 m 0.54 s) | sliding 0.01 m/s | both feet up 0 % | feet together 3 % | return 2018 -> failure (did not fall)
+  seed 1: 16 s | 0.79 m/s | height 0.90 | tilt 1.9 deg (6.2 at most) | 1.81 steps/s (left 0.94 of 0.42 m 0.55 s, right 0.88 of 0.42 m 0.53 s) | sliding 0.01 m/s | both feet up 0 % | feet together 3 % | return 2019 -> failure (did not fall)
+  seed 2: 16 s | 0.79 m/s | height 0.90 | tilt 1.9 deg (6.4 at most) | 1.88 steps/s (left 0.94 of 0.42 m 0.53 s, right 0.94 of 0.42 m 0.53 s) | sliding 0.01 m/s | both feet up 0 % | feet together 3 % | return 2016 -> failure (did not fall)
+  seed 3: 16 s | 0.79 m/s | height 0.90 | tilt 2.0 deg (6.5 at most) | 1.88 steps/s (left 0.94 of 0.42 m 0.53 s, right 0.94 of 0.42 m 0.54 s) | sliding 0.01 m/s | both feet up 0 % | feet together 3 % | return 2011 -> failure (did not fall)
+  seed 4: 16 s | 0.79 m/s | height 0.91 | tilt 2.0 deg (7.6 at most) | 1.81 steps/s (left 0.94 of 0.42 m 0.54 s, right 0.88 of 0.42 m 0.53 s) | sliding 0.01 m/s | both feet up 0 % | feet together 4 % | return 2015 -> failure (did not fall)
+  seed 5: 16 s | 0.78 m/s | height 0.90 | tilt 1.9 deg (7.1 at most) | 1.81 steps/s (left 0.94 of 0.42 m 0.54 s, right 0.88 of 0.42 m 0.53 s) | sliding 0.01 m/s | both feet up 0 % | feet together 4 % | return 2009 -> failure (did not fall)
+  seed 6: 16 s | 0.79 m/s | height 0.91 | tilt 2.0 deg (8.3 at most) | 1.81 steps/s (left 0.88 of 0.42 m 0.53 s, right 0.94 of 0.42 m 0.54 s) | sliding 0.02 m/s | both feet up 0 % | feet together 1 % | return 1994 -> failure (did not fall)
+  seed 7: 16 s | 0.79 m/s | height 0.91 | tilt 1.9 deg (5.7 at most) | 1.88 steps/s (left 0.94 of 0.42 m 0.54 s, right 0.94 of 0.42 m 0.53 s) | sliding 0.01 m/s | both feet up 0 % | feet together 3 % | return 2020 -> failure (did not fall)
+  seed 8: 16 s | 0.79 m/s | height 0.90 | tilt 1.9 deg (6.2 at most) | 1.88 steps/s (left 0.94 of 0.42 m 0.53 s, right 0.94 of 0.42 m 0.54 s) | sliding 0.01 m/s | both feet up 0 % | feet together 3 % | return 2016 -> failure (did not fall)
+  seed 9: 16 s | 0.79 m/s | height 0.90 | tilt 2.0 deg (6.6 at most) | 1.81 steps/s (left 0.94 of 0.42 m 0.54 s, right 0.88 of 0.42 m 0.54 s) | sliding 0.01 m/s | both feet up 0 % | feet together 3 % | return 2015 -> failure (did not fall)
+Seeds 0 to 9: 0/10 successes, 0 falls; mean: 0.79 m/s | height 0.90 | tilt 1.9 deg (6.7 at most) | 1.84 steps/s (left 0.93 of 0.42 m 0.54 s, right 0.91 of 0.42 m 0.53 s) | sliding 0.01 m/s | both feet up 0 % | feet together 3 % | return 2013
+Seeds 100 to 199: 0/100 successes, 0 falls; mean: 0.79 m/s | height 0.90 | tilt 1.9 deg (6.5 at most) | 1.84 steps/s (left 0.94 of 0.42 m 0.54 s, right 0.90 of 0.42 m 0.53 s) | sliding 0.01 m/s | both feet up 0 % | feet together 3 % | return 2015
+Goal of the behaviour fall (falls before the end of the 16 s; 9/10 and at least 90/100): not reached

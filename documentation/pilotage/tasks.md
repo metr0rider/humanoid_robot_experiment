@@ -14,10 +14,10 @@
   - [x] 3. Target speed in the reward, off by default
   - [x] 4. Sliding, baseline, `--behaviour`; numbers approved by Antoine
   - [x] 5. `walk`
-  - [ ] 6. `fall`
-  - [ ] 7. `stand`
-  - [ ] 8. `limp`
-  - [ ] 9. `run`
+  - [x] 6. `fall`
+  - [x] 7. `stand`
+  - [x] 8. `limp`
+  - [x] 9. `run`
   - [ ] 10. Three final seeds of each preset, GIFs
   - [ ] 11. Documentation and checks
 
