@@ -215,6 +215,9 @@ def test_each_fall_setting_changes_the_fall():
     (benv.RewardSettings(longest_lift=0.0), "longest_lift must be above 0"),
     (benv.RewardSettings(target_points=-1.0), "target_points cannot be negative"),
     (benv.RewardSettings(step_lift=-0.1), "step_lift cannot be negative"),
+    (benv.RewardSettings(pause_gap=-0.1), "pause_gap cannot be negative"),
+    (benv.RewardSettings(pause_cost=-1.0), "pause_cost cannot be negative"),
+    (benv.RewardSettings(pause_width=0.0), "pause_width must be above 0"),
     (benv.RewardSettings(step_lift=math.inf), "step_lift must be a finite number"),
     (benv.RewardSettings(target_speed=-0.5), "target_speed cannot be negative"),
     (benv.RewardSettings(target_width=0.0), "target_width must be above 0"),
@@ -385,6 +388,60 @@ def lifted(count, actions, feet=(0, 1)):
     return [tuple(h) for h in heights]
 
 
+def step_together(count, pause):
+    """The step, feet together, step of try 9: each step from 0.3 m on one side to 0.3 m on the other, with
+    `pause` actions with the feet side by side between them; the foot that moves is in the air during the
+    5 actions before and the 5 actions after the beginning of its step, on the ground the rest of the time."""
+    gaps, starts = [], []
+    for n in range(count):
+        starts.append(len(gaps))
+        gaps += [0.3 if n % 2 == 0 else -0.3] * 20 + [0.0] * pause
+    heights = [(0.0, 0.0)] * len(gaps)
+    for start in starts[1:]:
+        for i in range(start - 5, start + 5):
+            heights[i] = (0.05, 0.0)
+    return gaps, heights
+
+
+def test_a_step_after_a_stop_feet_together_can_pay_nothing():
+    flowing, flowing_up = step_together(8, pause=0)
+    stopping, stopping_up = step_together(8, pause=10)
+    # Off by default: a stop changes nothing.
+    assert sum(walk(stopping, stopping_up, step_points=1.0)[0]) == 8
+    # On: a foot that passes the other in one move pays; a stop feet together on the ground cancels the step.
+    assert sum(walk(flowing, flowing_up, step_points=1.0, pause_gap=0.1)[0]) == 8
+    assert sum(walk(stopping, stopping_up, step_points=1.0, pause_gap=0.1)[0]) == 1  # the first one, before any stop
+    # Feet side by side, but one of them in the air: not a stop.
+    lifted_stop = [(0.05, 0.0) if gap == 0.0 else up for gap, up in zip(stopping, stopping_up, strict=True)]
+    assert sum(walk(stopping, lifted_stop, step_points=1.0, pause_gap=0.1)[0]) == 8
+    # Feet 15 cm apart are not side by side with pause_gap 0.1, but are with 0.2 (step_gap 0.25: not a step either).
+    apart = [0.15 * (1 if g == 0.0 else 0) + g for g in stopping]
+    assert sum(walk(apart, stopping_up, step_points=1.0, step_gap=0.25, pause_gap=0.1)[0]) == 8
+    assert sum(walk(apart, stopping_up, step_points=1.0, step_gap=0.25, pause_gap=0.2)[0]) == 1
+    # The stop is forgotten at each step: one stop cancels only the step that follows it.
+    once = stopping[:30] + flowing[20:]
+    once_up = stopping_up[:30] + flowing_up[20:]
+    assert sum(walk(once, once_up, step_points=1.0, pause_gap=0.1)[0]) == 7
+
+
+def test_a_stop_feet_together_can_cost():
+    stopping, stopping_up = step_together(8, pause=10)
+    flowing, flowing_up = step_together(8, pause=0)
+    # Off by default.
+    assert sum(walk(stopping, stopping_up)[0]) == 0
+    # 45 actions feet together on the ground (7 stops of 5, the foot up the 5 others, then a last stop of 10),
+    # at 5 points per second: 4.5 points; every step still pays.
+    points, _ = walk(stopping, stopping_up, pause_cost=5.0)
+    assert sum(points) == pytest.approx(-4.5)
+    assert sum(walk(stopping, stopping_up, pause_cost=5.0, step_points=1.0)[0]) == pytest.approx(8 - 4.5)
+    # A foot that passes the other in one move, or feet apart, or a foot in the air: nothing to pay.
+    assert sum(walk(flowing, flowing_up, pause_cost=5.0)[0]) == 0
+    assert sum(walk([0.15] * 50, None, pause_cost=5.0)[0]) == 0
+    assert sum(walk([0.0] * 50, [(0.05, 0.0)] * 50, pause_cost=5.0)[0]) == 0
+    # The width follows the setting: 15 cm apart are side by side with 0.2.
+    assert sum(walk([0.15] * 50, None, pause_cost=5.0, pause_width=0.2)[0]) == pytest.approx(-5.0)
+
+
 def test_a_step_can_ask_for_a_lifted_foot():
     gaps = steps(*[(0.3, 25)] * 8)
     # Without step_lift, every step pays, lifted or not.
@@ -403,7 +460,9 @@ def test_a_step_can_ask_for_a_lifted_foot():
 
 
 def test_a_new_episode_forgets_the_steps():
-    _, gait = walk(swing(0.3, 25, 4) + [0.06] * 3, [(0.05, 0.0)] * 103)
+    # Ends with a short stop feet together on the ground, then the left foot up again: every memory is used.
+    _, gait = walk(swing(0.3, 25, 4) + [0.06] * 3, [(0.05, 0.0)] * 100 + [(0.0, 0.0)] * 2 + [(0.05, 0.0)],
+                   pause_gap=0.1)
     assert all(memory.abs().sum() > 0 for memory in vars(gait).values())
     gait.forget(torch.tensor([True]))
     assert all((memory == 0).all() for memory in vars(gait).values())
@@ -483,6 +542,59 @@ def test_impossible_start_settings_are_refused(share, message):
         benv.StartSettings(mirror_share=share).check()
     benv.StartSettings(mirror_share=0.0).check()
     benv.StartSettings(mirror_share=1.0).check()
+
+
+def test_the_mirror_of_an_observation_and_of_an_action():
+    obs, action = torch.arange(34.0).reshape(2, 17), torch.arange(6.0)
+    assert benv.mirror_obs(obs)[0].tolist() == [0, 1, 2, 3, 4, 8, 9, 10, 5, 6, 7, 14, 15, 16, 11, 12, 13]
+    assert benv.mirror_action(action).tolist() == [3, 4, 5, 0, 1, 2]
+    assert torch.equal(benv.mirror_obs(benv.mirror_obs(obs)), obs)  # twice: back to the start
+    assert torch.equal(benv.mirror_action(benv.mirror_action(action)), action)
+
+
+def test_the_mirrored_robot_is_seen_as_the_mirror_of_its_observation():
+    generator = torch.Generator().manual_seed(1)
+    positions, speeds = torch.randn(50, 9, generator=generator), torch.randn(50, 9, generator=generator)
+    assert torch.equal(benv.observe(benv.mirrored(positions), benv.mirrored(speeds)),
+                       benv.mirror_obs(benv.observe(positions, speeds)))
+
+
+def test_the_mirror_swaps_the_joints_and_motors_named_left_and_right():
+    model = benv.load_model()
+    name = lambda kind, i: mujoco.mj_id2name(model, kind, i)  # noqa: E731
+    first_joint = int(model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, "left_hip")])
+    for i in range(model.njnt):
+        joint = name(mujoco.mjtObj.mjOBJ_JOINT, i)
+        if joint.startswith("left_"):
+            j = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, "right_" + joint[5:])
+            left, right = int(model.jnt_qposadr[i]) - first_joint, int(model.jnt_qposadr[j]) - first_joint
+            assert benv.MIRROR_ACTION[left] == right and benv.MIRROR_ACTION[right] == left, joint
+            # Its angle and its speed in the observation.
+            for column in benv.PELVIS_NUMBERS, benv.PELVIS_NUMBERS + benv.ACTION_DIM:
+                assert benv.MIRROR_OBS[column + left] == column + right, joint
+    for k in range(model.nu):
+        motor = name(mujoco.mjtObj.mjOBJ_ACTUATOR, k)
+        other = motor.replace("left_", "right_") if motor.startswith("left_") else motor.replace("right_", "left_")
+        assert benv.MIRROR_ACTION[k] == mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, other), motor
+        assert name(mujoco.mjtObj.mjOBJ_JOINT, model.actuator_trnid[k, 0]) == motor  # the motor of its joint
+
+
+def test_the_physics_of_the_robot_is_symmetric():
+    model = benv.load_model()
+    plain, mirror = mujoco.MjData(model), mujoco.MjData(model)
+    start = benv.episode_start(3)
+    benv.put_at(model, plain, start)
+    benv.put_at(model, mirror, benv.mirrored(start[None])[0])
+    generator = torch.Generator().manual_seed(0)
+    for _ in range(50):  # 1 s
+        orders = torch.rand(6, generator=generator, dtype=torch.float64) * 2 - 1
+        plain.ctrl[:] = orders.numpy()
+        mirror.ctrl[:] = benv.mirror_action(orders).numpy()
+        for _ in range(benv.PHYSICS_STEPS):
+            mujoco.mj_step(model, plain)
+            mujoco.mj_step(model, mirror)
+    back = benv.mirrored(torch.tensor(mirror.qpos)[None])[0].numpy()
+    assert np.abs(plain.qpos - back).max() < 1e-9  # measured: 2e-14
 
 
 def test_missing_model_gives_a_clear_message(tmp_path):
@@ -864,3 +976,17 @@ def test_the_seed_decides_the_starts(gpu):
     before = first.positions.clone()
     first.reset()
     assert not torch.equal(first.positions, before)
+
+
+@pytest.mark.heavy
+def test_the_physics_of_the_gpu_is_symmetric(gpu):
+    env = benv.BipedEnv(2)
+    start = benv.episode_start(3)
+    env.reset_to(torch.stack([start, benv.mirrored(start[None])[0]]).cuda())
+    generator = torch.Generator(device="cuda").manual_seed(0)
+    for _ in range(25):  # 0.5 s, short enough that no robot falls and starts again
+        action = 0.5 * torch.randn(1, 6, generator=generator, device="cuda")
+        env.step(torch.cat([action, benv.mirror_action(action)]))
+    assert (env.steps == 25).all()
+    gap = (env.positions[0] - benv.mirrored(env.positions[1:])[0]).abs().max().item()
+    assert gap < 1e-3

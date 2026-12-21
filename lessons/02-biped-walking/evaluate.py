@@ -37,7 +37,10 @@ The measures of an episode, from the state of the robot before each action:
   touches the ground (under 5 mm, now and one action before), m/s: a foot
   that rolls on its toe, or swings just above the ground, does not slide;
 - share of the time with both feet in the air, bounces shorter than 0.04 s
-  aside: running has some, walking none.
+  aside: running has some, walking none;
+- share of the time with the feet side by side (closer than 0.10 m, forward)
+  and both on the ground: a walk that stops feet together between its steps
+  has some, a walk whose foot passes the other in one move none.
 
 The numbers that decide what a step, a lifted foot, a contact or a bounce is
 were set with the first measures of trained robots
@@ -79,8 +82,9 @@ FEWEST_STEPS = 0.5  # steps per second of each foot, at least, to walk
 ALTERNATION = 0.7  # the foot that steps less makes at least this share of the steps of the other
 MOST_SLIDING = 0.10  # m/s at most
 SHORTEST_STEP, MOST_STEPS = 0.25, 3.0  # a walk: steps of 0.25 m at least for each foot, 3 per second at most
-LIKENESS = 0.8  # a walk: the steps of one foot are at least this share of those of the other, in length and duration
+LIKENESS = 0.9  # a walk: the steps of one foot are at least this share of those of the other, in length and duration
 MOST_IN_AIR = 0.05  # share of the time with both feet in the air, at most, for a walk
+MOST_TOGETHER = 0.10  # share of the time with the feet side by side on the ground, at most, for a walk
 STILL_SPEED, STILL_HEIGHT = 0.1, 0.90  # standing still: slower than this both ways, and this high
 LIMP = 0.5  # a limp: one foot makes less than this share of the steps of the other
 RUN_SPEED, RUN_HEIGHT, RUN_IN_AIR = 1.3, 0.80, 0.10  # m/s at least, height at least, share in the air at least
@@ -214,6 +218,18 @@ def sliding_of(forward: torch.Tensor, height: torch.Tensor, valid: torch.Tensor)
     return torch.where(both, moved, 0).sum(dim=(0, 2)) / both.sum(dim=(0, 2)).clamp(min=1)
 
 
+def together_of(forward: torch.Tensor, height: torch.Tensor, valid: torch.Tensor) -> torch.Tensor:
+    """The share of the actions of each episode with the feet side by side and both on the ground.
+
+    forward, height: the feet (see biped_env.feet_of), shape (actions, episodes, 2).
+    Side by side: closer than STEP_GAP forward, the gap under which no step counts.
+    """
+    side_by_side = (forward[..., 0] - forward[..., 1]).abs() < STEP_GAP
+    down = (height <= LIFT_HEIGHT).all(dim=-1)
+    together = side_by_side & down & valid
+    return together.sum(dim=0) / valid.sum(dim=0).clamp(min=1)
+
+
 def measure(positions: torch.Tensor, valid: torch.Tensor) -> dict[str, torch.Tensor]:
     """Every measure of each episode (see the top of this file), on the CPU.
 
@@ -226,7 +242,7 @@ def measure(positions: torch.Tensor, valid: torch.Tensor) -> dict[str, torch.Ten
     forward, height = forward.reshape(actions, episodes, 2), height.reshape(actions, episodes, 2)
     corner_x, corner_z = (value.reshape(actions, episodes, 4) for value in benv.sole_corners(positions.reshape(-1, 9)))
     return (body_measures(positions, valid) | gait_measures(forward, height, valid)
-            | {"sliding": sliding_of(corner_x, corner_z, valid)})
+            | {"sliding": sliding_of(corner_x, corner_z, valid), "feet_together": together_of(forward, height, valid)})
 
 
 def mean_of(values: torch.Tensor) -> float:
@@ -423,6 +439,8 @@ def alike_steps(values: dict[str, float]) -> str | None:
 def judge_walk(values: dict[str, float]) -> str | None:
     return first_of(walking_speed(values), upright(values), alternating(values), real_steps(values),
                     alike_steps(values),
+                    f"stops with the feet together {100 * values['feet_together']:.0f} % of the time, more than "
+                    f"{100 * MOST_TOGETHER:.0f} %" if values["feet_together"] > MOST_TOGETHER else None,
                     f"slides {values['sliding']:.2f} m/s, more than {MOST_SLIDING:g}"
                     if values["sliding"] > MOST_SLIDING else None,
                     f"both feet in the air {100 * values['both_feet_up']:.0f} % of the time, more than "
@@ -463,7 +481,7 @@ class Behaviour:
 
 BEHAVIOURS = {
     "walk": Behaviour("no fall, 0.5 to 1.0 m/s, upright, alternating feet of 0.25 m at least, 3 steps/s at most, "
-                      "alike steps of both feet, no sliding", judge_walk),
+                      "alike steps of both feet, no stop feet together, no sliding", judge_walk),
     "fall": Behaviour("falls before the end of the 16 s", lambda values: None, falls=True),
     "stand": Behaviour("no fall, slower than 0.1 m/s both ways, upright and high", judge_stand),
     "limp": Behaviour("no fall, 0.5 to 1.0 m/s, upright, one foot makes less than half of the steps of the other",
@@ -495,6 +513,7 @@ def describe(values: dict[str, float]) -> str:
             f"tilt {values['tilt']:.1f} deg ({values['largest_tilt']:.1f} at most) | "
             f"{values['steps_per_second']:.2f} steps/s ({step('left')}, {step('right')}) | "
             f"sliding {values['sliding']:.2f} m/s | both feet up {100 * values['both_feet_up']:.0f} % | "
+            f"feet together {100 * values['feet_together']:.0f} % | "
             f"return {values['return']:.0f}")
 
 

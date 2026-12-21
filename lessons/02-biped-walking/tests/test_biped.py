@@ -84,7 +84,8 @@ def test_the_help_explains_every_option(run, capsys):
     assert stop.value.code == 0
     shown = capsys.readouterr().out
     options = ["--seed", "--steps", "--num-envs", "--out", "--weights"]
-    for kind in ppo.Settings, biped_env.RewardSettings, biped_env.FallSettings, biped_env.StartSettings:
+    for kind in (ppo.Settings, biped_env.RewardSettings, biped_env.FallSettings, biped_env.StartSettings,
+                 biped.MirrorSettings):
         options += ["--" + name.replace("_", "-") for name in vars(kind())]
     for option in options:
         assert f"  {option} " in shown, option
@@ -92,6 +93,7 @@ def test_the_help_explains_every_option(run, capsys):
     assert biped.REWARD_HELP.keys() == vars(biped_env.RewardSettings()).keys()
     assert biped.FALL_HELP.keys() == vars(biped_env.FallSettings()).keys()
     assert biped.START_HELP.keys() == vars(biped_env.StartSettings()).keys()
+    assert biped.MIRROR_HELP.keys() == vars(biped.MirrorSettings()).keys()
     for title in "settings of PPO", "settings of the reward", "settings of the fall", "settings of the starts":
         assert title in shown
     assert "(default: 0.015)" in shown and "(default: 3)" in shown  # order_cost, fall_steps
@@ -110,7 +112,7 @@ def test_training_saves_weights_that_can_be_loaded_and_a_log(run, tmp_path, caps
     assert rows[-1]["steps"] == "1536"
     assert set(rows[0]) == {"update", "updates", "steps", "mean_reward", "failed", "noise", "saturated",
                             "batches_used", "actor_loss", "critic_loss", "falls", "time_limits", "diverged",
-                            "actions", "episode_length", "seconds"}
+                            "actions", "episode_length", "seconds", "mirror_gap"}
     assert rows[0]["episode_length"] == "128"  # 8 robots x 64 actions, shared between 4 episodes
     assert b"\r" not in (tmp_path / "policy.csv").read_bytes()  # no Windows line ends
     assert not list(tmp_path.glob("*.running.csv"))
@@ -322,7 +324,7 @@ def test_a_trained_policy_json_is_a_preset(run, presets, tmp_path):
     (tmp_path / "presets" / "again.json").write_text((tmp_path / "policy.json").read_text())
     run("train", "--preset", "again")
     second = json.loads((tmp_path / "checkpoints" / "again.json").read_text())
-    for part in "seed", "steps", "num_envs", "ppo", "reward", "fall", "start":
+    for part in "seed", "steps", "num_envs", "ppo", "reward", "fall", "start", "mirror":
         assert second[part] == first[part]
 
 
@@ -380,6 +382,8 @@ def test_the_presets_are_next_to_the_lesson_whatever_the_current_folder(run, mon
     ("bad", '{"start": {"mirror_share": 2}}', "mirror_share must be between 0 and 1"),
     ("bad", '{"start": {"mirror_share": "half"}}', "mirror_share must be a number"),
     ("bad", '{"start": {"mirror": 1}}', "unknown settings of the start: 'mirror'"),
+    ("bad", '{"mirror": {"mirror_weight": -1}}', "mirror_weight cannot be negative"),
+    ("bad", '{"mirror": {"weight": 1}}', "unknown settings of the mirror: 'weight'"),
 ])
 def test_a_wrong_preset_stops_before_the_training(run, presets, tmp_path, capsys, name, content, message):
     presets("walk", SMALL)
@@ -646,3 +650,117 @@ def test_watching_does_not_load_warp():
     # render must work on a computer without an NVIDIA GPU.
     code = "import biped, sys; assert 'warp' not in sys.modules and 'mujoco_warp' not in sys.modules"
     subprocess.run([sys.executable, "-c", code], cwd=biped.HERE, check=True)
+
+
+# --- The mirror loss ---------------------------------------------------------
+
+LEFT_ANGLES, RIGHT_ANGLES = [5, 6, 7], [8, 9, 10]
+
+
+def fake_policy(columns, log_std=None):
+    """A policy whose actions are columns of the observation: symmetric or not, as chosen."""
+    log_std = torch.zeros(6) if log_std is None else torch.tensor(log_std)
+    return SimpleNamespace(actor=lambda obs: obs[..., columns], log_std=log_std.requires_grad_())
+
+
+SYMMETRIC = LEFT_ANGLES + RIGHT_ANGLES  # each leg answers with its own angles: the mirror answers in mirror
+LEFT_ONLY = LEFT_ANGLES + LEFT_ANGLES  # both legs follow the left one
+
+
+def test_a_symmetric_policy_has_no_mirror_gap_nor_loss():
+    obs = torch.randn(64, 17, generator=torch.Generator().manual_seed(0))
+    policy = fake_policy(SYMMETRIC, [-1.0, -2.0, -0.5, -1.0, -2.0, -0.5])
+    assert biped.mirror_gap(policy, obs) == 0
+    assert biped.mirror_loss(policy, obs) == 0
+
+
+def test_the_mirror_gap_is_in_noise_widths():
+    obs = torch.zeros(2, 17)
+    obs[:, RIGHT_ANGLES] = torch.tensor([0.1, 0.2, 0.3])
+    # The gap of each motor: the angle of the right joint (the left ones are 0); a noise of 0.1.
+    policy = fake_policy(LEFT_ONLY, [math.log(0.1)] * 6)
+    assert torch.isclose(biped.mirror_gap(policy, obs), torch.tensor(2.0))  # (1 + 2 + 3) x 2 / 6
+    assert torch.isclose(biped.mirror_loss(policy, obs), torch.tensor((0.01 + 0.04 + 0.09) * 2 / (2 * 0.01)))
+
+
+def test_the_mirror_loss_asks_the_same_noise_for_both_legs():
+    obs = torch.randn(8, 17, generator=torch.Generator().manual_seed(0))
+    policy = fake_policy(SYMMETRIC, [0.0, 0.0, 0.0, 0.0, 0.0, 1.0])
+    assert torch.isclose(biped.mirror_loss(policy, obs), torch.tensor(2.0))  # (0 - 1)^2 + (1 - 0)^2
+    # The gap of the actions does not change the noise: only its own part does.
+    policy = fake_policy(LEFT_ONLY)
+    biped.mirror_loss(policy, obs).backward()
+    assert (policy.log_std.grad == 0).all()
+
+
+def test_the_mirror_loss_teaches_a_policy_to_act_alike_with_both_legs():
+    torch.manual_seed(0)
+    policy = ppo.Policy(biped_env.OBS_DIM, biped_env.ACTION_DIM)
+    with torch.no_grad():
+        policy.log_std.copy_(torch.tensor([-0.5, -1.0, -1.5, -1.5, -1.0, -0.5]))
+    obs = torch.randn(256, 17)
+    before = biped.mirror_gap(policy, obs)
+    optimizer = torch.optim.Adam(policy.parameters(), lr=1e-3)
+    for _ in range(600):
+        optimizer.zero_grad()
+        biped.mirror_loss(policy, obs).backward()
+        optimizer.step()
+    assert biped.mirror_gap(policy, obs) < before / 5
+    noise = policy.log_std.detach()
+    assert (noise - biped_env.mirror_action(noise)).abs().max() < 0.2  # 1.0 at the start
+
+
+def test_the_mirror_term_at_weight_0_only_measures(tmp_path):
+    torch.set_num_threads(1)
+    settings = dataclasses.replace(biped.SETTINGS, steps_per_collection=8, batches=2)
+
+    def trained(extra_loss=None):
+        env = FakeEnv(8, 0, None, None, None)
+        return ppo.to_arrays(ppo.train(env, settings, 3 * 8 * 8, seed=0, report=lambda line: None,
+                                       extra_loss=extra_loss))
+
+    gaps = []
+    plain, measured = trained(), trained(biped.mirror_term(0.0, gaps))
+    assert all(np.array_equal(plain[name], measured[name]) for name in plain)  # the same weights, to the last digit
+    assert len(gaps) == 3 * settings.epochs * 2 and all(gap > 0 for gap in gaps)
+    pulled = trained(biped.mirror_term(1.0, []))
+    assert not np.array_equal(plain["actor_w_0"], pulled["actor_w_0"])
+
+
+def test_the_mirror_weight_is_a_setting_of_the_training(run, presets, tmp_path):
+    run(*train_options(tmp_path))
+    saved = json.loads((tmp_path / "policy.json").read_text())
+    assert saved["mirror"] == {"mirror_weight": 0.0}
+    rows = rows_of(tmp_path / "policy.csv")[1]
+    assert all(float(row["mirror_gap"]) > 0 for row in rows)  # measured, even without the loss
+    run(*train_options(tmp_path, "--mirror-weight", "0.5"))
+    assert json.loads((tmp_path / "policy.json").read_text())["mirror"] == {"mirror_weight": 0.5}
+    assert "mirror: mirror_weight=0.5" in rows_of(tmp_path / "policy.csv")[0]
+    presets("alike", {**SMALL, "mirror": {"mirror_weight": 2}})
+    run("train", "--preset", "alike")
+    assert json.loads((tmp_path / "checkpoints" / "alike.json").read_text())["mirror"] == {"mirror_weight": 2}
+
+
+@pytest.mark.parametrize("option, message", [
+    (["--mirror-weight", "-1"], "mirror_weight cannot be negative"),
+    (["--mirror-weight", "inf"], "mirror_weight must be a finite number"),
+    (["--mirror-weight", "nan"], "mirror_weight must be a finite number"),
+])
+def test_an_impossible_mirror_weight_is_refused(run, tmp_path, option, message):
+    with pytest.raises(SystemExit, match=message):
+        run(*train_options(tmp_path, *option))
+
+
+def test_settings_saved_before_the_mirror_part_still_read(tmp_path):
+    path = tmp_path / "old.json"
+    path.write_text(json.dumps({"seed": 1, "ppo": {}, "reward": {}, "fall": {}, "start": {"mirror_share": 0.5}}))
+    settings = biped.read_settings(path)
+    assert settings["mirror"] == biped.MirrorSettings() and settings["start"].mirror_share == 0.5
+
+
+def test_the_tries_kept_for_the_lesson_still_read():
+    kept = Path(biped.HERE).parent.parent / "documentation" / "features" / "galerie-comportements"
+    for folder in "mirrored-starts", "mirrored-starts-symmetry-cost", "limping-walk":
+        settings = biped.read_settings(kept / folder / "seed1.json")
+        assert settings["mirror"] == biped.MirrorSettings()
+    assert biped.read_settings(kept / "mirrored-starts" / "seed1.json")["start"].mirror_share == 0.5

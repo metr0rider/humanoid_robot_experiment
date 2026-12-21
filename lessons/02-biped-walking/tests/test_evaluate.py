@@ -165,6 +165,23 @@ def test_the_corners_of_the_soles_match_the_feet():
     assert x[0, 1] > x[0, 0] and x[0, 3] > x[0, 2]
 
 
+def together(gaps, heights):
+    """The share of the time with the feet together, for one episode: the gap between the feet at each action."""
+    forward = torch.tensor([[gap, 0.0] for gap in gaps])[:, None]
+    height = torch.tensor(heights).float()[:, None]
+    return evaluate.together_of(forward, height, torch.ones(len(gaps), 1, dtype=torch.bool)).item()
+
+
+def test_the_feet_together_on_the_ground():
+    down, left_up = [[0.0, 0.0]] * 10, [[0.05, 0.0]] * 10
+    # The foot behind passes the other in the air: never together on the ground.
+    assert together([0.3, 0.2, 0.1, 0.0, -0.1, -0.2, -0.3, -0.3, -0.3, -0.3], left_up[:7] + down[:3]) == 0
+    # A stop feet side by side: 4 actions of 10 closer than 0.10 m, both feet down.
+    assert together([0.3, 0.2, 0.05, 0.0, -0.05, 0.09, -0.1, -0.2, -0.3, -0.3], down) == pytest.approx(0.4)
+    # Apart, both on the ground: not together.
+    assert together([0.3] * 10, down) == 0
+
+
 def test_both_feet_in_the_air_bounces_aside():
     heights = [[0.0, 0.0] for _ in range(100)]
     for t in [10] + list(range(30, 35)) + list(range(97, 100)):  # 1 action, a bounce; then 5; then 3 at the end
@@ -210,6 +227,7 @@ def test_a_robot_standing_at_its_start():
     assert result["speed"].item() == 0 and result["steps_per_second"].item() == 0
     assert result["height"].item() == pytest.approx(1.0)
     assert result["sliding"].item() == 0 and result["both_feet_up"].item() == 0
+    assert result["feet_together"].item() == 1  # standing feet side by side
     assert math.isnan(result["left_length"].item())
 
 
@@ -299,7 +317,8 @@ def test_a_diverged_simulation_makes_the_evaluation_worthless(robots):
 # The measures of a good walk; each case below changes one of them.
 WALK = {"speed": 0.8, "tilt": 2.0, "largest_tilt": 8.0, "height": 0.94, "left_steps_per_second": 0.9,
         "right_steps_per_second": 1.0, "steps_per_second": 1.9, "left_length": 0.4, "right_length": 0.42,
-        "left_duration": 0.5, "right_duration": 0.52, "sliding": 0.05, "both_feet_up": 0.0}
+        "left_duration": 0.5, "right_duration": 0.52, "sliding": 0.05, "both_feet_up": 0.0,
+        "feet_together": 0.02}
 
 
 @pytest.mark.parametrize("behaviour, fell, change, expected", [
@@ -318,16 +337,21 @@ WALK = {"speed": 0.8, "tilt": 2.0, "largest_tilt": 8.0, "height": 0.94, "left_st
     ("walk", False, {"left_length": 0.2}, "failure (the steps of the left foot are 0.20 m, shorter than 0.25)"),
     ("walk", False, {"right_length": float("nan")}, "failure (the steps of the right foot are nan m, shorter than 0.25)"),
     ("walk", False, {"steps_per_second": 3.5}, "failure (3.5 steps/s, more than 3)"),
-    ("walk", False, {"left_length": 0.32}, "failure (the steps of the two feet differ in length: 0.32 and 0.42 m, less than 80 %)"),
-    ("walk", False, {"left_length": 0.34}, "success"),  # 81 %
+    ("walk", False, {"left_length": 0.36}, "failure (the steps of the two feet differ in length: 0.36 and 0.42 m, less than 90 %)"),
+    ("walk", False, {"left_length": 0.38}, "success"),  # 90.5 %
     ("walk", False, {"left_duration": 0.29, "right_duration": 0.49},
-     "failure (the steps of the two feet differ in duration: 0.29 and 0.49 s, less than 80 %)"),  # try 4
-    ("walk", False, {"left_duration": 0.45, "right_duration": 0.5}, "success"),
+     "failure (the steps of the two feet differ in duration: 0.29 and 0.49 s, less than 90 %)"),  # try 4
+    ("walk", False, {"left_duration": 0.46, "right_duration": 0.5}, "success"),  # 92 %
+    ("walk", False, {"left_duration": 0.43, "right_duration": 0.5},
+     "failure (the steps of the two feet differ in duration: 0.43 and 0.50 s, less than 90 %)"),
     # The trot on the spot of try 3 (galerie-comportements.md): long enough for the old numbers, not now.
     ("walk", False, {"speed": 0.75, "height": 0.88, "left_steps_per_second": 3.07, "right_steps_per_second": 3.07,
                      "steps_per_second": 6.13, "left_length": 0.12, "right_length": 0.12, "sliding": 0.01},
      "failure (the steps of the left foot are 0.12 m, shorter than 0.25)"),
     ("walk", False, {"both_feet_up": 0.08}, "failure (both feet in the air 8 % of the time, more than 5 %)"),
+    ("walk", False, {"feet_together": 0.10}, "success"),
+    # The step, feet together, step of try 9 (galerie-comportements.md).
+    ("walk", False, {"feet_together": 0.31}, "failure (stops with the feet together 31 % of the time, more than 10 %)"),
     ("fall", True, {}, "success"),
     ("fall", False, {}, "failure (did not fall)"),
     ("stand", False, {"speed": 0.05, "left_steps_per_second": 0.0, "right_steps_per_second": 0.0}, "success"),

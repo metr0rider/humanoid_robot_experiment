@@ -27,7 +27,8 @@ import re
 import sys
 import threading
 import time
-from dataclasses import asdict, fields, replace
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, fields, replace
 from pathlib import Path
 
 import mujoco
@@ -84,21 +85,83 @@ def same_type(name: str, value, default):
     return value  # too large or not finite: the check of its settings says so
 
 
-# What a settings file holds: three numbers, then four parts of settings with
+@dataclass(frozen=True)
+class MirrorSettings:
+    """A setting of the learning, not of the robot: it is never given to BipedEnv."""
+
+    mirror_weight: float = 0.0  # weight of the mirror loss (see mirror_loss); 0: the legs are free to differ
+
+    def check(self) -> None:
+        """Stop with ValueError if a setting is impossible."""
+        biped_env.check_numbers(self)
+        if self.mirror_weight < 0:
+            raise ValueError(f"mirror_weight cannot be negative, not {self.mirror_weight}: 0 switches it off.")
+
+
+def mirror_parts(policy: ppo.Policy, obs: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """The actions in each situation, the mirror of the actions in the mirrored situation, the noise of both."""
+    actions = policy.actor(obs)
+    mirrored = biped_env.mirror_action(policy.actor(biped_env.mirror_obs(obs)))
+    noise = policy.log_std.exp()
+    return actions, mirrored, noise * biped_env.mirror_action(noise)
+
+
+@torch.no_grad()  # a measure: nothing is learned from it
+def mirror_gap(policy: ppo.Policy, obs: torch.Tensor) -> torch.Tensor:
+    """How far the policy is from acting alike with both legs, in noise widths, for each motor on average.
+
+    0 when the policy answers the mirror of a situation with the mirror of its
+    answer. The robots of tries 4 to 7 of the gallery: about 8.
+    """
+    actions, mirrored, noise = mirror_parts(policy, obs)
+    return ((actions - mirrored).abs() / noise.sqrt()).mean()
+
+
+def mirror_loss(policy: ppo.Policy, obs: torch.Tensor) -> torch.Tensor:
+    """The mirror loss: 0 when both legs act alike, larger otherwise (decision D-045).
+
+    For each situation of the batch, the gap between the actions and the
+    mirror of the actions in the mirrored situation, squared and divided by
+    the noise: the same scale while the noise drops during the training, as
+    PPO. The noise in this division is not learned (detach): otherwise more
+    noise would lower the loss. Then the gap between the noise of the two legs.
+    """
+    actions, mirrored, noise = mirror_parts(policy, obs)
+    gap = ((actions - mirrored) ** 2 / (2 * noise.detach())).sum(-1).mean()
+    log_std = policy.log_std
+    return gap + ((log_std - biped_env.mirror_action(log_std)) ** 2).sum()
+
+
+def mirror_term(weight: float, gaps: list) -> Callable[[ppo.Policy, torch.Tensor], torch.Tensor]:
+    """The function given to ppo.train as extra_loss: the mirror loss times its weight.
+
+    It also measures the mirror gap of each batch, into `gaps`, whatever the
+    weight: the log compares trainings with and without the loss.
+    """
+    def extra_loss(policy: ppo.Policy, obs: torch.Tensor) -> torch.Tensor:
+        gaps.append(mirror_gap(policy, obs))
+        if not weight:
+            return torch.zeros((), device=obs.device)  # adding 0 changes nothing to the learning
+        return weight * mirror_loss(policy, obs)
+
+    return extra_loss
+
+
+# What a settings file holds: three numbers, then five parts of settings with
 # the values of the lesson for what they do not give. The lambdas find seed_number,
 # positive and SETTINGS when they are called: they are written further down.
 WHOLE_NUMBERS = {"seed": lambda text: seed_number(text), "steps": lambda text: positive(text),
                  "num_envs": lambda text: positive(text)}
 PARTS = {"ppo": lambda: SETTINGS, "reward": biped_env.RewardSettings, "fall": biped_env.FallSettings,
-         "start": biped_env.StartSettings}
+         "start": biped_env.StartSettings, "mirror": lambda: MirrorSettings()}
 NOT_SETTINGS = {"versions", "preset", "saved_at"}  # written by train, to read for a person only
 
 
 def read_settings(path: Path, needed: tuple[str, ...] = ()) -> dict:
     """The settings saved in a file, a preset or the policy.json of a training, all checked.
 
-    Gives the numbers found (seed, steps, num_envs) and the four parts (ppo,
-    reward, fall, start), complete: what the file does not give keeps the value of the
+    Gives the numbers found (seed, steps, num_envs) and the five parts (ppo,
+    reward, fall, start, mirror), complete: what the file does not give keeps the value of the
     lesson. A part of needed must be in the file. Stops with ValueError or KeyError.
     """
     if path.stat().st_size > 100_000:  # a few hundred bytes are expected: not read
@@ -133,6 +196,7 @@ def read_settings(path: Path, needed: tuple[str, ...] = ()) -> dict:
     settings["reward"].check()
     settings["fall"].check()
     settings["start"].check()
+    settings["mirror"].check()
     return settings
 
 
@@ -257,21 +321,23 @@ def train(args: argparse.Namespace) -> None:
     except OSError as error:
         sys.exit(f"Cannot make the folder of the output file {args.out}: {error}")
     # vars turns the options into a dictionary; the settings are picked from it by name.
-    settings, reward, fall, start = (
+    settings, reward, fall, start, mirror = (
         kind(**{f.name: vars(args)[f.name] for f in fields(kind)})
-        for kind in (ppo.Settings, biped_env.RewardSettings, biped_env.FallSettings, biped_env.StartSettings))
+        for kind in (ppo.Settings, biped_env.RewardSettings, biped_env.FallSettings, biped_env.StartSettings,
+                     MirrorSettings))
     try:
         settings.check(args.num_envs)
         reward.check()
         fall.check()
         start.check()
+        mirror.check()
     except ValueError as error:
         sys.exit(f"Impossible settings: {error}")
 
     print(f"GPU: {biped_env.start_gpu()}")
     options = {"seed": args.seed, "steps": args.steps, "num_envs": args.num_envs}
     everything = {**options, "ppo": asdict(settings), "reward": asdict(reward), "fall": asdict(fall),
-                  "start": asdict(start), "versions": {"PyTorch": torch.__version__, "MuJoCo": mujoco.__version__}}
+                  "start": asdict(start), "mirror": asdict(mirror), "versions": {"PyTorch": torch.__version__, "MuJoCo": mujoco.__version__}}
     if args.preset is not None:
         everything["preset"] = args.preset
         print(f"Preset: {args.preset}")
@@ -280,6 +346,7 @@ def train(args: argparse.Namespace) -> None:
         "reward: " + " ".join(f"{name}={value}" for name, value in asdict(reward).items()),
         "fall: " + " ".join(f"{name}={value}" for name, value in asdict(fall).items()),
         "start: " + " ".join(f"{name}={value}" for name, value in asdict(start).items()),
+        "mirror: " + " ".join(f"{name}={value}" for name, value in asdict(mirror).items()),
         f"PyTorch {torch.__version__}, MuJoCo {mujoco.__version__}"])
     print(f"Training: {description}")
 
@@ -290,10 +357,16 @@ def train(args: argparse.Namespace) -> None:
     try:
         env = biped_env.BipedEnv(args.num_envs, seed=args.seed, reward=reward, fall=fall, start=start)
 
+        gaps = []  # the mirror gap of each batch used in the update
+        extra_loss = mirror_term(mirror.mirror_weight, gaps)
+
         def report(numbers: dict) -> None:
             """One update is over: add what the environment counted, and write the log."""
             actions = args.num_envs * settings.steps_per_collection
-            log.add({**numbers, **env.take_counts(), "actions": actions})
+            # One number for the update: the mean of its batches, read from the GPU once.
+            gap = torch.stack(gaps).mean().item() if gaps else math.nan
+            gaps.clear()
+            log.add({**numbers, "mirror_gap": gap, **env.take_counts(), "actions": actions})
 
         # The update at which each percent of the training is reached, computed as ppo.train does.
         steps_per_update = args.num_envs * settings.steps_per_collection
@@ -307,7 +380,7 @@ def train(args: argparse.Namespace) -> None:
                 if update == number:
                     kept[percent] = number * steps_per_update, copy.deepcopy(policy)
 
-        policy = ppo.train(env, settings, args.steps, args.seed, report, keep_stages)
+        policy = ppo.train(env, settings, args.steps, args.seed, report, keep_stages, extra_loss)
     except ppo.TrainingDiverged as error:
         sys.exit(f"Training stopped: {error} Nothing was saved. Its log: {running}")
     except torch.cuda.OutOfMemoryError:
@@ -479,6 +552,9 @@ REWARD_HELP = {
     "step_points": "points for each step: the foot behind passes in front",
     "step_gap": "m: a step counts when the foot passes in front by at least this",
     "step_lift": "s: a step pays only if its foot was in the air this long since the last step; 0: always",
+    "pause_gap": "m: a step pays nothing if, since the last step, both feet stood on the ground this close; 0: off",
+    "pause_cost": "points lost for each second with both feet on the ground, side by side",
+    "pause_width": "m: feet closer than this, forward, are side by side (for pause_cost)",
     "lift_points": "points for each second with one foot in the air and the other on the ground",
     "lift_height": "m: a foot higher than this is in the air",
     "longest_lift": "s: a foot in the air longer than this brings nothing more",
@@ -489,6 +565,9 @@ FALL_HELP = {
     "largest_pitch": "rad: a torso leaning more than this is falling",
     "fall_steps": "actions in a row spent falling that make a fall",
     "fall_penalty": "points lost at a fall",
+}
+MIRROR_HELP = {
+    "mirror_weight": "weight of the mirror loss, which asks both legs to act alike; 0: off",
 }
 START_HELP = {
     "mirror_share": "share of the starts with the left leg in front, the mirror of the others; "
@@ -553,6 +632,7 @@ def command_line(preset: dict | None = None) -> argparse.ArgumentParser:
     add_settings(command, "settings of the reward (points, a cost or a strictness at 0: term off)", biped_env.RewardSettings(), REWARD_HELP)
     add_settings(command, "settings of the fall", biped_env.FallSettings(), FALL_HELP)
     add_settings(command, "settings of the starts of the training", biped_env.StartSettings(), START_HELP)
+    add_settings(command, "settings of the mirror loss", MirrorSettings(), MIRROR_HELP)
     command.set_defaults(**(preset or {}))  # after the options: the preset replaces their default values
 
     summary = "open a window, and show the biped driven by the saved weights"

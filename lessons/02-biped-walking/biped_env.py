@@ -93,6 +93,9 @@ class RewardSettings:
     step_points: float = 0.0  # points for each step: the foot behind passes in front
     step_gap: float = 0.10  # m: by at least this much
     step_lift: float = 0.0  # s: a step pays only if its foot was in the air this long since the last step; 0: always
+    pause_gap: float = 0.0  # m: a step pays nothing if, since the last step, both feet stood this close; 0: off
+    pause_cost: float = 0.0  # points lost for each second with both feet on the ground, side by side
+    pause_width: float = 0.10  # m: feet closer than this, forward, are side by side (for pause_cost)
     lift_points: float = 0.0  # points for each second with one foot in the air and the other on the ground
     lift_height: float = 0.03  # m: a foot higher than this is in the air
     longest_lift: float = 0.5  # s: a foot in the air longer than this brings nothing more
@@ -102,10 +105,10 @@ class RewardSettings:
         """Stop with ValueError if a setting is impossible."""
         check_numbers(self)
         for name in ("pitch_strictness", "height_strictness", "order_cost", "rocking_cost", "symmetry_cost",
-                     "target_points", "target_speed", "step_lift"):
+                     "target_points", "target_speed", "step_lift", "pause_gap", "pause_cost"):
             if getattr(self, name) < 0:
                 raise ValueError(f"{name} cannot be negative, not {getattr(self, name)}: 0 switches it off.")
-        for name in "step_gap", "lift_height", "longest_lift", "target_width":
+        for name in "step_gap", "lift_height", "longest_lift", "target_width", "pause_width":
             if getattr(self, name) <= 0:
                 raise ValueError(f"{name} must be above 0, not {getattr(self, name)}.")
         if self.slowest >= self.fastest:
@@ -275,6 +278,30 @@ def observe(positions: torch.Tensor, speeds: torch.Tensor) -> torch.Tensor:
     return obs.clamp(-OBS_LIMIT, OBS_LIMIT)
 
 
+# The mirror of an observation and of an action: the two legs swapped. The
+# observation holds 5 numbers of the pelvis, then the angles of the left and of
+# the right leg (columns 5-7, 8-10), then their speeds (11-13, 14-16); an action,
+# the orders of the left leg (0-2), then of the right one (3-5). The legs are the
+# same and turn around the same axis: swapping them needs no change of sign.
+PELVIS_NUMBERS = 5
+LEG = 3  # joints, and motors, per leg
+_LEFT, _RIGHT = list(range(LEG)), list(range(LEG, 2 * LEG))
+MIRROR_ACTION = _RIGHT + _LEFT
+MIRROR_OBS = (list(range(PELVIS_NUMBERS))
+              + [PELVIS_NUMBERS + i for i in MIRROR_ACTION]  # the angles of the joints
+              + [PELVIS_NUMBERS + ACTION_DIM + i for i in MIRROR_ACTION])  # their speeds
+
+
+def mirror_obs(obs: torch.Tensor) -> torch.Tensor:
+    """The observation of the mirrored robot: the same pelvis, the two legs swapped."""
+    return obs[..., MIRROR_OBS]
+
+
+def mirror_action(action: torch.Tensor) -> torch.Tensor:
+    """The mirror of an action: the orders of the left leg go to the right one, and back."""
+    return action[..., MIRROR_ACTION]
+
+
 def orders_of(action: torch.Tensor) -> torch.Tensor:
     """The orders given to the motors, between -1 and 1 (1: full strength, see "gear" in biped.xml).
 
@@ -331,13 +358,14 @@ class Gait:
     last_duration: torch.Tensor  # s, duration of the last complete step
     air_time: torch.Tensor  # s in the air of each foot, two columns: left, right
     longest_air: torch.Tensor  # s, the longest time in the air of each foot since the last step, two columns
+    paused: torch.Tensor  # 1 if both feet stood side by side on the ground since the last step, else 0
 
     @staticmethod
     def start(count: int, device: torch.device | str = "cpu") -> Gait:
         """The memory of `count` robots that have not moved yet."""
         zeros = [torch.zeros(count, device=device) for _ in range(5)]
         return Gait(*zeros, air_time=torch.zeros(count, 2, device=device),
-                    longest_air=torch.zeros(count, 2, device=device))
+                    longest_air=torch.zeros(count, 2, device=device), paused=torch.zeros(count, device=device))
 
     def forget(self, ended: torch.Tensor) -> None:
         """Clear the memory of the robots where `ended` is true: they begin a new episode."""
@@ -349,13 +377,18 @@ def gait_reward(gait: Gait, forward: torch.Tensor, height: torch.Tensor,
                 settings: RewardSettings = RewardSettings()) -> tuple[torch.Tensor, Gait]:
     """The points of the walk for one action, and the memory that follows.
 
-    forward and height: where the feet are now (see feet_of). Three terms,
+    forward and height: where the feet are now (see feet_of). Four terms,
     each one switched off by 0:
     - a step: the foot that was behind passes in front by at least step_gap.
       The first foot that goes in front also counts. Moving the feet by a few
       millimetres around the same place brings nothing. With step_lift above
       0, the foot must also have been in the air that long since the last
-      step: a foot dragged in front brings nothing;
+      step: a foot dragged in front brings nothing. With pause_gap above 0, a
+      step after a stop with both feet side by side on the ground (closer
+      than pause_gap, both lower than lift_height) brings nothing either: the
+      foot behind must pass the other in one move;
+    - a stop: each second with both feet on the ground side by side (closer
+      than pause_width) costs pause_cost, a gentler way to ask the same;
     - a lift: one foot in the air, the other on the ground, paid for each
       second, during longest_lift seconds at most. Both feet in the air is a
       jump: nothing;
@@ -389,11 +422,20 @@ def gait_reward(gait: Gait, forward: torch.Tensor, height: torch.Tensor,
         foot = torch.where(now > 0, 0, 1)
         carried = longest_air.gather(1, foot[:, None])[:, 0]
         paid = stepped & (carried >= s.step_lift - 1e-6)  # 1e-6: 5 x 0.02 in float32 is just under 0.1
+    paused = gait.paused
+    if s.pause_gap:  # off: not even computed, the reward stays the same to the last digit
+        together = (gap.abs() < s.pause_gap) & ~up.any(dim=1)
+        paused = torch.where(together, 1.0, gait.paused)
+        paid = paid & (paused == 0)
+        paused = torch.where(stepped, 0.0, paused)  # a new step begins: forget the stop
+    stopped = 0.0
+    if s.pause_cost:  # off: not even computed
+        stopped = ((gap.abs() < s.pause_width) & ~up.any(dim=1)).float()
     one_foot_up = up[:, 0] ^ up[:, 1]  # ^: one or the other, not both
     lifted = one_foot_up & (air_time.max(dim=1).values <= s.longest_lift + 1e-6)
 
     score = (s.step_points * paid + s.lift_points * ACTION_SECONDS * lifted
-             - s.symmetry_cost * symmetry)
+             - s.symmetry_cost * symmetry - s.pause_cost * ACTION_SECONDS * stopped)
     memory = Gait(
         ahead=torch.where(stepped, now, gait.ahead),
         step_time=torch.where(stepped, 0.0, step_time),
@@ -402,6 +444,7 @@ def gait_reward(gait: Gait, forward: torch.Tensor, height: torch.Tensor,
         last_duration=torch.where(complete, duration, gait.last_duration),
         air_time=air_time,
         longest_air=torch.where(stepped[:, None], air_time, longest_air),  # from this step on
+        paused=paused,
     )
     return score, memory
 

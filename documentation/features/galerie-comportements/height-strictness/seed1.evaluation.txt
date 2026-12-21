@@ -1,0 +1,15 @@
+Weights: ../../documentation/features/galerie-comportements/height-strictness/seed1.npz
+Simulated with MuJoCo Warp (GPU), policy without noise
+  seed 0: 16 s | 0.00 m/s | height 0.99 | tilt 0.5 deg (3.1 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.07 m/s | both feet up 0 % | feet together 1 % | return 367 -> failure (slower than 0.5 m/s)
+  seed 1: 16 s | 0.00 m/s | height 0.99 | tilt 0.5 deg (2.4 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.07 m/s | both feet up 0 % | feet together 1 % | return 367 -> failure (slower than 0.5 m/s)
+  seed 2: 16 s | 0.00 m/s | height 0.99 | tilt 0.6 deg (3.5 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.06 m/s | both feet up 0 % | feet together 2 % | return 366 -> failure (slower than 0.5 m/s)
+  seed 3: 16 s | -0.01 m/s | height 0.97 | tilt 1.1 deg (4.1 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.02 m/s | both feet up 0 % | feet together 1 % | return 372 -> failure (slower than 0.5 m/s)
+  seed 4: 16 s | 0.00 m/s | height 0.99 | tilt 0.5 deg (3.5 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.07 m/s | both feet up 0 % | feet together 1 % | return 366 -> failure (slower than 0.5 m/s)
+  seed 5: fell after 2.1 s | 0.26 m/s | height 0.96 | tilt 2.1 deg (4.8 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.03 m/s | both feet up 0 % | feet together 22 % | return 44 -> failure (fell)
+  seed 6: fell after 3.9 s | 0.16 m/s | height 0.98 | tilt 0.9 deg (4.7 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.07 m/s | both feet up 0 % | feet together 74 % | return 70 -> failure (fell)
+  seed 7: 16 s | -0.00 m/s | height 0.99 | tilt 0.6 deg (3.4 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.06 m/s | both feet up 0 % | feet together 2 % | return 367 -> failure (slower than 0.5 m/s)
+  seed 8: 16 s | 0.01 m/s | height 0.99 | tilt 0.6 deg (3.3 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.07 m/s | both feet up 0 % | feet together 2 % | return 367 -> failure (slower than 0.5 m/s)
+  seed 9: 16 s | 0.00 m/s | height 0.99 | tilt 0.5 deg (3.9 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.07 m/s | both feet up 0 % | feet together 1 % | return 367 -> failure (slower than 0.5 m/s)
+Seeds 0 to 9: 0/10 successes, 2 falls; mean: 0.04 m/s | height 0.98 | tilt 0.8 deg (3.7 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.06 m/s | both feet up 0 % | feet together 11 % | return 305
+Seeds 100 to 199: 0/100 successes, 5 falls; mean: 0.01 m/s | height 0.99 | tilt 0.6 deg (3.5 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.07 m/s | both feet up 0 % | feet together 9 % | return 353
+Goal of the behaviour walk (no fall, 0.5 to 1.0 m/s, upright, alternating feet of 0.25 m at least, 3 steps/s at most, alike steps of both feet, no stop feet together, no sliding; 9/10 and at least 90/100): not reached

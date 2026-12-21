@@ -53,6 +53,16 @@ def test_the_curves_of_a_training(tmp_path):
     assert curves["episode length (s)"] == pytest.approx([64 / 40 * 0.02, 128 / 40 * 0.02, 192 / 48 * 0.02])
 
 
+def test_a_log_with_the_mirror_gap_is_drawn_the_same(tmp_path):
+    rows = (64, 0.5, 30, 10), (128, 1.5, 0, 0)
+    plain = write_log(tmp_path / "plain.csv", *rows)
+    lines = write_log(tmp_path / "mirror.csv", *rows).read_text().splitlines()
+    with_gap = [lines[0], lines[1] + ",mirror_gap"] + [line + ",8.5" for line in lines[2:]]
+    (tmp_path / "mirror.csv").write_text("\n".join(with_gap) + "\n")
+    # repr: nan is not equal to itself, its text is.
+    assert repr(plot.training_curves(plot.read_log(tmp_path / "mirror.csv"))) == repr(
+        plot.training_curves(plot.read_log(plain)))
+
 def test_the_length_of_episodes_that_end_together(tmp_path):
     # 1024 robots fell together: they all end every 16.64 s (13 rows of 64 actions), at the same moment.
     rows = [(64 * 1024 * (i + 1), 2.0, 0, 1024 if i % 13 == 12 else 0) for i in range(39)]

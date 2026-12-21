@@ -1,0 +1,15 @@
+Weights: ../../documentation/features/galerie-comportements/pause-stands-still/seed1.npz
+Simulated with MuJoCo Warp (GPU), policy without noise
+  seed 0: 16 s | -0.00 m/s | height 1.00 | tilt 0.1 deg (1.8 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 400 -> failure (slower than 0.5 m/s)
+  seed 1: 16 s | -0.00 m/s | height 1.00 | tilt 0.1 deg (1.2 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 400 -> failure (slower than 0.5 m/s)
+  seed 2: 16 s | -0.00 m/s | height 1.00 | tilt 0.1 deg (0.9 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 400 -> failure (slower than 0.5 m/s)
+  seed 3: 16 s | -0.00 m/s | height 1.00 | tilt 0.1 deg (1.3 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 400 -> failure (slower than 0.5 m/s)
+  seed 4: 16 s | -0.00 m/s | height 1.00 | tilt 0.1 deg (1.4 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 400 -> failure (slower than 0.5 m/s)
+  seed 5: 16 s | -0.00 m/s | height 1.00 | tilt 0.1 deg (0.4 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 400 -> failure (slower than 0.5 m/s)
+  seed 6: 16 s | 0.00 m/s | height 1.00 | tilt 0.1 deg (1.6 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 400 -> failure (slower than 0.5 m/s)
+  seed 7: 16 s | -0.00 m/s | height 1.00 | tilt 0.1 deg (0.6 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 400 -> failure (slower than 0.5 m/s)
+  seed 8: 16 s | -0.00 m/s | height 1.00 | tilt 0.1 deg (0.7 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 400 -> failure (slower than 0.5 m/s)
+  seed 9: 16 s | -0.00 m/s | height 1.00 | tilt 0.1 deg (0.9 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 400 -> failure (slower than 0.5 m/s)
+Seeds 0 to 9: 0/10 successes, 0 falls; mean: -0.00 m/s | height 1.00 | tilt 0.1 deg (1.1 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 400
+Seeds 100 to 199: 0/100 successes, 0 falls; mean: -0.00 m/s | height 1.00 | tilt 0.1 deg (1.0 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 400
+Goal of the behaviour walk (no fall, 0.5 to 1.0 m/s, upright, alternating feet of 0.25 m at least, 3 steps/s at most, alike steps of both feet, no stop feet together, no sliding; 9/10 and at least 90/100): not reached

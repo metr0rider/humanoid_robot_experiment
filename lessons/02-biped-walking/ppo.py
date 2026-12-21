@@ -257,8 +257,13 @@ def critic_loss(values: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
     return ((values - targets) ** 2).mean()
 
 
-def update(policy: Policy, optimizer: torch.optim.Optimizer, data: Collection, settings: Settings) -> dict:
-    """Learn from one collection; return what is worth showing in the log."""
+def update(policy: Policy, optimizer: torch.optim.Optimizer, data: Collection, settings: Settings,
+           extra_loss: Callable[[Policy, torch.Tensor], torch.Tensor] | None = None) -> dict:
+    """Learn from one collection; return what is worth showing in the log.
+
+    extra_loss, if given, is added to the loss of each batch that is used: a
+    lesson can ask the policy for more than PPO does (see train).
+    """
     with torch.no_grad():
         values = policy.value(data.obs)
         # final_obs, and not the observation of the next step: when an episode
@@ -303,6 +308,8 @@ def update(policy: Policy, optimizer: torch.optim.Optimizer, data: Collection, s
             # log_std plus a constant, which changes nothing in the learning.
             entropy = policy.log_std.sum()
             loss = loss_actor + settings.value_weight * loss_critic - settings.entropy_weight * entropy
+            if extra_loss is not None:
+                loss = loss + extra_loss(policy, obs[batch])
 
             optimizer.zero_grad()  # forget the gradients of the previous batch
             loss.backward()  # compute how each weight changes the loss
@@ -326,12 +333,16 @@ def update(policy: Policy, optimizer: torch.optim.Optimizer, data: Collection, s
 
 
 def train(env, settings: Settings, total_steps: int, seed: int, report: Callable[[dict], None],
-          after_update: Callable[[int, Policy], None] | None = None) -> Policy:
+          after_update: Callable[[int, Policy], None] | None = None,
+          extra_loss: Callable[[Policy, torch.Tensor], torch.Tensor] | None = None) -> Policy:
     """Train a new policy for about `total_steps` actions, all simulations together.
 
     `report` is a function, called after each update with the numbers of the log.
     `after_update`, if given, is called after each update with its number and
     the policy as it is then: to keep the policy of an early stage.
+    `extra_loss`, if given, is a function of the policy and of the observations
+    of a batch, whose result is added to the loss of PPO: lesson 02 uses it to
+    ask the two legs of the biped to act alike.
     """
     settings.check(env.num_envs)
     if total_steps < 1:
@@ -345,7 +356,7 @@ def train(env, settings: Settings, total_steps: int, seed: int, report: Callable
     updates = max(1, total_steps // steps_per_update)
     for number in range(1, updates + 1):
         data, obs = collect(env, policy, obs, settings.steps_per_collection)
-        numbers = update(policy, optimizer, data, settings)
+        numbers = update(policy, optimizer, data, settings, extra_loss)
         report({"update": number, "updates": updates, "steps": number * steps_per_update, **numbers})
         if after_update is not None:
             after_update(number, policy)

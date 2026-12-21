@@ -13,7 +13,7 @@
   - [x] 2. `--save-at`: weights at chosen percents of the training
   - [x] 3. Target speed in the reward, off by default
   - [x] 4. Sliding, baseline, `--behaviour`; numbers approved by Antoine
-  - [ ] 5. `walk`
+  - [x] 5. `walk`
   - [ ] 6. `fall`
   - [ ] 7. `stand`
   - [ ] 8. `limp`

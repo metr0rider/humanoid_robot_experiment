@@ -278,6 +278,43 @@ def test_a_function_can_see_the_policy_after_each_update(one_thread):
     assert torch.equal(seen[-1][1], policy.log_std) and not torch.equal(seen[0][1], policy.log_std)
 
 
+def test_an_extra_loss_worth_nothing_changes_nothing(one_thread):
+    settings = ppo.Settings(steps_per_collection=8, batches=2)
+    plain = ppo.train(CountingEnv(), settings, total_steps=3 * 2 * 8, seed=0, report=lambda line: None)
+    zero = ppo.train(CountingEnv(), settings, total_steps=3 * 2 * 8, seed=0, report=lambda line: None,
+                     extra_loss=lambda policy, obs: 0.0 * policy.actor(obs).sum())
+    for name, array in ppo.to_arrays(plain).items():
+        assert np.array_equal(array, ppo.to_arrays(zero)[name]), name
+
+
+def test_the_extra_loss_is_added_once_per_batch_used(one_thread):
+    sizes = []
+
+    def spy(policy, obs):
+        sizes.append(len(obs))
+        return 0.0 * policy.actor(obs).sum()
+
+    settings = ppo.Settings(steps_per_collection=8, epochs=3, batches=2, max_change=math.inf)
+    ppo.train(CountingEnv(), settings, total_steps=4 * 2 * 8, seed=0, report=lambda line: None, extra_loss=spy)
+    assert sizes == [8] * (4 * 3 * 2)  # 4 updates, 3 epochs, 2 batches of the 16 actions of a collection
+
+    sizes.clear()
+    settings = ppo.Settings(steps_per_collection=8, epochs=3, batches=2, max_change=1e-12)  # every batch but the first skipped
+    ppo.train(CountingEnv(), settings, total_steps=4 * 2 * 8, seed=0, report=lambda line: None, extra_loss=spy)
+    assert len(sizes) == 4
+
+
+def test_an_extra_loss_changes_what_the_policy_learns(one_thread):
+    settings = ppo.Settings(steps_per_collection=8, batches=2, learning_rate=1e-2)
+    obs = torch.tensor([[1.0], [2.0]])
+    plain = ppo.train(CountingEnv(), settings, total_steps=10 * 2 * 8, seed=0, report=lambda line: None)
+    pulled = ppo.train(CountingEnv(), settings, total_steps=10 * 2 * 8, seed=0, report=lambda line: None,
+                       extra_loss=lambda policy, batch: 10 * ((policy.actor(batch) - 3) ** 2).mean())
+    gap_plain = (plain.best_action(obs) - 3).abs().mean()
+    gap_pulled = (pulled.best_action(obs) - 3).abs().mean()
+    assert gap_pulled < gap_plain / 2  # the actions went toward the 3 the extra loss asks for
+
+
 def test_the_actor_receives_advantages_of_mean_0_and_spread_1(monkeypatch):
     torch.manual_seed(0)
     policy = ppo.Policy(1, 1)
