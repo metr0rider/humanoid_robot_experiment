@@ -8,18 +8,6 @@
 - <Title> — see `documentation/features/<name>.md`
   - [ ] Step 1 — …
 -->
-- 4. Gallery of behaviours: fall, stand, limp, walk, run, each from a named preset (milestone 2, EF-10) — see `documentation/features/galerie-comportements.md`
-  - [x] 1. Presets: `train --preset`, one checked reading for the six parts
-  - [x] 2. `--save-at`: weights at chosen percents of the training
-  - [x] 3. Target speed in the reward, off by default
-  - [x] 4. Sliding, baseline, `--behaviour`; numbers approved by Antoine
-  - [x] 5. `walk`
-  - [x] 6. `fall`
-  - [x] 7. `stand`
-  - [x] 8. `limp`
-  - [x] 9. `run`
-  - [ ] 10. Three final seeds of each preset, GIFs
-  - [ ] 11. Documentation and checks
 
 ## 🐛 Open bugs (Bugs ouverts)
 
@@ -60,7 +48,6 @@
 
 | Date | Task |
 |---|---|
-| 2026-12-16 | Install guide and `check_setup.py` for MuJoCo Warp + PyTorch (torch from its own index, JAX check kept in `jax-examples/`, D-026) |
 | 2026-12-16 | Lesson 00: MuJoCo, MuJoCo Warp and PyTorch basics on the pendulum (approved, content final) |
 | 2026-12-17 | README: short front page with the table of the lessons, credits, MIT license confirmed (D-016) |
 | 2026-12-17 | Dependency files per lesson (direct packages and full list) and security audit before each public version (D-027) |
@@ -70,3 +57,4 @@
 | 2026-12-18 | Port of the biped to MuJoCo Warp and PyTorch with the hand-written PPO: no fall in 30 episodes, mean return 2 060 (RSL-RL 1 960), 5.5 min per training; time limit separated from the fall (D-040) |
 | 2026-12-19 | Reward and fall settings of the biped as options of `train`, kept in `policy.json`; three terms of the walk, off by default: steps, lifted feet, alike steps (D-042) |
 | 2026-12-19 | Evaluation of the biped: protocol RM-03 in MuJoCo Warp in 10 s, every measure of the walk (steps of each foot), `--native`, `--compare`, curves and GIF without a screen (D-043) |
+| 2026-12-22 | Gallery of behaviours of lesson 02: fall, stand, limp, walk, run, each from a named preset, judged by `evaluate.py --behaviour` (D-045, D-046) |

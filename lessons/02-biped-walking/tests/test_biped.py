@@ -278,6 +278,14 @@ SMALL = {"steps": 1536, "num_envs": 8, "seed": 4, "ppo": {"epochs": 2},
          "reward": {"speed_points": 2}, "fall": {"fall_steps": 5}}
 
 
+def test_the_presets_of_the_lesson_can_be_read():
+    # The presets given with the lesson: each one reads, with every setting known and possible.
+    names = sorted(found.stem for found in biped.PRESETS.glob("*.json"))
+    assert {"stand", "limp", "walk", "run"} <= set(names)
+    for name in names:
+        biped.read_settings(biped.PRESETS / f"{name}.json")
+
+
 def test_a_preset_gives_the_settings_of_the_training(run, presets, tmp_path, capsys):
     presets("walk", SMALL)
     run("train", "--preset", "walk")

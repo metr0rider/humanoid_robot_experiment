@@ -39,7 +39,11 @@ python lessons/02-biped-walking/biped.py train      # about 5.5 min on the Jetso
 python lessons/02-biped-walking/biped.py render     # needs a screen; train first: no weights come with the lesson
 python lessons/02-biped-walking/biped.py train --step-points 0.5 --symmetry-cost 0.2   # a reward setting changed;
                                                     # all the settings are kept in checkpoints/policy.json (D-042)
+python lessons/02-biped-walking/biped.py train --preset walk    # the gallery: fall (stage at 2 % of walk), stand,
+                                                    # limp, walk, run; presets/*.json, options still win (D-046)
+python lessons/02-biped-walking/biped.py train --preset walk --save-at 2,10   # weights kept at 2 % and 10 % too
 python lessons/02-biped-walking/evaluate.py         # protocol RM-03 in MuJoCo Warp, about 10 s (D-043)
+python lessons/02-biped-walking/evaluate.py --weights lessons/02-biped-walking/checkpoints/run.npz --behaviour run  # as fall, stand, limp, walk or run
 python lessons/02-biped-walking/evaluate.py --native    # the same without GPU, about 2 min; --compare: both engines
 python lessons/02-biped-walking/plot.py             # curves of the training; --episode 0: one episode
 python lessons/02-biped-walking/make_gif.py         # no screen needed: checkpoints/walk.gif, 8 s, under 2 MB
