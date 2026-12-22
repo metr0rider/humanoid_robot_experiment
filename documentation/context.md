@@ -41,12 +41,12 @@ Biped, lesson 02 (`lessons/02-biped-walking/`), the port of the JAX training, co
 
 | Object | Where it lives | Role |
 |---|---|---|
-| MJCF models | `models/pendule_motorise.xml`, `bipede.xml`; each lesson has its own copy (`lessons/00-…/pendulum.xml`, `lessons/01-…/motorized_pendulum.xml`) | Physical description of the simulated systems |
+| MJCF models | `models/pendule_motorise.xml`, `bipede.xml`; each lesson has its own copy (`lessons/00-…/pendulum.xml`, `lessons/01-…/motorized_pendulum.xml`, `lessons/02-…/biped.xml`) | Physical description of the simulated systems |
 | Trained policy of the JAX example | `jax-examples/biped/biped_policy.npz` | Actor and critic weights (17→128→128→6 / →1) and `log_std`; overwritten at every save |
 | Pendulum policy | `lessons/01-…/policy.npz` (reference), `checkpoints/policy.npz` next to it (yours, outside git) | Same key names as the biped's (3→64→64→1 / →1); (inputs, outputs) matrices, the transpose of PyTorch's |
-| Biped policy, lesson 02 | `lessons/02-…/checkpoints/policy.npz` (yours, outside git); measured ones in `features/portage-bipede/` and `features/reglages-recompense/` | Same key names, 17→128→128→6 / →1 |
-| Settings of a biped training | `policy.json` next to the weights | Seed, steps, PPO, reward and fall settings, versions (D-042); `render` and `make_gif.py` read its `fall`, `evaluate.py` and `plot.py` its reward too |
-| Results of an evaluation of the biped | next to the weights: `policy.evaluation.txt`, `.native-evaluation.txt`, `.comparison.txt`; pictures `policy.training.png`, `policy.episodeN.png`, `checkpoints/walk.gif` | Replaced at each run: they are computed from the weights and the log |
+| Biped policy, lesson 02 | `lessons/02-…/checkpoints/policy.npz` (yours, outside git; `<preset>.npz` after `--preset`); measured ones in `features/portage-bipede/`, `features/reglages-recompense/` and `features/galerie-comportements/` (the published seeds of the gallery in its `final/`) | Same key names, 17→128→128→6 / →1 |
+| Settings of a biped training | `policy.json` next to the weights | Seed, steps, PPO, reward, fall, start and mirror settings, versions (D-042, D-045); `render` and `make_gif.py` read its `fall`, `evaluate.py` and `plot.py` its reward too |
+| Results of an evaluation of the biped | next to the weights: `policy.evaluation.txt`, `.native-evaluation.txt`, `.comparison.txt`; pictures `policy.training.png`, `policy.episodeN.png`, `policy.gif` (each named as the weights) | Replaced at each run: they are computed from the weights and the log |
 | Biped observation | computed in `train_biped.py` and in `lessons/02-…/biped_env.py` (`observe`) | 17 values: pelvis height, tilt and velocities, 6 joint angles and 6 joint velocities |
 | MuJoCo log | `MUJOCO_LOG.TXT` (created by MuJoCo on error) | Engine errors, for example a window that cannot open |
 

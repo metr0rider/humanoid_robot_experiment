@@ -24,7 +24,7 @@
 - Each lesson has its dependency files with exact versions, per platform if needed (D-011), and its tests in `lessons/NN/tests/`: quick ones before each commit, heavy ones at the end of a milestone.
 - Each new technical term of a lesson is added to `GLOSSARY.md` (RM-06).
 - The root `README.md` is the GitHub landing page. It stays short (decided on 2026-12-16): every lesson has one row in the table of its "Lessons" section (number, title with a link once the lesson exists, what the reader learns, state: Available, In progress or Planned). The details (why, real outputs and results, files to read) live in the page it links to: the lesson's `README.md`, `INSTALL.md` or `tests/README.md`. `tests/test_readme.py` checks the table and the links.
-- Keep `MjxBiped` and `NativeBiped` identical for the observation, the reset and the fall condition. In lesson 02, the window and the GPU batch use the same rule functions of `biped_env.py`: never write a second copy of a rule.
+- In lesson 02, the observation, the reward, the fall and the starts are written once, in the rule functions of `biped_env.py`, used by the GPU batch and by the window: never write a second copy of a rule. A new term of the reward is a setting of `RewardSettings`, off by default (D-042, D-046), measured before and after with the same seed (EQ-05). `MjxBiped` and `NativeBiped` of `jax-examples/biped/train_biped.py` are no longer maintained (D-047).
 - `lessons/01-…/ppo.py` and `lessons/02-…/ppo.py` stay the same code, apart from `HIDDEN`, the comments and the messages (root test `test_the_lessons_share_the_same_ppo`): a change goes into both, measured on both robots.
 
 ## Git workflow (Organisation git)
@@ -44,7 +44,7 @@ Commit conventions are checked by the git hook `.githooks/commit-msg`, for every
 ## Environments and deployment
 
 - Environments: local (Jetson, and an x86 PC for checks); publication on GitHub
-- Delivery: at the end of each milestone, security audit of the lessons' packages (`dev.md`, "Security audit", D-027), then push to `main`, tag `v*` (`v0.1`, `v0.2`, `v1.0`…) and GitHub Release; done by Antoine (the AI does not push, supervised profile)
+- Delivery: at the end of a milestone that publishes a version (milestone 2 has none, D-048), security audit of the lessons' packages (`dev.md`, "Security audit", D-027), then push to `main`, tag `v*` (`v0.1`, `v1.0`, `v1.1`…) and GitHub Release; done by Antoine (the AI does not push, supervised profile)
 - Rollback: go back to the previous tag
 - No deployment to a real robot (outside the first version)
 
@@ -69,7 +69,7 @@ After any change to a file in `models/`, from the root of the repository:
 1. Check that the model loads: `python -c "import mujoco; m = mujoco.MjModel.from_xml_path('models/bipede.xml'); print(m.nq, m.nv, m.nu)"` (use the changed file).
 2. For `bipede.xml`: change lesson 02's copy the same way, as below. The JAX example is not maintained: its constants are not updated (D-047).
 
-Lesson 02 has its own copy, `lessons/02-biped-walking/biped.xml`, with the solver settings of D-003 written in it (D-009); its constants and the default settings of the reward and of the fall (`RewardSettings`, `FallSettings`, D-042) are at the top of `biped_env.py`. `tests/test_lesson_models.py` checks that it still moves as `models/bipede.xml`: change both, or say in the lesson what differs. After a change: `python -m pytest -m heavy lessons/02-biped-walking`, then a short training, `python lessons/02-biped-walking/biped.py train --steps 2000000`, with no diverged simulation in the log.
+Lesson 02 has its own copy, `lessons/02-biped-walking/biped.xml`, with the solver settings of D-003 written in it (D-009); its constants and the default settings of the reward and of the fall (`RewardSettings`, `FallSettings`, D-042) are at the top of `biped_env.py`. `tests/test_lesson_models.py` checks that it still moves as `models/bipede.xml`: change both, or say in the lesson what differs. After a change: `python -m pytest -m heavy lessons/02-biped-walking` and `python -m pytest -m heavy tests/test_lesson_models.py` (the comparison with `models/bipede.xml`, run with the quick tests too), then a short training, `python lessons/02-biped-walking/biped.py train --steps 2000000`, with no diverged simulation in the log.
 
 ## AI autonomy (Autonomie de l'IA)
 

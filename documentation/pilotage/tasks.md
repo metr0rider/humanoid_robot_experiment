@@ -20,10 +20,8 @@
 
 ## 🔵 Backlog (prioritized)
 
-### Milestone 2 — The biped walks (in this order, D-033)
-- [ ] Only if the simulation is too slow: limit collisions to contacts with the ground — milestone: 2 — priority: low
-
 ### Milestone 3 — Lessons 01 and 02 (first version)
+- [ ] Only if the simulation is too slow: limit collisions to contacts with the ground — milestone: 3 (moved from milestone 2, closed on 2026-12-22) — priority: low
 - [ ] Lesson 01: introduction to reinforcement learning, motorized pendulum learned with PPO written by hand in PyTorch on MuJoCo Warp (D-022); the code, the results and the GIF are ready (`features/ppo-pendule.md`, with two real failures for "What went wrong"), the text, the glossary and the learning curve remain; first draft by Claude, review by Antoine — milestone: 3 — EF-04
 - [ ] Lesson 02: the biped's walk (PPO by hand in PyTorch, D-022; RSL-RL comes in lesson 03, after the first version), protocol results, GIF, curve, its reference `policy.npz` (EQ-12, ends the exception of D-041) — milestone: 3 — EF-05, EF-06
 - [ ] Check on the Jetson: full training, EQ-10 reproducibility — milestone: 3 — EF-07

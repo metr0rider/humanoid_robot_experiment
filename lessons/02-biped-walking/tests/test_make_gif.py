@@ -61,6 +61,16 @@ def test_the_gif_stops_at_the_fall(tmp_path):
     assert sum(durations(out)) == 40 * (math.ceil(actions / 2) + 1)
 
 
+@pytest.mark.heavy
+def test_the_gif_takes_the_name_of_the_weights(tmp_path):
+    # The weights of --preset run are checkpoints/run.npz: their GIF is checkpoints/run.gif.
+    weights = tmp_path / "run.npz"
+    ppo.save_policy(ppo.Policy(biped_env.OBS_DIM, biped_env.ACTION_DIM), weights)
+    result = make_gif("--weights", weights, "--seconds", 0.1)
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "run.gif").is_file() and f"GIF written: {tmp_path / 'run.gif'}" in result.stdout
+
+
 @pytest.mark.parametrize("options, message", [
     (["--out", "walk.mp4"], "must end with .gif"),
     (["--weights", "missing.npz"], "Weights file not found"),

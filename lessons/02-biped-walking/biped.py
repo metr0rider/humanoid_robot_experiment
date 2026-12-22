@@ -58,6 +58,10 @@ def find_weights(chosen: Path | None = None) -> Path:
         return chosen  # ppo.load_policy checks that it exists
     if TRAINED.is_file():
         return TRAINED
+    others = sorted(path.name for path in TRAINED.parent.glob("*.npz"))
+    if others:  # trained with --preset: the weights carry the name of the preset
+        sys.exit(f"There is no {TRAINED.name}, but {TRAINED.parent} holds {', '.join(others)}. "
+                 f"Choose one with --weights, as --weights checkpoints/{others[0]}")
     sys.exit("There are no weights yet. Train the biped first (about 6 minutes): python biped.py train")
 
 

@@ -2,12 +2,13 @@
 
     python make_gif.py              the first 8 seconds of episode 0
     python make_gif.py --seed 3     another episode
-    python make_gif.py --seconds 16 --weights other.npz --out walk.gif
+    python make_gif.py --seconds 16 --weights other.npz --out other.gif
 
 Uses your weights, checkpoints/policy.npz, and the fall of their training.
-Writes checkpoints/walk.gif. The episode is played in native MuJoCo on the
-CPU, as the window plays it; no GPU is needed for the computation. The camera
-"side" of biped.xml follows the robot.
+Writes the GIF next to the weights, with their name: checkpoints/policy.gif
+(checkpoints/walk.gif for the weights of --preset walk). The episode is played
+in native MuJoCo on the CPU, as the window plays it; no GPU is needed for the
+computation. The camera "side" of biped.xml follows the robot.
 """
 
 import os
@@ -25,7 +26,7 @@ from PIL import Image  # noqa: E402
 
 import biped_env  # noqa: E402
 import ppo  # noqa: E402
-from biped import TRAINED, find_weights, rules_of, seed_number  # noqa: E402
+from biped import find_weights, rules_of, seed_number  # noqa: E402
 from plot import positive_seconds  # noqa: E402
 
 ACTIONS_PER_PICTURE = 2  # one picture every 40 ms: 25 per second
@@ -69,12 +70,14 @@ def main() -> None:
     parser.add_argument("--weights", type=Path, help="file of the weights; by default yours, checkpoints/policy.npz")
     parser.add_argument("--seed", type=seed_number, default=0, help="number of the episode")
     parser.add_argument("--seconds", type=positive_seconds, default=8.0, help="how long, from the start (16 at most)")
-    parser.add_argument("--out", type=Path, default=TRAINED.with_name("walk.gif"), help="file of the GIF")
+    parser.add_argument("--out", type=Path, help="file of the GIF; by default next to the weights, policy.npz gives policy.gif")
     args = parser.parse_args()
-    if args.out.suffix != ".gif":
+    if args.out is not None and args.out.suffix != ".gif":
         sys.exit(f"The output file must end with .gif: {args.out}")
 
     path = find_weights(args.weights)
+    if args.out is None:
+        args.out = path.with_suffix(".gif")
     policy = ppo.load_policy(path, biped_env.OBS_DIM, biped_env.ACTION_DIM)
     print(f"Weights: {path}")
     _, fall = rules_of(path)  # _: the reward, not needed to draw

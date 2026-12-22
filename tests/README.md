@@ -211,6 +211,15 @@ comparisons are here because a lesson reads nothing outside its own folder.
   networks, the code must be the same: a correction made in one copy has to be
   made in the other.
 
+## `test_lesson_results.py`
+
+- **`test_the_tries_kept_for_the_lesson_still_read`**: the settings files of
+  three tries of the gallery of behaviours, kept in
+  `documentation/features/galerie-comportements/` and written before the code
+  had a `mirror` part, still read with `biped.py` of lesson 02, which gives them
+  the default mirror settings. **Why**: the lesson points to these tries; it is
+  here because a lesson reads nothing outside its own folder.
+
 ## `test_lessons_run.py`
 
 - **`test_quick_tests_of_every_lesson_pass`**: starts pytest in each lesson

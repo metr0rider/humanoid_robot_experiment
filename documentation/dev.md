@@ -46,7 +46,7 @@ python lessons/02-biped-walking/evaluate.py         # protocol RM-03 in MuJoCo W
 python lessons/02-biped-walking/evaluate.py --weights lessons/02-biped-walking/checkpoints/run.npz --behaviour run  # as fall, stand, limp, walk or run
 python lessons/02-biped-walking/evaluate.py --native    # the same without GPU, about 2 min; --compare: both engines
 python lessons/02-biped-walking/plot.py             # curves of the training; --episode 0: one episode
-python lessons/02-biped-walking/make_gif.py         # no screen needed: checkpoints/walk.gif, 8 s, under 2 MB
+python lessons/02-biped-walking/make_gif.py         # no screen needed: checkpoints/policy.gif (named as the weights), 8 s, under 2 MB
 
 # The first biped, in a JAX environment, not maintained (overwrites jax-examples/biped/biped_policy.npz)
 python jax-examples/biped/train_biped.py --train --steps 20000000
@@ -55,7 +55,7 @@ python jax-examples/biped/train_biped.py --train --steps 20000000
 python jax-examples/biped/train_biped.py --render
 ```
 
-Training options: `--num-envs` (1024), `--rollout` (64), `--minibatch` (8192), `--epochs` (5), `--learning-rate` (3e-4), `--gamma` (0.99), `--gae-lambda` (0.95), `--log-interval` (5), `--seed` (1).
+Options of the JAX training (`jax-examples/biped/train_biped.py`, not maintained): `--num-envs` (1024), `--rollout` (64), `--minibatch` (8192), `--epochs` (5), `--learning-rate` (3e-4), `--gamma` (0.99), `--gae-lambda` (0.95), `--log-interval` (5), `--seed` (1).
 
 ## Claude Code plugin "kit"
 
@@ -106,7 +106,7 @@ The two checks run by themselves in two places:
 
 ## Security audit (before each version)
 
-Goal: no package of a lesson has a known vulnerability when a version of the tutorial is published (EQ-03). Run it before every tagged version (`v0.1`, `v0.2`…), and again just before the repository becomes public (D-032). It needs the network and [uv](https://docs.astral.sh/uv/), whose `uvx` command runs `pip-audit` without installing it in the environment of the tutorial.
+Goal: no package of a lesson has a known vulnerability when a version of the tutorial is published (EQ-03). Run it before every tagged version (`v0.1`, `v1.0`…), and again just before the repository becomes public (D-032). It needs the network and [uv](https://docs.astral.sh/uv/), whose `uvx` command runs `pip-audit` without installing it in the environment of the tutorial.
 
 **1. Audit the lock file of each lesson**, from the root of the repository:
 
@@ -146,4 +146,4 @@ python -m pytest              # root tests, then each lesson's quick tests in it
 python -m pytest -m heavy     # heavy tests (MuJoCo Warp on the GPU, short training), end of milestone
 ```
 
-`tests/test_check_setup.py` checks that `check_setup.py` fails cleanly without a GPU, without its packages and when offscreen rendering cannot load or draw; the tests are skipped if PyTorch is missing. `tests/test_install_guide.py` reads every failure cause from the code of `check_setup.py` and checks its troubleshooting entry in `INSTALL.md`, and that torch comes from PyTorch's index only. Each test is explained in `tests/README.md`. `tests/test_lessons_structure.py` checks the lesson rules (RM-01 sections, `NN-name` folders, dependency files with exact versions) and the glossary format; `tests/test_readme.py` checks the README (lessons table, local links, alt texts); `tests/test_pytest_config.py` checks the pytest settings (root and lesson template); `tests/test_lesson_models.py` compares the pendulum of lesson 01 with the first model; `tests/test_lessons_run.py` runs each lesson's tests. Lesson tests go in `lessons/NN-name/tests/` (see `lessons/README.md`). The rest is checked by running the scripts and reading their output (mean reward, episode length). `ruff` checks the code itself (section "Checks").
+`tests/test_check_setup.py` checks that `check_setup.py` fails cleanly without a GPU, without its packages and when offscreen rendering cannot load or draw; the tests are skipped if PyTorch is missing. `tests/test_install_guide.py` reads every failure cause from the code of `check_setup.py` and checks its troubleshooting entry in `INSTALL.md`, and that torch comes from PyTorch's index only. Each test is explained in `tests/README.md`. `tests/test_lessons_structure.py` checks the lesson rules (RM-01 sections, `NN-name` folders, dependency files with exact versions) and the glossary format; `tests/test_readme.py` checks the README (lessons table, local links, alt texts); `tests/test_pytest_config.py` checks the pytest settings (root and lesson template); `tests/test_lesson_models.py` compares the copies of the pendulum (lesson 01) and of the biped (lesson 02) with the models of `models/`; `tests/test_lesson_ppo.py` checks that lessons 01 and 02 share the same `ppo.py`; `tests/test_lesson_results.py` reads the settings of the gallery kept in `documentation/` with the code of lesson 02; `tests/test_lessons_run.py` runs each lesson's tests. Lesson tests go in `lessons/NN-name/tests/` (see `lessons/README.md`). The rest is checked by running the scripts and reading their output (mean reward, episode length). `ruff` checks the code itself (section "Checks").

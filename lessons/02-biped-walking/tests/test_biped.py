@@ -636,6 +636,15 @@ def test_render_without_weights_gives_a_clear_message(run, monkeypatch, tmp_path
     assert biped.find_weights(tmp_path / "other.npz") == tmp_path / "other.npz"
 
 
+def test_the_weights_of_a_preset_are_named_when_yours_are_missing(run, monkeypatch, tmp_path):
+    # After train --preset walk, the weights are checkpoints/walk.npz, not policy.npz.
+    monkeypatch.setenv("DISPLAY", ":0")
+    monkeypatch.setattr(biped, "TRAINED", tmp_path / "policy.npz")
+    (tmp_path / "walk.npz").write_bytes(b"")
+    with pytest.raises(SystemExit, match=r"holds walk.npz.*--weights checkpoints/walk.npz"):
+        run("render")
+
+
 @pytest.mark.parametrize("content, message", [(None, "Weights file not found"),
                                               (b"not weights", "Could not read the weights file")])
 def test_render_with_wrong_weights_gives_a_clear_message(run, monkeypatch, tmp_path, content, message):
@@ -764,11 +773,3 @@ def test_settings_saved_before_the_mirror_part_still_read(tmp_path):
     path.write_text(json.dumps({"seed": 1, "ppo": {}, "reward": {}, "fall": {}, "start": {"mirror_share": 0.5}}))
     settings = biped.read_settings(path)
     assert settings["mirror"] == biped.MirrorSettings() and settings["start"].mirror_share == 0.5
-
-
-def test_the_tries_kept_for_the_lesson_still_read():
-    kept = Path(biped.HERE).parent.parent / "documentation" / "features" / "galerie-comportements"
-    for folder in "mirrored-starts", "mirrored-starts-symmetry-cost", "limping-walk":
-        settings = biped.read_settings(kept / folder / "seed1.json")
-        assert settings["mirror"] == biped.MirrorSettings()
-    assert biped.read_settings(kept / "mirrored-starts" / "seed1.json")["start"].mirror_share == 0.5
