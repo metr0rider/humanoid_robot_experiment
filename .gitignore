@@ -6,6 +6,9 @@ checkpoints/
 logs/
 videos/
 
+# Papers downloaded to be read before they are cited (D-049): their licenses are not ours
+documentation/pilotage/inbox/papers/
+
 # Python
 __pycache__/
 .pytest_cache/

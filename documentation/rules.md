@@ -26,6 +26,7 @@
 - The root `README.md` is the GitHub landing page. It stays short (decided on 2026-12-16): every lesson has one row in the table of its "Lessons" section (number, title with a link once the lesson exists, what the reader learns, state: Available, In progress or Planned). The details (why, real outputs and results, files to read) live in the page it links to: the lesson's `README.md`, `INSTALL.md` or `tests/README.md`. `tests/test_readme.py` checks the table and the links.
 - In lesson 02, the observation, the reward, the fall and the starts are written once, in the rule functions of `biped_env.py`, used by the GPU batch and by the window: never write a second copy of a rule. A new term of the reward is a setting of `RewardSettings`, off by default (D-042, D-046), measured before and after with the same seed (EQ-05). `MjxBiped` and `NativeBiped` of `jax-examples/biped/train_biped.py` are no longer maintained (D-047).
 - `lessons/01-…/ppo.py` and `lessons/02-…/ppo.py` stay the same code, apart from `HIDDEN`, the comments and the messages (root test `test_the_lessons_share_the_same_ppo`): a change goes into both, measured on both robots.
+- A paper cited in a lesson is read in full first (D-049): Antoine downloads its PDF into `documentation/pilotage/inbox/papers/`, outside git (its license is not ours), and the assistant reads it there; the assistant does not fetch web pages (`WebFetch` is denied in `.claude/settings.json`).
 
 ## Git workflow (Organisation git)
 
