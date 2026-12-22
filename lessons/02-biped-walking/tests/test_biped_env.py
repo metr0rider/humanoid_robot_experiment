@@ -218,6 +218,7 @@ def test_each_fall_setting_changes_the_fall():
     (benv.RewardSettings(pause_gap=-0.1), "pause_gap cannot be negative"),
     (benv.RewardSettings(pause_cost=-1.0), "pause_cost cannot be negative"),
     (benv.RewardSettings(flight_points=-1.0), "flight_points cannot be negative"),
+    (benv.RewardSettings(step_travel=-0.1), "step_travel cannot be negative"),
     (benv.RewardSettings(pause_width=0.0), "pause_width must be above 0"),
     (benv.RewardSettings(step_lift=math.inf), "step_lift must be a finite number"),
     (benv.RewardSettings(target_speed=-0.5), "target_speed cannot be negative"),
@@ -298,13 +299,15 @@ def test_a_standing_robot_has_its_feet_on_the_ground():
     assert forward[0, 0] > forward[0, 1] and height[0, 0] > 0.03  # the heel goes down a little
 
 
-def walk(gaps, heights=None, **settings):
+def walk(gaps, heights=None, places=None, **settings):
     """Play a walk of one robot, action after action: the gap between the feet
-    (left minus right) and their heights. Returns the points of each action."""
+    (left minus right), their heights and where their middle is (m forward,
+    0 by default). Returns the points of each action."""
     settings = benv.RewardSettings(**settings)
     gait, points = benv.Gait.start(1), []
     for i, gap in enumerate(gaps):
-        forward = torch.tensor([[gap / 2, -gap / 2]])
+        place = places[i] if places else 0.0
+        forward = torch.tensor([[place + gap / 2, place - gap / 2]])
         height = torch.tensor([heights[i] if heights else (0.0, 0.0)])
         score, gait = benv.gait_reward(gait, forward, height, settings)
         points.append(round(score.item(), 6))
@@ -443,6 +446,23 @@ def test_a_stop_feet_together_can_cost():
     assert sum(walk([0.15] * 50, None, pause_cost=5.0, pause_width=0.2)[0]) == pytest.approx(-5.0)
 
 
+def test_a_step_can_ask_to_travel():
+    # 8 steps of 0.3 m, one every 25 actions (0.5 s), the robot going forward at 0.5 m/s: 0.25 m per step.
+    gaps = swing(0.3, 25, 8)
+    going = [0.5 * 0.02 * i for i in range(len(gaps))]
+    # Off by default: a step pays even in place.
+    assert sum(walk(gaps, None, None, step_points=1.0)[0]) == 8
+    # On: steps that travel 0.25 m pay with 0.2, not with 0.3 (but the first one, which has nothing before it).
+    assert sum(walk(gaps, None, going, step_points=1.0, step_travel=0.2)[0]) == 8
+    assert sum(walk(gaps, None, going, step_points=1.0, step_travel=0.3)[0]) == 1
+    # Steps in place, the feet opening wide: only the first one.
+    assert sum(walk(gaps, None, None, step_points=1.0, step_travel=0.2)[0]) == 1
+    # The same distance in twice as many steps: half as far per step, nothing more than the first.
+    quick = swing(0.3, 12, 16)
+    assert sum(walk(quick, None, [0.5 * 0.02 * i for i in range(len(quick))], step_points=1.0,
+                    step_travel=0.2)[0]) == 1
+
+
 def test_both_feet_in_the_air_can_pay():
     # A run: 10 actions both feet up, then 10 with one foot down, five times.
     stride = [(0.05, 0.05)] * 10 + [(0.0, 0.05)] * 10
@@ -476,9 +496,10 @@ def test_a_step_can_ask_for_a_lifted_foot():
 
 
 def test_a_new_episode_forgets_the_steps():
-    # Ends with a short stop feet together on the ground, then the left foot up again: every memory is used.
+    # Ends with a short stop feet together on the ground, then the left foot up again, the robot going
+    # forward: every memory is used.
     _, gait = walk(swing(0.3, 25, 4) + [0.06] * 3, [(0.05, 0.0)] * 100 + [(0.0, 0.0)] * 2 + [(0.05, 0.0)],
-                   pause_gap=0.1)
+                   [0.01 * i for i in range(103)], pause_gap=0.1)
     assert all(memory.abs().sum() > 0 for memory in vars(gait).values())
     gait.forget(torch.tensor([True]))
     assert all((memory == 0).all() for memory in vars(gait).values())

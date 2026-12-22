@@ -1,0 +1,63 @@
+{
+  "seed": 2,
+  "steps": 50000000,
+  "num_envs": 1024,
+  "ppo": {
+    "steps_per_collection": 64,
+    "epochs": 5,
+    "batches": 8,
+    "learning_rate": 0.0003,
+    "reward_scale": 1.0,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip": 0.2,
+    "max_change": Infinity,
+    "value_weight": 0.5,
+    "entropy_weight": 0.005
+  },
+  "reward": {
+    "pitch_strictness": 3.0,
+    "height_strictness": 12.0,
+    "alive_points": 0.5,
+    "speed_points": 0.0,
+    "slowest": -0.5,
+    "fastest": 1.5,
+    "target_points": 1.5,
+    "target_speed": 0.75,
+    "target_width": 0.25,
+    "order_cost": 0.015,
+    "rocking_cost": 0.05,
+    "step_points": 20.0,
+    "step_gap": 0.35,
+    "step_lift": 0.1,
+    "pause_gap": 0.0,
+    "pause_cost": 5.0,
+    "pause_width": 0.1,
+    "lift_points": 5.0,
+    "flight_points": 0.0,
+    "lift_height": 0.03,
+    "longest_lift": 0.5,
+    "symmetry_cost": 1.0
+  },
+  "fall": {
+    "lowest_height": 0.5,
+    "largest_pitch": 0.7,
+    "fall_steps": 3,
+    "fall_penalty": 10.0
+  },
+  "start": {
+    "mirror_share": 0.5
+  },
+  "mirror": {
+    "mirror_weight": 1.0
+  },
+  "versions": {
+    "PyTorch": "2.15.0+cu132",
+    "MuJoCo": "3.17.0"
+  },
+  "preset": "walk.json",
+  "saved_at": {
+    "percent": 2.0,
+    "steps": 983040
+  }
+}

@@ -1,0 +1,15 @@
+Weights: ../../documentation/features/galerie-comportements/run-fall-penalty/seed3.npz
+Simulated with MuJoCo Warp (GPU), policy without noise
+  seed 0: 16 s | 0.00 m/s | height 0.77 | tilt 19.3 deg (24.3 at most) | 0.06 steps/s (left 0.00, right 0.06) | sliding 0.01 m/s | both feet up 0 % | feet together 1 % | return 21 -> failure (slower than 1.3 m/s)
+  seed 1: 16 s | 0.00 m/s | height 0.76 | tilt 18.4 deg (23.1 at most) | 0.06 steps/s (left 0.00, right 0.06) | sliding 0.01 m/s | both feet up 0 % | feet together 1 % | return 21 -> failure (slower than 1.3 m/s)
+  seed 2: 16 s | 0.01 m/s | height 0.77 | tilt 18.8 deg (23.7 at most) | 0.06 steps/s (left 0.00, right 0.06) | sliding 0.01 m/s | both feet up 0 % | feet together 1 % | return 21 -> failure (slower than 1.3 m/s)
+  seed 3: 16 s | 0.00 m/s | height 0.77 | tilt 18.9 deg (23.8 at most) | 0.06 steps/s (left 0.00, right 0.06) | sliding 0.01 m/s | both feet up 0 % | feet together 1 % | return 21 -> failure (slower than 1.3 m/s)
+  seed 4: 16 s | 0.00 m/s | height 0.76 | tilt 18.6 deg (22.9 at most) | 0.06 steps/s (left 0.00, right 0.06) | sliding 0.01 m/s | both feet up 0 % | feet together 1 % | return 21 -> failure (slower than 1.3 m/s)
+  seed 5: 16 s | 0.00 m/s | height 0.76 | tilt 18.6 deg (23.2 at most) | 0.06 steps/s (left 0.00, right 0.06) | sliding 0.01 m/s | both feet up 0 % | feet together 1 % | return 21 -> failure (slower than 1.3 m/s)
+  seed 6: 16 s | -0.00 m/s | height 0.80 | tilt 22.1 deg (30.9 at most) | 0.06 steps/s (left 0.00, right 0.06) | sliding 0.01 m/s | both feet up 0 % | feet together 1 % | return 14 -> failure (slower than 1.3 m/s)
+  seed 7: 16 s | 0.01 m/s | height 0.77 | tilt 18.6 deg (23.5 at most) | 0.06 steps/s (left 0.00, right 0.06) | sliding 0.01 m/s | both feet up 0 % | feet together 1 % | return 20 -> failure (slower than 1.3 m/s)
+  seed 8: 16 s | 0.00 m/s | height 0.76 | tilt 18.8 deg (23.5 at most) | 0.06 steps/s (left 0.00, right 0.06) | sliding 0.01 m/s | both feet up 0 % | feet together 1 % | return 21 -> failure (slower than 1.3 m/s)
+  seed 9: 16 s | 0.00 m/s | height 0.77 | tilt 19.1 deg (24.2 at most) | 0.06 steps/s (left 0.00, right 0.06) | sliding 0.00 m/s | both feet up 0 % | feet together 1 % | return 21 -> failure (slower than 1.3 m/s)
+Seeds 0 to 9: 0/10 successes, 0 falls; mean: 0.00 m/s | height 0.77 | tilt 19.1 deg (24.3 at most) | 0.06 steps/s (left 0.00, right 0.06) | sliding 0.01 m/s | both feet up 0 % | feet together 1 % | return 20
+Seeds 100 to 199: 0/100 successes, 2 falls; mean: -0.00 m/s | height 0.77 | tilt 18.8 deg (23.8 at most) | 0.07 steps/s (left 0.00, right 0.07) | sliding 0.01 m/s | both feet up 0 % | feet together 1 % | return 19
+Goal of the behaviour run (no fall, 1.3 m/s or more, upright, alternating feet, both feet in the air 10 % of the time; 9/10 and at least 90/100): not reached

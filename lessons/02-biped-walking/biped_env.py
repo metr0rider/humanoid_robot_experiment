@@ -93,6 +93,7 @@ class RewardSettings:
     step_points: float = 0.0  # points for each step: the foot behind passes in front
     step_gap: float = 0.10  # m: by at least this much
     step_lift: float = 0.0  # s: a step pays only if its foot was in the air this long since the last step; 0: always
+    step_travel: float = 0.0  # m: a step pays only if the feet went forward this much since the last step; 0: always
     pause_gap: float = 0.0  # m: a step pays nothing if, since the last step, both feet stood this close; 0: off
     pause_cost: float = 0.0  # points lost for each second with both feet on the ground, side by side
     pause_width: float = 0.10  # m: feet closer than this, forward, are side by side (for pause_cost)
@@ -106,7 +107,7 @@ class RewardSettings:
         """Stop with ValueError if a setting is impossible."""
         check_numbers(self)
         for name in ("pitch_strictness", "height_strictness", "order_cost", "rocking_cost", "symmetry_cost",
-                     "target_points", "target_speed", "step_lift", "pause_gap", "pause_cost",
+                     "target_points", "target_speed", "step_lift", "step_travel", "pause_gap", "pause_cost",
                      "flight_points"):
             if getattr(self, name) < 0:
                 raise ValueError(f"{name} cannot be negative, not {getattr(self, name)}: 0 switches it off.")
@@ -361,13 +362,15 @@ class Gait:
     air_time: torch.Tensor  # s in the air of each foot, two columns: left, right
     longest_air: torch.Tensor  # s, the longest time in the air of each foot since the last step, two columns
     paused: torch.Tensor  # 1 if both feet stood side by side on the ground since the last step, else 0
+    step_place: torch.Tensor  # m, forward position of the middle of the feet when the last step began
 
     @staticmethod
     def start(count: int, device: torch.device | str = "cpu") -> Gait:
         """The memory of `count` robots that have not moved yet."""
         zeros = [torch.zeros(count, device=device) for _ in range(5)]
         return Gait(*zeros, air_time=torch.zeros(count, 2, device=device),
-                    longest_air=torch.zeros(count, 2, device=device), paused=torch.zeros(count, device=device))
+                    longest_air=torch.zeros(count, 2, device=device), paused=torch.zeros(count, device=device),
+                    step_place=torch.zeros(count, device=device))
 
     def forget(self, ended: torch.Tensor) -> None:
         """Clear the memory of the robots where `ended` is true: they begin a new episode."""
@@ -385,7 +388,10 @@ def gait_reward(gait: Gait, forward: torch.Tensor, height: torch.Tensor,
       The first foot that goes in front also counts. Moving the feet by a few
       millimetres around the same place brings nothing. With step_lift above
       0, the foot must also have been in the air that long since the last
-      step: a foot dragged in front brings nothing. With pause_gap above 0, a
+      step: a foot dragged in front brings nothing. With step_travel above
+      0, the middle of the feet must also have gone forward that much since
+      the last step: quick short steps that open the feet wide but travel
+      little bring nothing (the first step always counts). With pause_gap above 0, a
       step after a stop with both feet side by side on the ground (closer
       than pause_gap, both lower than lift_height) brings nothing either: the
       foot behind must pass the other in one move;
@@ -427,6 +433,10 @@ def gait_reward(gait: Gait, forward: torch.Tensor, height: torch.Tensor,
         foot = torch.where(now > 0, 0, 1)
         carried = longest_air.gather(1, foot[:, None])[:, 0]
         paid = stepped & (carried >= s.step_lift - 1e-6)  # 1e-6: 5 x 0.02 in float32 is just under 0.1
+    place = forward.mean(dim=1)  # the middle of the feet
+    if s.step_travel:  # off: not even computed
+        travelled = (place - gait.step_place >= s.step_travel - 1e-6) | (gait.ahead == 0)
+        paid = paid & travelled
     paused = gait.paused
     if s.pause_gap:  # off: not even computed, the reward stays the same to the last digit
         together = (gap.abs() < s.pause_gap) & ~up.any(dim=1)
@@ -453,6 +463,7 @@ def gait_reward(gait: Gait, forward: torch.Tensor, height: torch.Tensor,
         air_time=air_time,
         longest_air=torch.where(stepped[:, None], air_time, longest_air),  # from this step on
         paused=paused,
+        step_place=torch.where(stepped, place, gait.step_place),
     )
     return score, memory
 

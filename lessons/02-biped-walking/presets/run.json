@@ -34,7 +34,7 @@
     "pause_cost": 5.0,
     "pause_width": 0.1,
     "lift_points": 5.0,
-    "flight_points": 50.0,
+    "flight_points": 100.0,
     "lift_height": 0.03,
     "longest_lift": 0.5,
     "symmetry_cost": 1.0

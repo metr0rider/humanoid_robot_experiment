@@ -552,6 +552,7 @@ REWARD_HELP = {
     "step_points": "points for each step: the foot behind passes in front",
     "step_gap": "m: a step counts when the foot passes in front by at least this",
     "step_lift": "s: a step pays only if its foot was in the air this long since the last step; 0: always",
+    "step_travel": "m: a step pays only if the feet went forward this much since the last step; 0: always",
     "pause_gap": "m: a step pays nothing if, since the last step, both feet stood on the ground this close; 0: off",
     "pause_cost": "points lost for each second with both feet on the ground, side by side",
     "pause_width": "m: feet closer than this, forward, are side by side (for pause_cost)",

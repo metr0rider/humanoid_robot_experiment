@@ -1,0 +1,15 @@
+Weights: ../../documentation/features/galerie-comportements/final/run.seed5.npz
+Simulated with MuJoCo Warp (GPU), policy without noise
+  seed 0: 16 s | 1.61 m/s | height 0.87 | tilt 3.7 deg (8.4 at most) | 3.13 steps/s (left 1.56 of 0.44 m 0.32 s, right 1.56 of 0.45 m 0.31 s) | sliding 0.03 m/s | both feet up 46 % | feet together 1 % | return 2693 -> success
+  seed 1: 16 s | 1.61 m/s | height 0.87 | tilt 3.7 deg (7.8 at most) | 3.13 steps/s (left 1.56 of 0.44 m 0.32 s, right 1.56 of 0.44 m 0.31 s) | sliding 0.03 m/s | both feet up 45 % | feet together 1 % | return 2685 -> success
+  seed 2: 16 s | 1.60 m/s | height 0.87 | tilt 3.7 deg (8.2 at most) | 3.13 steps/s (left 1.56 of 0.44 m 0.32 s, right 1.56 of 0.44 m 0.31 s) | sliding 0.04 m/s | both feet up 46 % | feet together 1 % | return 2690 -> success
+  seed 3: 16 s | 1.61 m/s | height 0.87 | tilt 3.8 deg (8.6 at most) | 3.13 steps/s (left 1.56 of 0.44 m 0.32 s, right 1.56 of 0.44 m 0.31 s) | sliding 0.03 m/s | both feet up 45 % | feet together 1 % | return 2677 -> success
+  seed 4: 16 s | 1.59 m/s | height 0.87 | tilt 3.8 deg (12.4 at most) | 3.13 steps/s (left 1.56 of 0.44 m 0.32 s, right 1.56 of 0.44 m 0.31 s) | sliding 0.03 m/s | both feet up 44 % | feet together 1 % | return 2665 -> success
+  seed 5: 16 s | 1.61 m/s | height 0.87 | tilt 3.6 deg (8.4 at most) | 3.13 steps/s (left 1.56 of 0.44 m 0.32 s, right 1.56 of 0.44 m 0.32 s) | sliding 0.04 m/s | both feet up 45 % | feet together 1 % | return 2678 -> success
+  seed 6: 16 s | 1.60 m/s | height 0.87 | tilt 3.6 deg (8.7 at most) | 3.13 steps/s (left 1.56 of 0.44 m 0.31 s, right 1.56 of 0.45 m 0.32 s) | sliding 0.03 m/s | both feet up 45 % | feet together 1 % | return 2663 -> success
+  seed 7: 16 s | 1.61 m/s | height 0.87 | tilt 3.9 deg (8.3 at most) | 3.13 steps/s (left 1.56 of 0.44 m 0.32 s, right 1.56 of 0.44 m 0.31 s) | sliding 0.03 m/s | both feet up 45 % | feet together 1 % | return 2677 -> success
+  seed 8: 16 s | 1.60 m/s | height 0.87 | tilt 3.8 deg (8.7 at most) | 3.13 steps/s (left 1.56 of 0.44 m 0.32 s, right 1.56 of 0.44 m 0.31 s) | sliding 0.03 m/s | both feet up 45 % | feet together 1 % | return 2678 -> success
+  seed 9: 16 s | 1.60 m/s | height 0.87 | tilt 3.7 deg (8.4 at most) | 3.13 steps/s (left 1.56 of 0.44 m 0.32 s, right 1.56 of 0.44 m 0.31 s) | sliding 0.04 m/s | both feet up 45 % | feet together 1 % | return 2677 -> success
+Seeds 0 to 9: 10/10 successes, 0 falls; mean: 1.60 m/s | height 0.87 | tilt 3.7 deg (8.8 at most) | 3.13 steps/s (left 1.56 of 0.44 m 0.32 s, right 1.56 of 0.44 m 0.31 s) | sliding 0.03 m/s | both feet up 45 % | feet together 1 % | return 2678
+Seeds 100 to 199: 100/100 successes, 0 falls; mean: 1.61 m/s | height 0.87 | tilt 3.7 deg (8.8 at most) | 3.13 steps/s (left 1.56 of 0.44 m 0.32 s, right 1.56 of 0.44 m 0.31 s) | sliding 0.03 m/s | both feet up 45 % | feet together 1 % | return 2681
+Goal of the behaviour run (no fall, 1.3 m/s or more, upright, alternating feet, both feet in the air 10 % of the time; 9/10 and at least 90/100): reached

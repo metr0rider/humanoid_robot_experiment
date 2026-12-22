@@ -1,0 +1,15 @@
+Weights: ../../documentation/features/galerie-comportements/final/limp.seed3.npz
+Simulated with MuJoCo Warp (GPU), policy without noise
+  seed 0: 16 s | 0.74 m/s | height 0.95 | tilt 0.6 deg (5.6 at most) | 2.63 steps/s (left 1.31 of 0.18 m 0.21 s, right 1.31 of 0.39 m 0.55 s) | sliding 0.01 m/s | both feet up 0 % | feet together 0 % | return 1597 -> success
+  seed 1: 16 s | 0.74 m/s | height 0.95 | tilt 0.6 deg (5.8 at most) | 2.63 steps/s (left 1.31 of 0.18 m 0.21 s, right 1.31 of 0.39 m 0.55 s) | sliding 0.01 m/s | both feet up 0 % | feet together 0 % | return 1596 -> success
+  seed 2: 16 s | 0.74 m/s | height 0.95 | tilt 0.6 deg (6.2 at most) | 2.63 steps/s (left 1.31 of 0.18 m 0.21 s, right 1.31 of 0.39 m 0.55 s) | sliding 0.01 m/s | both feet up 0 % | feet together 0 % | return 1595 -> success
+  seed 3: 16 s | 0.74 m/s | height 0.95 | tilt 0.6 deg (5.8 at most) | 2.63 steps/s (left 1.31 of 0.18 m 0.20 s, right 1.31 of 0.39 m 0.55 s) | sliding 0.01 m/s | both feet up 0 % | feet together 0 % | return 1597 -> success
+  seed 4: 16 s | 0.74 m/s | height 0.95 | tilt 0.7 deg (6.7 at most) | 2.63 steps/s (left 1.31 of 0.18 m 0.21 s, right 1.31 of 0.39 m 0.55 s) | sliding 0.01 m/s | both feet up 0 % | feet together 0 % | return 1595 -> success
+  seed 5: 16 s | 0.74 m/s | height 0.95 | tilt 0.7 deg (6.6 at most) | 2.63 steps/s (left 1.31 of 0.18 m 0.21 s, right 1.31 of 0.39 m 0.55 s) | sliding 0.01 m/s | both feet up 0 % | feet together 0 % | return 1595 -> success
+  seed 6: 16 s | 0.74 m/s | height 0.95 | tilt 0.8 deg (7.4 at most) | 2.57 steps/s (left 1.25 of 0.18 m 0.21 s, right 1.31 of 0.39 m 0.55 s) | sliding 0.01 m/s | both feet up 0 % | feet together 1 % | return 1591 -> success
+  seed 7: 16 s | 0.74 m/s | height 0.95 | tilt 0.6 deg (6.1 at most) | 2.63 steps/s (left 1.31 of 0.18 m 0.20 s, right 1.31 of 0.39 m 0.55 s) | sliding 0.01 m/s | both feet up 0 % | feet together 0 % | return 1596 -> success
+  seed 8: 16 s | 0.74 m/s | height 0.95 | tilt 0.6 deg (6.2 at most) | 2.63 steps/s (left 1.31 of 0.18 m 0.20 s, right 1.31 of 0.39 m 0.55 s) | sliding 0.01 m/s | both feet up 0 % | feet together 0 % | return 1596 -> success
+  seed 9: 16 s | 0.74 m/s | height 0.95 | tilt 0.6 deg (5.9 at most) | 2.63 steps/s (left 1.31 of 0.18 m 0.21 s, right 1.31 of 0.39 m 0.55 s) | sliding 0.01 m/s | both feet up 0 % | feet together 0 % | return 1596 -> success
+Seeds 0 to 9: 10/10 successes, 0 falls; mean: 0.74 m/s | height 0.95 | tilt 0.6 deg (6.2 at most) | 2.62 steps/s (left 1.31 of 0.18 m 0.21 s, right 1.31 of 0.39 m 0.55 s) | sliding 0.01 m/s | both feet up 0 % | feet together 0 % | return 1595
+Seeds 100 to 199: 100/100 successes, 0 falls; mean: 0.74 m/s | height 0.95 | tilt 0.6 deg (6.1 at most) | 2.62 steps/s (left 1.31 of 0.18 m 0.21 s, right 1.31 of 0.39 m 0.55 s) | sliding 0.01 m/s | both feet up 0 % | feet together 0 % | return 1596
+Goal of the behaviour limp (no fall, 0.5 to 1.0 m/s, upright, one foot makes less than half of the steps of the other or steps shorter or quicker than 70 % of those of the other; 9/10 and at least 90/100): reached
