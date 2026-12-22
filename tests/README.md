@@ -186,7 +186,7 @@ the heavy tests; write `-m "not heavy and not slow"` instead.
 
 Lesson 01 has its own copy of the motorized pendulum of `models/`, with names in
 English and without the end stop. Lesson 02 has its own copy of the biped, with
-the solver settings of `scripts/train_biped.py` written in the file. These
+the solver settings of `jax-examples/biped/train_biped.py` written in the file. These
 comparisons are here because a lesson reads nothing outside its own folder.
 
 - **`test_lesson_pendulum_moves_like_the_original`**: the same torques give the
@@ -200,7 +200,7 @@ comparisons are here because a lesson reads nothing outside its own folder.
   in the same order, same motors, masses and friction, and the same room in
   memory for the contacts.
 - **`test_lesson_biped_follows_the_rules_of_the_jax_version`** (heavy): replays
-  60 actions recorded with `scripts/train_biped.py` in the environment of
+  60 actions recorded with `jax-examples/biped/train_biped.py` in the environment of
   lesson 02: same fall, at the same action, and the same observations and
   rewards at the beginning.
 

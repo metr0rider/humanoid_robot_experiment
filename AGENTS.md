@@ -31,11 +31,11 @@ Lire, dans cet ordre : `documentation/rules.md` → `documentation/pilotage/task
 
 ## Source de vérité
 
-Les modèles MJCF de `models/` (le robot simulé) et les constantes de `scripts/train_biped.py` qui en dépendent ; pour la leçon 02, sa copie `lessons/02-biped-walking/biped.xml` et les constantes et réglages par défaut (`RewardSettings`, `FallSettings`) en tête de `biped_env.py` — détail et commandes dans `documentation/rules.md`.
+Les modèles MJCF de `models/` (les robots d'origine) ; pour la leçon 02, sa copie `lessons/02-biped-walking/biped.xml` et les constantes et réglages par défaut (`RewardSettings`, `FallSettings`) en tête de `biped_env.py` — détail et commandes dans `documentation/rules.md`.
 
 ## Technologies
 
-Python 3, MuJoCo 3 (natif et MuJoCo Warp), NVIDIA Warp, PyTorch avec CUDA (PPO à la main, puis RSL-RL), NumPy ; Pillow et matplotlib pour les résultats des leçons. Cible : NVIDIA Jetson (aarch64, GPU CUDA). Pile choisie le 2026-12-15 (D-021) : `scripts/train_biped.py` est encore en JAX + MJX, son portage est la leçon 02 (code prêt, texte à écrire) ; la leçon 00 et `check_setup.py` sont passés à la nouvelle pile ; l'ancien code JAX est gardé comme exemples dans `jax-examples/` (D-026).
+Python 3, MuJoCo 3 (natif et MuJoCo Warp), NVIDIA Warp, PyTorch avec CUDA (PPO à la main, puis RSL-RL), NumPy ; Pillow et matplotlib pour les résultats des leçons. Cible : NVIDIA Jetson (aarch64, GPU CUDA). Pile choisie le 2026-12-15 (D-021) : l'entraînement JAX + MJX du bipède, porté par la leçon 02 (code prêt, texte à écrire), est rangé dans `jax-examples/biped/` (D-047) ; la leçon 00 et `check_setup.py` sont passés à la nouvelle pile ; l'ancien code JAX est gardé comme exemples dans `jax-examples/` (D-026).
 
 ## Où trouver quoi
 
@@ -43,7 +43,7 @@ Python 3, MuJoCo 3 (natif et MuJoCo Warp), NVIDIA Warp, PyTorch avec CUDA (PPO �
 |---|---|
 | Modèles physiques hors leçons (pendule motorisé, bipède) | `models/*.xml` |
 | Leçons du tutoriel (texte, code, résultats, tests) | `lessons/NN-nom/` (leçon 00 : bases MuJoCo, MuJoCo Warp et PyTorch) |
-| Entraînement PPO du bipède et visualisation | `lessons/02-biped-walking/biped.py` (leçon 02) ; l'ancienne version JAX : `scripts/train_biped.py` |
+| Entraînement PPO du bipède et visualisation | `lessons/02-biped-walking/biped.py` (leçon 02) ; l'ancienne version JAX : `jax-examples/biped/train_biped.py` |
 | Vérifier l'installation ; guide d'installation | `check_setup.py`, `INSTALL.md` |
 | Ancien code JAX, gardé comme exemples (non maintenu) | `jax-examples/` |
 | Pourquoi, pour qui, jalons | `documentation/cadrage.md` |

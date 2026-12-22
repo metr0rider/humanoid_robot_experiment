@@ -5,7 +5,7 @@
 - Writing code without reading `documentation/pilotage/tasks.md` (risk of working outside the scope).
 - Duplicating logic: check that no existing function already does it.
 - Writing a secret (password, key, token) in the code or in `documentation/`.
-- Overwriting `scripts/biped_policy.npz` (starting a training run) without the owner's agreement: it is the only copy of the trained policy.
+- Overwriting `jax-examples/biped/biped_policy.npz` (starting a JAX training run) without the owner's agreement: it is the only copy of that policy.
 - Writing in a lesson a number, a curve or a GIF that does not come from a real run (RM-08 in `cadrage.md`).
 - Publishing a lesson drafted by the AI without Antoine's review and approval.
 - Adding a paid service or a dependency on an online service (zero budget).
@@ -62,13 +62,12 @@ A developer who discovers the project must be able to find their way alone, with
 
 ## Source of truth
 
-The MJCF models in `models/` describe the robots. `scripts/train_biped.py` depends on them through `JOINT_NAMES`, `ACTION_DIM`, `OBS_DIM`, `RESET_JOINTS`, `TARGET_HEIGHT`, and through `load_model()`, which replaces the integrator and the solver iterations.
+The MJCF models in `models/` are the original robots; the lessons have their own copies. `jax-examples/biped/train_biped.py` (not maintained, D-047) also reads `models/bipede.xml`, through `JOINT_NAMES`, `ACTION_DIM`, `OBS_DIM`, `RESET_JOINTS`, `TARGET_HEIGHT`, and through `load_model()`, which replaces the integrator and the solver iterations.
 
 After any change to a file in `models/`, from the root of the repository:
 
 1. Check that the model loads: `python -c "import mujoco; m = mujoco.MjModel.from_xml_path('models/bipede.xml'); print(m.nq, m.nv, m.nu)"` (use the changed file).
-2. For `bipede.xml`: update the constants of `train_biped.py` listed above if the joints, actuators or posture change.
-3. For `bipede.xml`: a short training run (`python scripts/train_biped.py --train --steps 1000000`, with agreement since it overwrites the policy) must run without any `nan` value in the log.
+2. For `bipede.xml`: change lesson 02's copy the same way, as below. The JAX example is not maintained: its constants are not updated (D-047).
 
 Lesson 02 has its own copy, `lessons/02-biped-walking/biped.xml`, with the solver settings of D-003 written in it (D-009); its constants and the default settings of the reward and of the fall (`RewardSettings`, `FallSettings`, D-042) are at the top of `biped_env.py`. `tests/test_lesson_models.py` checks that it still moves as `models/bipede.xml`: change both, or say in the lesson what differs. After a change: `python -m pytest -m heavy lessons/02-biped-walking`, then a short training, `python lessons/02-biped-walking/biped.py train --steps 2000000`, with no diverged simulation in the log.
 

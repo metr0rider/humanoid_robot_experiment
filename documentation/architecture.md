@@ -2,7 +2,7 @@
 
 ## Structure
 
-Target structure (D-009); moving `scripts/` into `lessons/` is in the backlog.
+Target structure (D-009); `scripts/` is gone: its JAX training is in `jax-examples/biped/` (D-047).
 
 ```
 README.md                    presentation, status, table of contents, link to the latest version
@@ -26,7 +26,8 @@ Current structure:
 ```
 check_setup.py           checks that PyTorch, Warp and MuJoCo Warp run on the GPU
 jax-examples/            JAX code kept as examples, not maintained (D-026): check_setup.py of the JAX period,
-                         README.md, requirements-jetson.txt
+                         README.md, requirements-jetson.txt; biped/: train_biped.py, the PPO training of the
+                         biped in MJX + JAX, and biped_policy.npz, its policy (D-047)
 GLOSSARY.md              tutorial glossary (RM-06)
 pytest.ini               root test settings: tests/ only, "heavy" marker skipped by default
 ruff.toml                settings of ruff (common mistakes in the Python code)
@@ -47,10 +48,7 @@ lessons/
                          policy.json: the settings, D-042) is outside git
 models/                  MJCF physical models
   pendule_motorise.xml   pendulum with a motor (the first model; lesson 01 has its own copy)
-  bipede.xml             planar biped, 6 actuators
-scripts/
-  train_biped.py         PPO training of the biped (MJX + JAX) and visualization
-  biped_policy.npz       latest trained policy
+  bipede.xml             planar biped, 6 actuators (the original of lesson 02's copy; read by jax-examples/biped/)
 documentation/           project management and documentation
 ```
 
@@ -65,9 +63,6 @@ documentation/           project management and documentation
 | `lessons/01-…/pendulum.py`, `evaluate.py`, `make_gif.py` | Commands: `train` and `render`; RM-03 protocol, on the GPU or in native MuJoCo (`--native`); GIF without a screen | Never write the reference files of the lesson (`policy.npz`, `results/`) by default |
 | `lessons/02-…/biped_env.py` | The exercise of the biped: observation, reward, fall, starts, ends (rules of `MjxBiped`); the batch on the GPU (`BipedEnv`), and one biped in native MuJoCo for the window. The same rule functions serve both | Knows nothing about the learning |
 | `lessons/02-…/ppo.py`, `biped.py` | The PPO of lesson 01, the same code (root test `test_the_lessons_share_the_same_ppo`) with 128 neurons; commands `train` and `render`, the settings of the biped in `biped.SETTINGS` | No reference weights written by default |
-| `train_biped.py` — `MjxBiped` | Environment as pure JAX functions: reset, simulation step, reward, fall, automatic reset | Keeps no state outside `EnvState` |
-| `train_biped.py` — network and PPO | Actor/critic MLP, Adam, GAE, PPO loss, compiled collection | No external RL library |
-| `train_biped.py` — `NativeBiped` / `play` | Replays the policy in native MuJoCo with the viewer | Does not train; must stay identical to `MjxBiped` for the observation, the reset and the fall |
 | `check_setup.py` | Checks the setup: versions, PyTorch on the GPU, Warp sees the GPU, MuJoCo Warp simulates on the GPU (read by PyTorch without copy, replayed as a CUDA graph, compared with native MuJoCo), offscreen rendering with EGL; ends with `OK` or `FAILED` | Installs nothing; with the default EGL backend, opens no window and writes only Warp's cache of compiled GPU code (`~/.cache/warp`) |
 | `jax-examples/` | Keeps the JAX code of the tutorial's JAX period as examples, with the versions it last ran with (D-026) | Not maintained, not run by the root tests; nothing in the lessons imports it |
 
@@ -75,8 +70,8 @@ documentation/           project management and documentation
 
 ### Change the robot (`models/bipede.xml`)
 1. Edit the XML, then check that it loads (command in `rules.md`, Source of truth).
-2. If the joints or actuators change: update `JOINT_NAMES`, `ACTION_DIM`, `OBS_DIM`, `RESET_JOINTS` and `TARGET_HEIGHT` in `train_biped.py`.
-3. Train again: the old policy is no longer valid.
+2. Change lesson 02's copy, `lessons/02-biped-walking/biped.xml`, the same way, or say in the lesson what differs (`tests/test_lesson_models.py`).
+3. Train again: the old weights are no longer valid. `jax-examples/biped/train_biped.py` also reads this model, but is not maintained (D-047).
 
 ### Change the reward or the observation
 1. Change `MjxBiped` **and** `NativeBiped` the same way (observation, reset, fall).
@@ -116,7 +111,7 @@ documentation/           project management and documentation
 | D-026 | 2026-12-16 | JAX code leaves the tutorial but is kept, in a root folder `jax-examples/` of JAX code examples: the JAX `check_setup.py` now, `scripts/train_biped.py` after its port (backlog). Each file keeps the versions it last ran with (`jax-examples/requirements-jetson.txt`); not maintained, not collected by the root `pytest` (`testpaths = tests`), and outside EQ-03: its versions are not audited with `pip-audit`, as its README says | Antoine's choice: readers who use JAX keep working examples, and the comparison of D-021 stays visible | Delete the JAX code (history only); keep it in place next to the new code | Approved by Antoine |
 | D-027 | 2026-12-17 | Each lesson has two dependency files per platform: `requirements-jetson.txt` (direct packages, the one to install) and `requirements-jetson-lock.txt` (full list of the tested environment). The lock files are audited with `pip-audit` before every public version, by hand (`dev.md`). Extends D-011 | 45 of the 54 installed packages were chosen by pip on the day of the install; the audit must cover them, torch included | Direct packages only; an audit script in the repository | Approved by Antoine |
 | D-028 | 2026-12-17 | Ruff (version fixed in `ruff.toml`, mistakes only) and the quick tests run before each commit (automatic merge commits excepted), in the git hook `.githooks/pre-commit`; the same checks are in `capteurs.json` for the assistant. Ruff comes from `uvx` or from pip. Completes D-012 | The kit's `avant_commit` checks only run for the assistant's commits, and Antoine makes the commits here; nobody has to install uv to commit; ruff stays out of the lessons' package lists | `avant_commit` alone; uv required; automatic formatting (it would rewrite lesson 00, which is final) | Approved by Antoine |
-| D-029 | 2026-12-17 | `scripts/biped_policy.npz` is published as an early experiment, with its measured result in the README (0.63 m/s, 1 fall in 10, gait not measured). Revises D-013 | Readers can replay it with `--render`, and the README says what it is worth; it is not the result of a lesson (RM-03 applies to those) | Remove it until lesson 02 | Approved by Antoine; gait measured on 2026-12-18 (`features/portage-bipede.md`, step 7): its legs move together, they never cross |
+| D-029 | 2026-12-17 | `scripts/biped_policy.npz` is published as an early experiment, with its measured result in the README (0.63 m/s, 1 fall in 10, gait not measured). Revises D-013 | Readers can replay it with `--render`, and the README says what it is worth; it is not the result of a lesson (RM-03 applies to those) | Remove it until lesson 02 | Approved by Antoine; gait measured on 2026-12-18 (`features/portage-bipede.md`, step 7): its legs move together, they never cross. Moved to `jax-examples/biped/biped_policy.npz` on 2026-12-22 (D-047) |
 | D-030 | 2026-12-17 | The installation guide clones the latest published version (`git clone --branch v0.1`), not `main`; the number is changed in `INSTALL.md` and in the README at each version | `main` holds the work in progress: a beginner would get an unfinished state | Clone `main` with a warning | Approved by Antoine |
 | D-031 | 2026-12-17 | The git history is published as it is, with Antoine's name and Gmail address in the commits | Antoine also gives this address as the contact on their GitHub page; rewriting the history would break the commit numbers quoted in the lessons | Rewrite the history before opening the repository | Approved by Antoine |
 | D-032 | 2026-12-17 | The repository stays private until `v1.0`; `v0.1` and `v0.2` are tagged in private | Antoine's choice: open it with the complete first version | Open it at `v0.1` | Decided by Antoine |
@@ -134,3 +129,4 @@ documentation/           project management and documentation
 | D-044 | 2026-12-19 | Lessons after the first version, in this order: 03 RSL-RL on the 2D biped (the standard, documented library; not faster here, the lesson says so), 04 the same biped in 3D (a few more joints and motors, free to fall sideways; straight first, then turning), 05 the jump (in place, forward, onto an object), 06 an arm with a two-finger gripper fixed to a table, 07 uneven ground of many kinds; milestones 6 to 10, `v1.3` to `v1.7`. Lesson 02 shows a gallery of five behaviours, all required, ten trainings at most each, end of milestone 2 kept (EF-10 revised). Each new robot, or change of a robot, has a Design section in its milestone sheet, with two options at least, before its plan; each lesson has its own copy of its model (lesson 05 can make the robot stronger) | RSL-RL before the larger robots, as the standard tool, more documented; the jump and the uneven ground reuse the 3D biped; the arm is a new exercise without balance, more complex later | The 3D biped as lesson 03 with RSL-RL inside it (two new things at once); RSL-RL after the new robots; a bipedal arm from the start | Approved by Antoine (revision of `cadrage.md`, 2026-12-19) |
 | D-045 | 2026-12-20 | Lesson 02 can teach the symmetry of the two legs: the starts of the training mirrored for a share of the robots (`mirror_share`, part `start`), and a mirror loss added to PPO (`mirror_weight`, part `mirror`), both 0 by default. The loss is in noise units (gap of the actions divided by the noise, plus the gap of the noise of the two legs); `ppo.py` gains only an optional `extra_loss(policy, obs)`, the same in both lessons; the mirror of the robot is in `biped_env.py`, the loss and its weight in `biped.py`; the log gains the mirror gap, at every weight | Tries 4 to 7 of the walk limp: a cost on unlike steps sees one moment of the step, symmetric starts give alike lengths but not an alike rhythm; the trained networks are far from symmetric (7.7 to 9.3 noise widths); the physics is symmetric (`features/galerie-comportements.md`) | Mirrored data (Mittal et al., 2024); a network symmetric by construction; more noise or longer trainings; a cost on the time in the air of each foot (kept as try 9); the plain squared gap of Yu et al. | Approved by Antoine on 2026-12-20, after two reviews (`kit:critique`) |
 | D-046 | 2026-12-22 | The gallery of lesson 02 is five named sets of settings, `presets/stand.json`, `limp.json`, `walk.json`, `run.json`, and `fall` the stage at 2 % of `walk`; each judged by `evaluate.py --behaviour`. Reward settings added for it, all off by default: `target_speed` points (`target_points`, `target_width`), `step_lift` (a step pays only if its foot was in the air), `step_travel` (a step pays only if the feet went forward that far), `pause_gap`, `pause_cost` and `pause_width` (stops feet together), `flight_points` (both feet in the air). `evaluate.py --behaviour` judges each behaviour; without it, the verdict of `walk`, which replaces the provisional verdict of D-043 (fall and speed only). The definition of a limp is widened to steps of one foot shorter or quicker than 70 % of those of the other (`cadrage.md` revised). Results with the final presets: stand 3/3, limp 3/3; walk 3/4 counting the seed where `step_travel` was tuned, 2/3 on new seeds (budget 25); run 3/5 counting the two seeds of tuning, 2/3 on new seeds (budget 15); fall 3/3 with the walk preset before `step_travel` and 3/3 with the final one. Published seeds: stand 2, limp 3, walk 4, run 5, written in `presets/walk.json` and `run.json` so that `train --preset` trains the robot of the lesson | Each term answers a way the robot gamed the reward, seen on a GIF and measured (`features/galerie-comportements.md`); all tries are kept for the lesson | A single policy with a commanded speed; criteria lowered to what was reached; walk and run accepted on one seed | Approved by Antoine, step by step (2026-12-20 to 2026-12-22) |
+| D-047 | 2026-12-22 | The JAX training of the biped leaves `scripts/` for `jax-examples/biped/` (`train_biped.py` and its policy `biped_policy.npz`), as D-026 planned once the port was done; `scripts/` is removed. `models/bipede.xml` stays in `models/`: it is the original of lesson 02's copy, checked by the root test | Lesson 02 replaces it; it is kept as an example of JAX code, not maintained | Move the model too; delete the script (history only) | Approved by Antoine |

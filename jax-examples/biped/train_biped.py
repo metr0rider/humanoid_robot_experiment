@@ -2,8 +2,9 @@
 """
 PPO training of a planar biped (MuJoCo MJX + JAX).
 
-An experiment from before the tutorial: its comments and messages are still in
-French, until it is ported to MuJoCo Warp and PyTorch (lesson 02).
+An experiment from before the tutorial, kept as an example of JAX code: its
+comments and messages are in French. Its port to MuJoCo Warp and PyTorch is
+lesson 02 (lessons/02-biped-walking/).
 
 - The physics runs with MJX, so on the GPU, with thousands of environments in
   parallel (jax.vmap).
@@ -17,8 +18,8 @@ Install: it needs a JAX environment of its own, not the one of INSTALL.md.
 See jax-examples/README.md.
 
 Examples, from the root of the repository, with that environment active:
-  python scripts/train_biped.py --train --steps 20000000   # overwrites scripts/biped_policy.npz
-  python scripts/train_biped.py --render
+  python jax-examples/biped/train_biped.py --train --steps 20000000   # overwrites jax-examples/biped/biped_policy.npz
+  python jax-examples/biped/train_biped.py --render
 """
  
 from __future__ import annotations
@@ -37,7 +38,7 @@ from mujoco import mjx
  
  
 HERE = Path(__file__).resolve().parent
-XML_PATH = HERE / "../models/bipede.xml"
+XML_PATH = HERE / "../../models/bipede.xml"
 MODEL_PATH = HERE / "biped_policy.npz"
  
 DT = 0.005

@@ -57,7 +57,7 @@ BIPED_JOINTS = ["root_x", "root_z", "root_pitch",
 
 
 def original_biped() -> mujoco.MjModel:
-    """The first model, with the settings that scripts/train_biped.py gives it after loading (D-003)."""
+    """The first model, with the settings that jax-examples/biped/train_biped.py gives it after loading (D-003)."""
     model = mujoco.MjModel.from_xml_path(str(BIPED_ORIGINAL))
     model.opt.integrator = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
     model.opt.iterations = model.opt.ls_iterations = 10
@@ -103,7 +103,7 @@ RECORDING = ROOT / "documentation" / "features" / "choix-pile" / "b" / "env_a_re
 
 @pytest.mark.heavy
 def test_lesson_biped_follows_the_rules_of_the_jax_version(monkeypatch):
-    # 60 actions recorded with the environment of scripts/train_biped.py (JAX), that end with a fall.
+    # 60 actions recorded with the environment of jax-examples/biped/train_biped.py (JAX), that end with a fall.
     torch = pytest.importorskip("torch")
     if not torch.cuda.is_available():
         pytest.skip("no CUDA GPU")

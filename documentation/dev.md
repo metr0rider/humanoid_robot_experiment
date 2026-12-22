@@ -5,7 +5,7 @@
 - Linux with an NVIDIA GPU and CUDA (developed on an NVIDIA Jetson, aarch64).
 - A Python virtual environment with PyTorch built for CUDA, from PyTorch's own index (the build must match the CUDA version of the machine): see `INSTALL.md`.
 - `mujoco`, `mujoco-warp`, `warp-lang`. Configuration on 2026-12-16 (by hand for JetPack, L4T, CUDA, driver; by `check_setup.py` for Python and packages): Jetson AGX Thor, JetPack 7.2.2 (L4T R39.2.2), CUDA 13.2, driver 595.113, Python 3.12.3, torch 2.15.0+cu132, warp-lang 1.18.0, MuJoCo and MuJoCo Warp 3.17.0, NumPy 2.5.4, PyOpenGL 3.1.10. Each lesson lists its own exact versions in its `requirements-jetson.txt`.
-- `scripts/train_biped.py` is still in JAX + MJX (its port is lesson 02): it runs in a separate JAX environment (`jax-examples/requirements-jetson.txt`, D-026).
+- `jax-examples/biped/train_biped.py`, the first training of the biped, is in JAX + MJX (its port is lesson 02; not maintained, D-047): it runs in a separate JAX environment (`jax-examples/requirements-jetson.txt`, D-026).
 - To commit: `ruff`, from pip or uv (section "Checks").
 - A graphical display for `--render` (local desktop, X11 forwarding or remote desktop).
 
@@ -15,7 +15,7 @@ None.
 
 ## Common commands
 
-All commands are run **from the root of the repository**, with the Python of the tutorial's virtual environment (written `python`); `scripts/train_biped.py`, with the Python of a JAX environment.
+All commands are run **from the root of the repository**, with the Python of the tutorial's virtual environment (written `python`); `jax-examples/biped/train_biped.py`, with the Python of a JAX environment.
 
 ```bash
 # Install: follow INSTALL.md (virtual environment, PyTorch from its CUDA index, MuJoCo, MuJoCo Warp, Warp, pinned versions)
@@ -48,11 +48,11 @@ python lessons/02-biped-walking/evaluate.py --native    # the same without GPU, 
 python lessons/02-biped-walking/plot.py             # curves of the training; --episode 0: one episode
 python lessons/02-biped-walking/make_gif.py         # no screen needed: checkpoints/walk.gif, 8 s, under 2 MB
 
-# The first biped, in a JAX environment (overwrites scripts/biped_policy.npz)
-python scripts/train_biped.py --train --steps 20000000
+# The first biped, in a JAX environment, not maintained (overwrites jax-examples/biped/biped_policy.npz)
+python jax-examples/biped/train_biped.py --train --steps 20000000
 
 # Watch the trained policy
-python scripts/train_biped.py --render
+python jax-examples/biped/train_biped.py --render
 ```
 
 Training options: `--num-envs` (1024), `--rollout` (64), `--minibatch` (8192), `--epochs` (5), `--learning-rate` (3e-4), `--gamma` (0.99), `--gae-lambda` (0.95), `--log-interval` (5), `--seed` (1).

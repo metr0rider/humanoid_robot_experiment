@@ -21,7 +21,6 @@
 ## 🔵 Backlog (prioritized)
 
 ### Milestone 2 — The biped walks (in this order, D-033)
-- [ ] 5. Move the JAX training of the biped (`scripts/train_biped.py`, its policy and its root test lines) to `jax-examples/` once the port is done, with its versions and a short README entry; update the README and `rules.md`, which name the script and its policy — milestone: 2 — depends on: 2 — D-026
 - [ ] Only if the simulation is too slow: limit collisions to contacts with the ground — milestone: 2 — priority: low
 
 ### Milestone 3 — Lessons 01 and 02 (first version)
@@ -48,7 +47,6 @@
 
 | Date | Task |
 |---|---|
-| 2026-12-16 | Lesson 00: MuJoCo, MuJoCo Warp and PyTorch basics on the pendulum (approved, content final) |
 | 2026-12-17 | README: short front page with the table of the lessons, credits, MIT license confirmed (D-016) |
 | 2026-12-17 | Dependency files per lesson (direct packages and full list) and security audit before each public version (D-027) |
 | 2026-12-17 | Ruff and the quick tests before each commit, in a git hook (D-028) |
@@ -58,3 +56,4 @@
 | 2026-12-19 | Reward and fall settings of the biped as options of `train`, kept in `policy.json`; three terms of the walk, off by default: steps, lifted feet, alike steps (D-042) |
 | 2026-12-19 | Evaluation of the biped: protocol RM-03 in MuJoCo Warp in 10 s, every measure of the walk (steps of each foot), `--native`, `--compare`, curves and GIF without a screen (D-043) |
 | 2026-12-22 | Gallery of behaviours of lesson 02: fall, stand, limp, walk, run, each from a named preset, judged by `evaluate.py --behaviour` (D-045, D-046) |
+| 2026-12-22 | JAX training of the biped moved from `scripts/` to `jax-examples/biped/`, with its policy; `scripts/` removed (D-047) |

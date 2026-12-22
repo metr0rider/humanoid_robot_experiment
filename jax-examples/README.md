@@ -12,8 +12,8 @@ The JAX code is not thrown away: it is kept in this folder as **examples of JAX 
 | File | What it shows |
 |---|---|
 | [`check_setup.py`](check_setup.py) | The tutorial's setup check from the JAX period. It finds the GPU with JAX, compiles a batched computation (`jit` + `vmap`), simulates 64 pendulums with MJX in a single compiled loop (`fori_loop`), and draws an image without a window (EGL). |
-
-More will come here later: the JAX training of the biped (`scripts/train_biped.py`, after it is ported to PyTorch).
+| [`biped/train_biped.py`](biped/train_biped.py) | The first training of the biped, from before the tutorial: PPO written by hand in JAX, thousands of bipeds simulated with MJX on the GPU, everything compiled (`jit`, `vmap`, `lax.scan`); `--render` replays the policy in native MuJoCo. Its comments and messages are in French. It reads the model `models/bipede.xml`. Its port to MuJoCo Warp and PyTorch is lesson 02. |
+| [`biped/biped_policy.npz`](biped/biped_policy.npz) | Its trained policy: over 10 trials of 16 s, 0.63 m/s on average, one fall; its legs move together, they never cross (measured on 2026-12-18). A new training overwrites it. |
 
 Older JAX code also stays in the git history:
 - the JAX version of lesson 00 is in commit `ff9172b`, folder `lessons/00-mujoco-jax-basics/`;
@@ -28,6 +28,8 @@ python3 -m venv ~/venvs/jax-examples
 source ~/venvs/jax-examples/bin/activate
 pip install -r jax-examples/requirements-jetson.txt
 python jax-examples/check_setup.py
+python jax-examples/biped/train_biped.py --render                     # needs a screen
+python jax-examples/biped/train_biped.py --train --steps 20000000     # overwrites biped_policy.npz
 ```
 
 The check ends with a line starting with `OK`, or with `FAILED` and the cause. The installation guide of the JAX period, with one troubleshooting entry for each `FAILED` cause, is kept in the git history. To read it:
