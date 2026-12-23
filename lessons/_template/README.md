@@ -47,3 +47,13 @@ changed. -->
 ## Going further
 
 <!-- Ideas to try, links to read, and what the next lesson brings. -->
+
+## References
+
+<!-- If it applies: the papers a method of the lesson comes from, one line
+each: authors, year, title, link, and what the paper brings to the lesson.
+For arXiv, give its number and the version read, such as v2, printed in the
+left margin of the first page; for another paper, give its journal or
+conference.
+Each number or claim taken from a paper is checked in the full paper, not in
+its abstract. Papers to read further go in "Going further", not here. -->

@@ -1,6 +1,7 @@
 """Tests of the rules every lesson and the glossary follow.
 
-RM-01: every lesson has the mandatory sections. D-009: every lesson folder is
+RM-01: every lesson has the mandatory sections; *References* is one of the
+optional sections (D-049). D-009: every lesson folder is
 named NN-name. D-020: every lesson has its own pytest.ini. D-011, EQ-03: every
 lesson lists its exact package versions. RM-06: GLOSSARY.md has one well-formed
 entry per term, sorted.
@@ -20,7 +21,7 @@ LESSONS = ROOT / "lessons"
 GLOSSARY = ROOT / "GLOSSARY.md"
 
 MANDATORY_SECTIONS = ["Goal", "Concepts", "Results", "Going further"]
-OPTIONAL_SECTIONS = ["The robot", "The environment", "Training", "What went wrong"]
+OPTIONAL_SECTIONS = ["The robot", "The environment", "Training", "What went wrong", "References"]
 LESSON_NAME = re.compile(r"\d\d-[a-z0-9]+(-[a-z0-9]+)*")
 FIRST_USED = "First used in: "
 # The packages a lesson asks for, and every package of the environment it was
@@ -222,6 +223,11 @@ def make_lesson(lessons: Path, name: str, sections: list[str], extra: str = "") 
 
 def test_a_good_lesson_has_no_problem(tmp_path):
     lesson = make_lesson(tmp_path, "00-good-lesson", MANDATORY_SECTIONS)
+    assert lesson_problems(lesson) == []
+
+
+def test_a_lesson_with_references_has_no_problem(tmp_path):
+    lesson = make_lesson(tmp_path, "00-with-references", MANDATORY_SECTIONS + ["References"])
     assert lesson_problems(lesson) == []
 
 

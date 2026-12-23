@@ -29,7 +29,7 @@ lessons/NN-name/
 Every lesson follows the same structure, so that you always know where to look. Start a new lesson from [`_template/README.md`](_template/README.md): it lists the sections and what goes in each.
 
 - Mandatory sections: **Goal**, **Concepts**, **Results**, **Going further**.
-- Sections when they apply: **The robot**, **The environment**, **Training**, **What went wrong**.
+- Sections when they apply: **The robot**, **The environment**, **Training**, **What went wrong**, **References** (at the end: the papers a method of the lesson comes from).
 
 Each technical term is defined where it first appears in a lesson and added to the [glossary](../GLOSSARY.md).
 

@@ -22,7 +22,6 @@
 
 ### Milestone 3 — Lessons 01 and 02 (first version)
 - [ ] Lesson 01: introduction to reinforcement learning, motorized pendulum learned with PPO written by hand in PyTorch on MuJoCo Warp (D-022); the code, the results and the GIF are ready (`features/ppo-pendule.md`, with two real failures for "What went wrong"), the text, the glossary and the learning curve remain; first draft by Claude, review by Antoine — milestone: 3 — EF-04
-- [ ] Optional section *References* in the lesson template, `lessons/README.md` and `tests/test_lessons_structure.py` (RM-01, D-049) — milestone: 3 — priority: normal
 - [ ] Lesson 02: the biped's walk (PPO by hand in PyTorch, D-022; RSL-RL comes in lesson 03, after the first version), protocol results, GIF, curve, the gallery with its reference weights (EQ-12, ends the exception of D-041: stand, limp, walk, run and the fall at 2 % of the walk, the published seeds of `features/galerie-comportements/final/`), its *References*, each paper read in full (D-049; start from `pilotage/inbox/state-of-the-art-humanoid-walking.md`) — milestone: 3 — EF-05, EF-06, EF-10 — depends on: the section *References*
 - [ ] Check on the Jetson: full training, EQ-10 reproducibility; for lesson 02, each published preset trained twice again with its seed, the rate written in the lesson (D-050) — milestone: 3 — EF-07
 - [ ] Check the pinned versions before freezing the lessons: vulnerabilities and broken installs only (D-036); try lesson 01 in a new environment and make its lock file there — milestone: 3
@@ -45,7 +44,6 @@
 
 | Date | Task |
 |---|---|
-| 2026-12-17 | README: short front page with the table of the lessons, credits, MIT license confirmed (D-016) |
 | 2026-12-17 | Dependency files per lesson (direct packages and full list) and security audit before each public version (D-027) |
 | 2026-12-17 | Ruff and the quick tests before each commit, in a git hook (D-028) |
 | 2026-12-17 | `v0.1` delivery: milestone 1 done, first published version (`features/livraison-v0.1.md`) |
@@ -55,3 +53,4 @@
 | 2026-12-19 | Evaluation of the biped: protocol RM-03 in MuJoCo Warp in 10 s, every measure of the walk (steps of each foot), `--native`, `--compare`, curves and GIF without a screen (D-043) |
 | 2026-12-22 | Gallery of behaviours of lesson 02: fall, stand, limp, walk, run, each from a named preset, judged by `evaluate.py --behaviour` (D-045, D-046) |
 | 2026-12-22 | JAX training of the biped moved from `scripts/` to `jax-examples/biped/`, with its policy; `scripts/` removed (D-047) |
+| 2026-12-23 | Optional section *References* in the lesson template, `lessons/README.md` and the structure test, at the end of a lesson (RM-01, D-049) |
