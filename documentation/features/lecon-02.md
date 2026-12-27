@@ -100,7 +100,7 @@ Antoine checks each step before the next one (as lesson 01).
 - [x] Step 5 — Text, first part: Goal, Concepts (what is the same as lesson 01; the observation; the fall and the two kinds of end; the reward and its terms; the mirror loss; the larger network; the presets; the measure of a walk), The robot, The environment, Training (criteria 2, 3, 8)
 - [x] Step 6 — Text, second part: Results (the five behaviours, their GIFs and numbers, the fall as a stage of the walk, the curve, the reproducibility rate), What went wrong (4 or 5 failures of the gallery, with still pictures), Going further, References (criteria 3, 5, 9, 11)
 - [x] Step 7 — Glossary: the new terms, each checked at its first use (criterion 12)
-- [ ] Step 8 — Each command of the page run as written, outputs here; `render` run by Antoine (criterion 4); list of the numbers with their sources, list of the notions with their headings (criteria 2, 3)
+- [x] Step 8 — Each command of the page run as written, outputs here; `render` run by Antoine (criterion 4); list of the numbers with their sources, list of the notions with their headings (criteria 2, 3)
 - [ ] Step 9 — `dev.md`, `architecture.md` (D-041 lifted), ruff, all the tests quick and heavy (criteria 1, 14)
 - [ ] Step 10 — Antoine's review and approval, corrections; root README: lesson 02 "Available" (criterion 13)
 
@@ -149,3 +149,41 @@ Antoine checks each step before the next one (as lesson 01).
   - Sentences added to the page for it: the gait ("Walking is only one gait…"), reward hacking (named after "It learns what pays"), the seed (in brackets at its first use), "or gait clock", the integrator in the row `option` of the table. "the mirror gap depends on" became "this gap depends on", so that the term is not used before it is defined.
   - Left out, with the reason: target speed, stage, flight (settings of this lesson, explained where they are used); gear and hinge joint (used since lessons 00 and 01: out of this task); curriculum (not used in the page).
   - Checks: `test_glossary_is_well_formed_and_sorted` and the other root tests of the structure and the READMEs, 50 passed; lesson 02 quick 411 passed; ruff passed.
+- Step 8 (2026-12-27), every command of the page run as written, as a new reader would: copies of the lesson folder in the scratchpad without `checkpoints/` (made with `rsync --exclude checkpoints`; Antoine's `checkpoints/` holds `exp1.npz`, which would change which weights are used by default), `python` = the `warp_torch` environment. Nothing written in the repository by these runs.
+  - Without training: `python biped.py train -h` (exit 0); `python evaluate.py --weights policies/<name>.npz --behaviour <name>` for the five: all reached, written into `checkpoints/<name>.evaluation.txt`; stand, limp and fall equal to `results/` line for line, walk and run in the last digit (lean 1.6° against 1.7°, return 2 294 against 2 295; 1.60 against 1.61 m/s, return 2 679 against 2 675); `python evaluate.py --behaviour walk`: "You have not trained yet: the weights of the lesson are used…", reached; `python evaluate.py --behaviour run --weights policies/run.npz`: reached. `make_gif.py` for the five: sizes within 0.05 % of `results/` (not byte for byte, as at step 1). `plot.py --episode 0 --weights policies/walk.npz …`, `plot.py --log results/walk.csv`, the `foot-behind.png` command: byte for byte the files of `results/`. `python plot.py` without a log: a clear message, exit 1.
+  - Trainings, each followed by `evaluate.py` (seeds 0 to 9, then 100 to 199). The first one alone, the others four then three at a time (hence their longer durations):
+
+    | Command | Duration | Result (seeds 100 to 199) |
+    |---|---|---|
+    | `train --preset walk` | 447 s alone | `walk` reached 100/100: 0.76 m/s, 2.57 steps/s of 0.41 m, pelvis 90 %, return 2 290 |
+    | `train --preset walk --save-at 2` | 1 302 s | stage at 2 %: `fall` reached, 10/10 and 100/100 falls, return 34; its final robot: `walk` reached, 0.77 m/s, 2.57 steps/s of 0.40 m |
+    | `train` (no preset) | 1 030 s | 1.67 m/s, right foot 1.25 steps/s, left 0.01, return 2 015; `walk` not reached, as the page says |
+    | `train --preset run --seed 7` | 1 283 s | **no run**: 1.59 m/s, 2.07 steps/s of 0.70 m, never both feet in the air, sliding 0.15 m/s; `run` 0/100 (seed 7 ran in the gallery) |
+    | `train --preset trot-in-place` | 1 034 s | 6.18 steps/s of 0.13 m, return 3 397; `walk` refused, as the page says |
+    | `train --preset walk --save-at 2,5,10,25` | 1 018 s | as `fall`: 96/100 falls at 2 % (reached), 86 at 5 %, 24 at 10 % (21 in a second measure of the same weights), 0 at 25 %, which reaches `walk` |
+    | `train --preset walk --mirror-weight 0` | 812 s | limps: left 0.46 steps/s of 0.19 m in 0.16 s, right 0.94 of 0.72 m in 0.90 s; 0.74 m/s, no fall, return 1 565; `walk` not reached |
+    | `train --preset walk --target-speed 0.5` | 1 003 s | `walk` reached 100/100: 0.52 m/s, 1.75 steps/s of 0.45 m, return 2 080 |
+
+    About 2.2 h of GPU in all (7 929 s of training, several at a time). `train --target-speed 1.6` was not run: see below.
+  - **Corrected in the page** (what did not run or say as written):
+    1. After `train --preset walk`, `python evaluate.py --behaviour walk` stops ("There is no policy.npz, but … holds walk.npz. Choose one with --weights") and `python plot.py` looks for `checkpoints/policy.csv`. The block "To try it all" now gives `--weights checkpoints/walk.npz` and `--log checkpoints/walk.csv` (run again: both work), and *Training* says that the default weights are those of a training without `--preset`. The message of `plot.py` ("Train the biped first") is right but does not name `checkpoints/walk.csv`: left as it is (code, out of this step; to decide).
+    2. "`python biped.py train --target-speed 1.6` asks for a faster robot" was false: without a preset, `target_points` is 0 and the target speed changes nothing. Replaced by `--speed-points 3` ("pays twice as many points for each m/s", 1.5 by default; option accepted).
+    3. The run at 1 m/s with a bell of 0.25: "0.003 point" was the share of the maximum (the gallery's number); the points are 1.5 × 0.0032 = 0.005: "0.005 point out of 1.5".
+    4. Under `--preset run --seed 7`: a sentence with the result of this run (a fast walk) and "try another seed".
+    5. GPU evaluations: "can differ in their last digit" became "can differ a little: …, and a few episodes for a robot that falls only sometimes" (21 and 24 falls for the same weights).
+    6. *Going further*: the results of this step replace "not measured" (mirror loss off, target speed 0.5) and are given next to those of the gallery (trot, default reward, stages).
+  - `render` (window) not run here (no screen in this session): **to be run by Antoine** (criterion 4).
+  - **Numbers and their sources** (criterion 3), by section of the page:
+    - *Goal, From a pendulum to a biped*: 17, 6, 128, 64, 4 481 (lesson 01), 19 590 (counted from `ppo.Policy`), 10 s/500, 16 s/800, 20 M/50 M (`biped_env.py`, `presets/`); gamma and the other settings (`biped.SETTINGS`, lesson 01's `ppo.py`); 69 actions/1.4 s and 138 (computed); 1 807 and 1 764 (`portage-bipede.md`, step 4).
+    - *Many robots at once*: 1 024, 64, 65 536, 762, 111 000 actions/s, 11.6 days, 7.5 min (`results/walk.csv`, computed); 1 953 and 2 060 (`portage-bipede.md`, criteria 10 and 11).
+    - *What walking is*: 1.66 m/s, 1.38 and 0.03 (`baseline-reglages-recompense-defaults.txt`).
+    - *The two legs alike*: noise 0.61 to 0.11 (`results/walk.csv`); the weights 0.01 to 10, 97 % and 81 %, 2 M actions (gallery step 5d); 7.7 to 9.3 and 0.03 to 0.06 (gallery tries 4 to 8).
+    - *Presets, Measuring a walk*: the settings (`presets/*.json`); 983 040 (`policies/fall.json`); 4.4 and 2 950, 2 163 (gallery tries 8 and 9); the definitions (constants of `evaluate.py`).
+    - *The robot*: every size, mass, range and gear (`biped.xml`); 21.4 kg and 126° (computed); 100 iterations by default (MuJoCo).
+    - *The environment*: 0.91/0.23, 0.89, 0.55, 26.7 N·m (computed from `reward()` and the defaults); every setting (`RewardSettings`, `FallSettings`, `START_JOINTS`, `START_*_SPREAD`, `presets/walk.json`).
+    - *Training*: 449.6 s, 97.2, 368.2, 444.0 (`final/*.csv`; 447 s again at this step); versions (`requirements-jetson.txt`); 437 s and 338 s (gallery tries 8 and 6).
+    - *Results*: the five tables (`results/*.evaluation.txt`); the curve (`results/walk.csv`, step 6 notes); stage at 10 % (`final/walk-preset.seed4.at10.fall-evaluation.txt`); stages of try 11 (gallery step 6); the reproducibility table (step 2 above; gallery steps 10 and 9 again); seed 7 (this step).
+    - *What went wrong*: every try (`galerie-comportements.md`, the evaluation file of each try); the heights of the feet and the gap between them (one-off measure of step 6, written there); 75 points per second (1.5 × 50); 70 (20 × 3.5); 0.005 (computed).
+    - *Going further*: this step, and the gallery for the numbers given next to them.
+  - **Notions and where they are explained** (criterion 2, EF-05): robot model → *The robot*; MuJoCo Warp environment → *Many robots at once*, *The environment*; reward → *What walking is*, *The environment*; network → *From a pendulum to a biped* (128 neurons, 19 590 weights; the rest in lesson 01, linked); PPO by hand → *From a pendulum to a biped* (recalled, link to lesson 01; the four settings that change, measured) and `extra_loss` in *The two legs alike*; training → *Training*; mirror loss → *The two legs alike* (Yu 2018, Abdolhosseini 2019); parallel training → *Many robots at once* (Rudin 2021); rewards of the steps and gaits → *What walking is* (Siekmann 2021, van Marum 2023 and 2024), *The environment*, *What went wrong* (Heess 2017); presets → *Presets*; measuring a walk → *Measuring a walk* (van Marum 2024).
+  - Checks: `tests/test_readme_code.py` 11 passed after the corrections.

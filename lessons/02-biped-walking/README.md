@@ -125,7 +125,7 @@ Two limits. A policy without a preferred leg can still limp: the mirror of a lim
 
 ### Presets: five behaviours from one reward
 
-Every term of the reward, and every setting of PPO, is an option of the training: `python biped.py train --target-speed 1.6` asks for a faster robot. A behaviour needs many options together; a **preset** keeps them in a small file of [`presets/`](presets/), in the same format as the settings saved after a training:
+Every term of the reward, and every setting of PPO, is an option of the training: `python biped.py train --speed-points 3` pays twice as many points for each m/s. A behaviour needs many options together; a **preset** keeps them in a small file of [`presets/`](presets/), in the same format as the settings saved after a training:
 
 ```bash
 python biped.py train --preset walk     # the settings of presets/walk.json
@@ -326,13 +326,13 @@ Without `--preset`, `python biped.py train` trains with the default reward, the 
 
 During the training, a line every 10 updates shows the progress: the number of actions, the mean reward per action, the length of the episodes, the noise and the speed. At the end, three files are written next to each other: the weights (`checkpoints/walk.npz`), the log of every update (`checkpoints/walk.csv`), and the settings used (`checkpoints/walk.json`), which `render` and `evaluate.py` read to judge the robot with the rules it learned with. The log also counts, at each update, the falls, the time limits, and the mirror gap.
 
-**Without training**: the five policies of the lesson are given in [`policies/`](policies/), each with its settings: `stand.npz`, `limp.npz`, `walk.npz`, `run.npz` and `fall.npz`. `python biped.py render`, `python evaluate.py` and `python make_gif.py` use your own weights if you have trained (`checkpoints/policy.npz`), or else the walk of the lesson; `--weights policies/run.npz` chooses another one. What they write about the policies of the lesson, evaluations or GIFs, goes into `checkpoints/`: `policies/` stays as it was given.
+**Without training**: the five policies of the lesson are given in [`policies/`](policies/), each with its settings: `stand.npz`, `limp.npz`, `walk.npz`, `run.npz` and `fall.npz`. `python biped.py render`, `python evaluate.py` and `python make_gif.py` use your own weights if you have trained without `--preset` (`checkpoints/policy.npz`), or else the walk of the lesson; `--weights policies/run.npz` chooses another one. After a training with a preset, give its weights: `--weights checkpoints/walk.npz`; `plot.py` needs its log, `--log checkpoints/walk.csv`. What they write about the policies of the lesson, evaluations or GIFs, goes into `checkpoints/`: `policies/` stays as it was given.
 
 Unlike the pendulum, the same seed does not give the same robot twice: two trainings of the biped on the GPU are never identical, and they can end on different gaits. *Results* gives how often each preset, trained again with its seed, reached its behaviour.
 
 ## Results
 
-Five behaviours, one robot, one code: only the settings of the reward change, and, for the fall, the length of the training. The five policies are in [`policies/`](policies/). Each one was measured with the protocol of *Measuring a walk*, without noise, by `python evaluate.py --weights policies/<name>.npz --behaviour <name>`, all the figures in `results/<name>.evaluation.txt`; each animation was drawn by `python make_gif.py --weights policies/<name>.npz --seconds 6 --out results/<name>.gif`.
+Five behaviours, one robot, one code: only the settings of the reward change, and, for the fall, the length of the training. The five policies are in [`policies/`](policies/). Each one was measured with the protocol of *Measuring a walk*, without noise, by `python evaluate.py --weights policies/<name>.npz --behaviour <name>`, all the figures in `results/<name>.evaluation.txt`; each animation was drawn by `python make_gif.py --weights policies/<name>.npz --seconds 6 --out results/<name>.gif`. Measured again on the GPU, the figures can differ a little: a lean of 0.1°, a return of a few points, and a few episodes for a robot that falls only sometimes. The verdicts of these five stay the same.
 
 | Behaviour | Trained with | Successes, seeds 0 to 9 and 100 to 199 | Speed | Steps | Also | Return |
 |---|---|---|---|---|---|---|
@@ -412,15 +412,18 @@ python biped.py train --preset run --seed 7
 python evaluate.py --weights checkpoints/run.npz --behaviour run
 ```
 
+Seed 7 ran in the gallery (1.60 m/s, both feet in the air 35 % of the time). Trained again for this page with the command above, it gave a fast walk instead: 1.59 m/s, long steps of 0.70 m, never both feet in the air. If it happens to you, try another seed.
+
 To try it all, from this folder:
 
 ```bash
-python biped.py render                             # watch the walk in a window (or your own robot)
-python biped.py render --weights policies/run.npz  # another behaviour
-python biped.py train --preset walk                # train the walk yourself, in about 7.5 minutes
-python evaluate.py --behaviour walk                # measure it
-python plot.py                                     # draw the learning curve of your training
-python biped.py train -h                           # all the options
+python biped.py render                                    # watch the walk of the lesson in a window
+python biped.py render --weights policies/run.npz         # another behaviour
+python biped.py train --preset walk                       # train the walk yourself, in about 7.5 minutes
+python evaluate.py --weights checkpoints/walk.npz --behaviour walk   # measure it
+python biped.py render --weights checkpoints/walk.npz     # watch it
+python plot.py --log checkpoints/walk.csv                 # draw its learning curve
+python biped.py train -h                                  # all the options
 ```
 
 ## What went wrong
@@ -482,7 +485,7 @@ Paying each metre travelled by a step would not change anything: summed over a s
 
 ### The run that dived
 
-The run was the walk with a target speed of 1.6 m/s. The first robot stood still: with a bell of 0.25 m/s, the target speed pays almost nothing at 1 m/s (0.003 point), so the first slow tries earned nothing, and nothing led the robot toward a run. With a wider bell, 0.8 m/s, it stood still again: standing paid the points of being alive for 16 s, more than the first falls forward. Without the points of being alive, it went forward: a fast walk at 1.47 m/s, but never both feet in the air. With a target of 2.2 m/s, it dived:
+The run was the walk with a target speed of 1.6 m/s. The first robot stood still: with a bell of 0.25 m/s, the target speed pays almost nothing at 1 m/s (0.005 point out of 1.5), so the first slow tries earned nothing, and nothing led the robot toward a run. With a wider bell, 0.8 m/s, it stood still again: standing paid the points of being alive for 16 s, more than the first falls forward. Without the points of being alive, it went forward: a fast walk at 1.47 m/s, but never both feet in the air. With a target of 2.2 m/s, it dived:
 
 ![Three curves against time, over the 0.9 seconds before the fall of a try of the run. Top, the forward speed rises steadily from 0 to 1.9 m/s. Middle, the height of the pelvis: it rises a little, then falls from 0.75 m to under 0.5 m. Bottom, the height of the feet: the right foot stays on the ground; the left foot rises higher and higher, up to 0.68 m, as the robot throws itself forward](results/run-dive.png)
 
@@ -492,13 +495,13 @@ The run is the least reliable behaviour of the lesson. Heess et al. (2017) got r
 
 ## Going further
 
-**Experiments.** Each one is a command; the results given are those of the gallery of this lesson. On the GPU, your own robot may differ.
+**Experiments.** Each one is a command; the results given are those of one run of each command for this page. On the GPU, your own robot may differ.
 
-- **The trot on the spot again**: `python biped.py train --preset trot-in-place`, then `python evaluate.py --weights checkpoints/trot-in-place.npz --behaviour walk`. In the gallery: 6.1 steps per second of 0.12 m, refused by the definition of a walk. Watch it with `python biped.py render --weights checkpoints/trot-in-place.npz`.
-- **The reward of the start**: `python biped.py train`, without preset. It pays the speed up to 1.5 m/s: in the gallery, 1.66 m/s, the right foot making 1.38 steps per second and the left one 0.03.
-- **The stages of a training**: `python biped.py train --preset walk --save-at 2,5,10,25`, then `python evaluate.py --weights checkpoints/walk.at10.npz --behaviour fall` for each stage. When does your robot stop falling?
-- **Without the mirror loss**: `python biped.py train --preset walk --mirror-weight 0`. Not measured with the settings of today; with the settings of the gallery, mirrored starts alone gave steps of the same length but not of the same duration.
-- **Another speed**: `python biped.py train --preset walk --target-speed 0.5`. Not measured: do the steps become shorter, or fewer?
+- **The trot on the spot again**: `python biped.py train --preset trot-in-place`, then `python evaluate.py --weights checkpoints/trot-in-place.npz --behaviour walk`. For this page: 6.2 steps per second of 0.13 m, a return of 3 397, refused by the definition of a walk (in the gallery: 6.1 steps per second of 0.12 m). Watch it with `python biped.py render --weights checkpoints/trot-in-place.npz`.
+- **The reward of the start**: `python biped.py train`, without preset. It pays the speed up to 1.5 m/s: for this page, 1.67 m/s, the right foot making 1.25 steps per second and the left one 0.01 (in the gallery: 1.66 m/s, 1.38 and 0.03).
+- **The stages of a training**: `python biped.py train --preset walk --save-at 2,5,10,25`, then `python evaluate.py --weights checkpoints/walk.at10.npz --behaviour fall` for each stage. For this page, out of 100 episodes: 96 falls at 2 %, 86 at 5 %, 21 to 24 at 10 % (two measures of the same weights), none at 25 %, where it already walks. When does your robot stop falling?
+- **Without the mirror loss**: `python biped.py train --preset walk --mirror-weight 0`. For this page, it limps: the left foot makes 0.46 steps per second of 0.19 m in 0.16 s, the right one 0.94 of 0.72 m in 0.90 s; no fall, 0.74 m/s, a return of 1 565 against 2 295 for the walk of the lesson.
+- **Another speed**: `python biped.py train --preset walk --target-speed 0.5`. For this page, it walks at 0.52 m/s with fewer steps, and longer ones: 1.75 per second of 0.45 m, against 2.63 of 0.39 m for the walk of the lesson. A likely reason: `step_travel` pays a step only after 0.28 m, at most 1.86 steps per second at 0.52 m/s.
 - **Straighter legs**: the walk keeps its pelvis at 90 % of its standing height. `--height-strictness 50` made the robot stand still; a milder value, such as 25, has not been tried.
 
 **To read further.** Siekmann et al. (2021) take their gaits to a real biped, Cassie, outdoors; van Marum et al. (2024) to a real humanoid, Digit, that withstands pushes. Rudin et al. (2021) teach a four-legged robot to walk on slopes, stairs and obstacles, with ground that gets harder as the robot improves. Abdolhosseini et al. (2019) compare four ways of making a gait symmetric, the mirror loss among them.
