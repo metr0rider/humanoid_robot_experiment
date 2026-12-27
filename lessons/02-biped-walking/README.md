@@ -332,8 +332,190 @@ Unlike the pendulum, the same seed does not give the same robot twice: two train
 
 ## Results
 
-Being written: they will come from real training runs.
+Five behaviours, one robot, one code: only the settings of the reward change, and, for the fall, the length of the training. The five policies are in [`policies/`](policies/). Each one was measured with the protocol of *Measuring a walk*, without noise, by `python evaluate.py --weights policies/<name>.npz --behaviour <name>`, all the figures in `results/<name>.evaluation.txt`; each animation was drawn by `python make_gif.py --weights policies/<name>.npz --seconds 6 --out results/<name>.gif`.
+
+| Behaviour | Trained with | Successes, seeds 0 to 9 and 100 to 199 | Speed | Steps | Also | Return |
+|---|---|---|---|---|---|---|
+| walk | `walk` | 10 of 10, 100 of 100 | 0.77 m/s | 2.63 per second; 0.39 m in 0.38 s for both feet | pelvis at 90 % | 2 295 |
+| stand | `stand` | 10 of 10, 100 of 100 | 0.00 m/s | none | pelvis at 100 %, feet side by side | 1 598 |
+| limp | `limp` | 10 of 10, 100 of 100 | 0.74 m/s | 2.62 per second; left 0.18 m in 0.21 s, right 0.39 m in 0.55 s | pelvis at 95 % | 1 595 |
+| run | `run` | 10 of 10, 100 of 100 | 1.61 m/s | 3.13 per second; 0.44 m in 0.31 to 0.32 s | both feet in the air 45 % of the time | 2 675 |
+| fall | `walk`, at 2 % | 10 of 10, 100 of 100 falls | 0.09 m/s | none | falls after 1.5 to 2.8 s (seeds 0 to 9) | 34 |
+
+The speed and the steps are the means of the 10 first episodes, those of the 100 others being the same to the hundredth, except the speed of the fall (0.05 m/s). The height of the pelvis is given as a share of its standing height, 0.745 m. Every behaviour except the fall leans less than 4° on average.
+
+### The walk
+
+![Animation of the biped walking to the right, seen from the side, the camera following it: the legs take turns, each foot lifted and put down in front of the other](results/walk.gif)
+
+`python evaluate.py --behaviour walk` gives, with the walk of this folder:
+
+| Episodes | Successes | Speed | Steps of each foot | Height of the pelvis | Lean, mean and largest | Return |
+|---|---|---|---|---|---|---|
+| seeds 0 to 9 | 10 out of 10 | 0.77 m/s | 1.31 per second, 0.39 m, 0.38 s | 90 % | 1.7°, 6.6° | 2 295 |
+| seeds 100 to 199 | 100 out of 100 | 0.77 m/s | 1.31 per second, 0.39 m, 0.38 s | 90 % | 1.6°, 6.3° | 2 295 |
+
+Both feet make the same steps, to the hundredth; the feet slide 0.04 m/s on the ground, are never both in the air, and stand side by side 1 % of the time at most. The pelvis stays about 7 cm lower than standing: the knees stay bent ([all the figures](results/walk.evaluation.txt)).
+
+A GIF shows a gait; a still picture of one episode shows it in numbers. `python plot.py --episode 0 --weights policies/walk.npz --seconds 3 --out results/walk.episode.png` plays episode 0 in native MuJoCo and draws its first 3 seconds:
+
+![Three curves against time, over 3 seconds of the walk. Top, the forward speed: from 0, it reaches 0.75 m/s in 0.4 s and stays between 0.7 and 0.85. Middle, the height of the pelvis: from 0.745 m, it goes down to about 0.65 and then rises and falls between 0.64 and 0.71 at each step. Bottom, the height of each foot: the right foot lifts first, then the left one, then the right one, each time to 0.14 to 0.19 m, about 0.35 s, while the other stays on the ground](results/walk.episode.png)
+
+The feet take turns: one is lifted 15 to 19 cm while the other stays on the ground, and the pelvis drops a little at each step. The same pictures, for the failed tries, are in *What went wrong*.
+
+**The learning curve**, drawn by `python plot.py --log results/walk.csv` from the log of the training of the walk of this folder (without `--log`, `plot.py` draws your own training):
+
+![Three curves against the number of actions, from 0 to 50 million. Top, the mean reward per action: −0.2 at the start, it rises to 0.5 at 2 million, dips a little, rises fast from 4 million on, reaches 2.4 at 10 million and ends close to 2.8. Middle, the length of the episodes: under 2 seconds until 2.5 million, 7 to 8 seconds between 3 and 5 million, 16 seconds from about 8 million on. Bottom, the share of the episodes ended by a fall: 100 % until 2.6 million, down to 60 %, back to about 85 % between 3.5 and 5 million, then down to almost 0 after 10 million](results/walk.training.png)
+
+Every episode ends by a fall until 2.6 million actions: the robot cannot stand yet. Then its episodes last longer, 7 to 8 seconds between 3 and 5 million actions, while 85 % of them still end by a fall: it stands longer before falling. From 5 million on, the falls drop fast: fewer than 10 % after 7.4 million, and the first update without any fall comes at 8.0 million. The reward per action goes on rising long after: from 2.35 at 10 million to 2.83 at the end, while the episodes already last 16 seconds; the robot keeps improving its steps. The noise of the actions falls from 0.61 to 0.11.
+
+### The four other behaviours
+
+Each one changes some settings of the walk; the rest is the same.
+
+![Animation of the biped standing still, seen from the side: upright, feet side by side, it does not move](results/stand.gif)
+
+**Stand** (`presets/stand.json`): a target speed of 0 m/s, none of the terms of the steps, no mirror, and a quarter of the training, 12.5 million actions in 97 s. It does not move: 0.00 m/s, the pelvis at its standing height, the torso leaning 0.1°. Its return, 1 598, is almost all there is to win: 2 points per action (0.5 for being alive and 1.5 for the target speed) during 800 actions, minus small costs. Trained for 50 million actions, the same preset did worse in the gallery: 9 out of 10, then 92 out of 100, with rare falls coming back late in the training. Standing is learned in a few million actions.
+
+![Animation of the biped limping to the right: the left foot makes short quick steps, the right foot long slow ones](results/limp.gif)
+
+**Limp** (`presets/limp.json`): the settings the walk had during the gallery, before its last changes: steps paid from 0.25 m, no mirror loss and no mirrored starts, no cost for stops, and a strong cost on unlike steps (`symmetry_cost` 20 instead of 1). Both feet make as many steps, 1.31 per second each; but the left foot's are half as long and less than half as long in time (0.18 m in 0.21 s) as the right foot's (0.39 m in 0.55 s). Its return is lower than the walk's, 1 595: the cost of unlike steps is paid all along. *What went wrong* tells why a strong cost did not make the steps alike.
+
+![Animation of the biped running to the right: quick alternating steps, both feet leaving the ground between them](results/run.gif)
+
+**Run** (`presets/run.json`): a target speed of 1.6 m/s, with a wider bell (0.8 m/s, so slower tries still earn some points), no points for being alive, no `step_travel`, and 100 points per second with both feet in the air (`flight_points`). It runs at 1.61 m/s, with both feet in the air 45 % of the time, steps of 0.44 m, 3.13 per second. Each of these changes came after a failure: *What went wrong*.
+
+![Animation of the biped falling: it stands, leans forward without moving its feet, its knees fold and it falls forward](results/fall.gif)
+
+**Fall** (`python biped.py train --preset walk --save-at 2`): the walk itself, saved at 2 % of its training, after 983 040 actions. Its feet never leave the ground; it leans slowly forward and falls after 1.5 to 2.8 s, every time. The animation stops at the fall, after 1.6 s.
+
+The same training, saved at 10 % (5 million actions, `--save-at 10`), already walks, slowly, with long slow steps: 0.53 m/s, steps of 0.64 m in about 1 s, and 4 falls out of 100. At the end, no fall. A second training of the walk, with the stages 2, 5, 10 and 25 % (seed 1, in the gallery, before `step_travel` was added), showed the way in more detail: at 2 %, it stands and then leans forward until it falls; at 5 %, it leans forward on purpose to go faster, without a step; at 10 %, it makes one step and falls after 2.7 s; at 25 %, it walks.
+
+### The same seed, trained again
+
+Unlike the pendulum of lesson 01, two trainings of the biped with the same seed, on the same Jetson, never give exactly the same robot (the cause has not been searched for), and the end can be another gait. Each preset was trained twice again with its seed, and the gallery had trained other seeds with the same settings:
+
+| Behaviour | Same seed, twice again | Other seeds, same settings |
+|---|---|---|
+| stand | 2 of 2 | 2 of 2 (seeds 3, 4) |
+| limp | 1 of 2: the other one slides forward, leaning 15°, without steps | 2 of 2 (seeds 2, 4), but by a foot that drags instead of short steps |
+| walk | 2 of 2 | 2 of 3 (seeds 3, 8; seed 9 never learns to walk: 0.21 m/s) |
+| run | 2 of 2, one of them a different run: long slow strides of 0.70 m, 1.69 per second, in the air 13 % of the time | 2 of 4 (seeds 2, 7; seed 3 dives forward and falls, seed 6 stays crouched and still) |
+| fall | 2 of 2 | 2 of 2 (seeds 8, 9) |
+
+These 8 trainings again took 45 minutes of the GPU in all. The papers know this too: Yu et al. (2018) got a trot or a gallop from their four-legged robot, depending on the seed; Siekmann et al. (2021) name, as a key difficulty, a reward precise enough to give the same gait whatever the seed.
+
+When a training does not give its behaviour, train again with another seed, then measure:
+
+```bash
+python biped.py train --preset run --seed 7
+python evaluate.py --weights checkpoints/run.npz --behaviour run
+```
+
+To try it all, from this folder:
+
+```bash
+python biped.py render                             # watch the walk in a window (or your own robot)
+python biped.py render --weights policies/run.npz  # another behaviour
+python biped.py train --preset walk                # train the walk yourself, in about 7.5 minutes
+python evaluate.py --behaviour walk                # measure it
+python plot.py                                     # draw the learning curve of your training
+python biped.py train -h                           # all the options
+```
+
+## What went wrong
+
+The page above gives the settings that work. They were found in 45 trainings, kept with their weights, logs and measures in the [gallery](../../documentation/features/galerie-comportements.md) of this project. Most of them failed, and nearly every failure is a robot that found a cheaper way to earn the points. Five of them are told here: each one explains a term of the reward, or a number of the definition of a walk.
+
+Each picture is drawn by `plot.py --episode`, as the one of the walk in *Results*: the weights of each try are in the gallery. To draw the first one, from this folder:
+
+```bash
+python plot.py --episode 0 --seconds 3 --out results/foot-behind.png \
+    --weights ../../documentation/features/galerie-comportements/glide/seed1.npz
+```
+
+### A step paid too little, then too much
+
+The first tries of the walk paid 5 points for each step: a foot passing the other by 10 cm. The robot followed the target speed, but its left foot never left the ground: the right foot made all the steps, 2.20 per second, and the left one followed it, low. A step paid even when its foot had not been lifted. `step_lift` was added: a step pays only if its foot was in the air for at least 0.1 s.
+
+The next robot lifted its feet, and nearly stopped making steps: 0.19 per second, at 0.74 m/s.
+
+![Three curves against time, over 3 seconds of try 2. Top, the forward speed: it reaches 0.7 m/s in 0.4 s and stays there. Middle, the height of the pelvis, rising and falling between 0.64 and 0.73 m. Bottom, the height of the feet: the right foot lifts to about 0.11 m and the left one to about 0.06 m, in turn, about twice per second](results/foot-behind.png)
+
+Its feet do lift in turn, the right one up to 12 cm, the left one up to 7 cm. But the right foot stays in front, by 10.5 cm on average, and the left one catches up with it without ever passing it by more than 10 cm: one foot always leads, as in a child's gallop. It earns the target speed and the points of one foot in the air (`lift_points`), and almost no step. 5 points per step were too few to look for: the target speed brings 75 points per second.
+
+The step was then paid 20 points. The next robot made 6.1 steps per second, of 0.12 m:
+
+![Three curves against time, over 3 seconds of try 3. Top, the forward speed, steady close to 0.75 m/s. Middle, the height of the pelvis, low, between 0.63 and 0.68 m, with small quick waves. Bottom, the height of the feet: both feet lift in turn to about 0.07 m, more than three times per second each](results/trot-in-place.png)
+
+It trots on the spot, its knees bent, its feet passing each other by just more than the 10 cm that make a step. Each step paid 20 points, so many small steps paid best: its return, 3 356 on average, is the highest of all the tries of the gallery. And it passed the definition of a walk of that time. The definition was the problem: it did not say what a step is. Two numbers were added to it, steps of 0.25 m at least and 3 steps per second at most, and the reward was changed too: a step pays only if its foot passes the other by 0.25 m (`step_gap`), then 0.35 m. Its settings are kept in `presets/trot-in-place.json` (*Going further*).
+
+### A cost that made the limp worse
+
+With steps of 0.25 m, the robot walked, with every number of the definition of that time. But its animation showed a limp: its steps were as long for both feet, 0.29 m, but those of the left foot lasted 0.29 s and those of the right one 0.49 s.
+
+![Three curves against time, over 3 seconds of try 4. Top, the forward speed, steady close to 0.75 m/s. Middle, the height of the pelvis, with a deep drop to 0.64 m once per pair of steps, when the right foot lands. Bottom, the height of the feet: the right foot lifts high, to 0.15 to 0.17 m, for about 0.4 s; the left foot lifts lower, to about 0.08 m, for a shorter time](results/limping-walk.png)
+
+The right foot is in the air 55 % of the time and rises to 18 cm; the left one, 21 % of the time and 9 cm. A number was added to the definition of a walk, the steps of each foot alike, and a cost on unlike steps already existed in the reward (`symmetry_cost`, 1). It was raised to 20. The limp became worse: steps of 0.20 m in 0.27 s for the left foot, 0.40 m in 0.59 s for the right one, and a return that fell from 2 372 to 1 600. The robot paid the cost rather than change its gait: the limp is chosen early in the training, and the cost did not get it out of it. Its settings became `presets/limp.json`, the limp of *Results* (trained again with seed 3, it limps the same way).
+
+The robots of both tries, measured from starts with the left leg in front, kept the same limp on the same leg: the network itself preferred a leg. Two other ways were tried before the mirror loss. Half of the starts mirrored (`mirror_share` 0.5) made the lengths of the steps alike, 0.28 m, but not their durations, 0.34 and 0.21 s. Mirrored starts with `symmetry_cost` 10: the same. Then the mirror loss made the steps of both feet the same, 0.27 m in 0.22 s each (*The two legs alike*), at 4.4 steps per second: too many, which the next tries had to fix.
+
+### A rule that stopped all learning
+
+Paid from 0.35 m, the steps became long and alike: 0.39 m in 0.51 s for both feet, 1.94 per second. In its animation, the robot makes a step, brings both feet back to the middle, then makes another step. The picture shows it:
+
+![Three curves against time, over 3 seconds of try 9. Top, the forward speed, close to 0.75 m/s. Middle, the height of the pelvis, between 0.69 and 0.75 m. Bottom, the height of the feet: after the first step, each foot lifts twice in a row, first low, to about 0.04 m, then high, to 0.11 to 0.15 m, before the other foot does the same](results/step-together.png)
+
+Each foot moves twice: a low lift brings it beside the other, and a high one carries it in front. In between, both feet stand side by side on the ground: 32 % of the time. No number of the definition saw it. One was added, feet side by side on the ground 10 % of the time at most.
+
+To fix the reward, a step was no longer paid after a stop with the feet side by side (`pause_gap`). The next robot never walked again: it stood still, its feet together, during the whole episode, and earned only the points of being alive, 400 per episode. A beginner's steps all have stops feet together, starting with the first step of every episode, which starts feet together: none of them paid, so the robot never learned that steps pay, and standing still was safer than trying. From 9 % of its training on, it no longer fell, and the noise of its actions dropped to 0.01: it had stopped trying anything.
+
+A cost was used instead, 5 points per second with the feet side by side (`pause_cost`): a beginner's steps still pay, a little less when they stop. The next robot walked with every number of the definition, the feet side by side 2 % of the time. A rule that forbids can stop all learning; a cost that weighs lets the robot learn, then improve.
+
+Then the robot was asked to stand straighter, with a stricter height (`height_strictness` 50 instead of 12). It stood still too, its feet apart, and never walked. A likely reason: the first tries of a step lower the pelvis, and they now cost more.
+
+### Quick scissor steps
+
+The settings of the walk were then trained with other seeds: two seeds out of four walked. One never learned to walk; the other made long steps, 0.37 m, but 3.5 per second, more than the 3 of the definition: at 0.76 m/s, it went forward only 0.22 m per step. Its feet opened wide and closed fast, like scissors. Each step paid 20 points, whatever the way it travelled: at 3.5 steps per second, up to 70 points per second, almost as much as the 75 of the target speed.
+
+Paying each metre travelled by a step would not change anything: summed over a second, it is the speed again. A threshold was added instead, as for the lift: a step pays only if the middle of the feet went forward 0.28 m since the last one (`step_travel`). On the same seed, the robot then walked at 2.58 steps per second; on four seeds, three walked. It is the last term of `presets/walk.json`.
+
+### The run that dived
+
+The run was the walk with a target speed of 1.6 m/s. The first robot stood still: with a bell of 0.25 m/s, the target speed pays almost nothing at 1 m/s (0.003 point), so the first slow tries earned nothing, and nothing led the robot toward a run. With a wider bell, 0.8 m/s, it stood still again: standing paid the points of being alive for 16 s, more than the first falls forward. Without the points of being alive, it went forward: a fast walk at 1.47 m/s, but never both feet in the air. With a target of 2.2 m/s, it dived:
+
+![Three curves against time, over the 0.9 seconds before the fall of a try of the run. Top, the forward speed rises steadily from 0 to 1.9 m/s. Middle, the height of the pelvis: it rises a little, then falls from 0.75 m to under 0.5 m. Bottom, the height of the feet: the right foot stays on the ground; the left foot rises higher and higher, up to 0.68 m, as the robot throws itself forward](results/run-dive.png)
+
+It throws itself forward, its left leg rising high, and falls after 0.9 s, every time: a short dive at 0.9 m/s on average paid more than anything it found in 50 million actions. Nothing in the reward paid both feet in the air, so nothing asked for a run. `flight_points` was added: 5 points per second in the air were too few, the robot kept walking fast; 50 made it run on one seed out of four, 100 on three seeds out of five. Of the two others, one dived again, the other stayed crouched and still. On the seed that dived, a larger penalty for falling (50) stopped the dive, but the robot crouched still, leaning 19°: with a costly fall and no point for standing, the safest is to do nothing.
+
+The run is the least reliable behaviour of the lesson. Heess et al. (2017) got running and jumping from a reward that mainly asks to go forward, on terrains full of obstacles; this lesson's biped, on flat ground, needed a term that pays the flight itself.
 
 ## Going further
 
-Being written.
+**Experiments.** Each one is a command; the results given are those of the gallery of this lesson. On the GPU, your own robot may differ.
+
+- **The trot on the spot again**: `python biped.py train --preset trot-in-place`, then `python evaluate.py --weights checkpoints/trot-in-place.npz --behaviour walk`. In the gallery: 6.1 steps per second of 0.12 m, refused by the definition of a walk. Watch it with `python biped.py render --weights checkpoints/trot-in-place.npz`.
+- **The reward of the start**: `python biped.py train`, without preset. It pays the speed up to 1.5 m/s: in the gallery, 1.66 m/s, the right foot making 1.38 steps per second and the left one 0.03.
+- **The stages of a training**: `python biped.py train --preset walk --save-at 2,5,10,25`, then `python evaluate.py --weights checkpoints/walk.at10.npz --behaviour fall` for each stage. When does your robot stop falling?
+- **Without the mirror loss**: `python biped.py train --preset walk --mirror-weight 0`. Not measured with the settings of today; with the settings of the gallery, mirrored starts alone gave steps of the same length but not of the same duration.
+- **Another speed**: `python biped.py train --preset walk --target-speed 0.5`. Not measured: do the steps become shorter, or fewer?
+- **Straighter legs**: the walk keeps its pelvis at 90 % of its standing height. `--height-strictness 50` made the robot stand still; a milder value, such as 25, has not been tried.
+
+**To read further.** Siekmann et al. (2021) take their gaits to a real biped, Cassie, outdoors; van Marum et al. (2024) to a real humanoid, Digit, that withstands pushes. Rudin et al. (2021) teach a four-legged robot to walk on slopes, stairs and obstacles, with ground that gets harder as the robot improves. Abdolhosseini et al. (2019) compare four ways of making a gait symmetric, the mirror loss among them.
+
+**Lesson 03.** The same biped, trained with RSL-RL, the PPO library used by the papers above: why and when to leave the PPO written by hand, and what changes, measured against it on this same walk.
+
+## References
+
+The methods of this lesson come from these papers, each read in full in the version given:
+
+- Yu, Turk, Liu, 2018. *Learning Symmetric and Low-Energy Locomotion*. ACM Transactions on Graphics 37(4), SIGGRAPH 2018, [arXiv:1801.08093](https://arxiv.org/abs/1801.08093), v3. The mirror loss, added to the loss of PPO and not to the reward, with the reason.
+- Abdolhosseini, Ling, Xie, Peng, van de Panne, 2019. *On Learning Symmetric Locomotion*. MIG 2019, [doi:10.1145/3359566.3360070](https://doi.org/10.1145/3359566.3360070), the authors' version. Four ways of learning a symmetric gait compared; a symmetric policy stuck in a symmetric pose, and starts that are not symmetric.
+- Siekmann, Godse, Fern, Hurst, 2021. *Sim-to-Real Learning of All Common Bipedal Gaits via Periodic Reward Composition*. ICRA 2021, [arXiv:2011.01387](https://arxiv.org/abs/2011.01387), v2. Standing, walking, running and other gaits from the settings of one reward, with a clock.
+- van Marum, Sabatelli, Kasaei, 2023. *Learning Perceptive Bipedal Locomotion over Irregular Terrain*. [arXiv:2304.07236](https://arxiv.org/abs/2304.07236), v1. A reward of the time each foot stays in the air, instead of a clock.
+- van Marum, Shrestha, Duan, Dugar, Dao, Fern, 2024. *Revisiting Reward Design and Evaluation for Robust Humanoid Standing and Walking*. [arXiv:2404.19173](https://arxiv.org/abs/2404.19173), v2. A walk without a clock, from a reward for one foot on the ground; measures that anyone can repeat to compare walking robots.
+- Rudin, Hoeller, Reist, Hutter, 2021. *Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning*. CoRL 2021, [arXiv:2109.11978](https://arxiv.org/abs/2109.11978), v3. Thousands of robots on one GPU; the end by time limit told apart from the failure.
+
+Also cited in the text, read in full too:
+
+- Heess et al., 2017. *Emergence of Locomotion Behaviours in Rich Environments*. [arXiv:1707.02286](https://arxiv.org/abs/1707.02286), v2. Running, jumping and turning appearing from a reward that mainly asks to go forward, in varied terrains.
