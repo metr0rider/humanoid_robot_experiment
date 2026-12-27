@@ -33,22 +33,24 @@ python lessons/00-mujoco-warp-pytorch-basics/01_model.py   # ... to 07_render_gi
 python lessons/01-reinforcement-learning-pendulum/pendulum.py train     # 101 s on the Jetson
 python lessons/01-reinforcement-learning-pendulum/pendulum.py render    # needs a screen; otherwise make_gif.py
 python lessons/01-reinforcement-learning-pendulum/evaluate.py           # --native: without GPU
-python lessons/01-reinforcement-learning-pendulum/plot.py               # learning curve of your training, next to its log; --log results/training.csv: the lesson's
+python lessons/01-reinforcement-learning-pendulum/plot.py               # learning curve of your training, next to its log; --log lessons/01-reinforcement-learning-pendulum/results/training.csv: the lesson's
 python lessons/01-reinforcement-learning-pendulum/draw_angles.py        # picture of the observed angles, checkpoints/angles.png; no screen needed
 
 # Lesson 02 (biped, PPO by hand): train, watch, measure; all the options with -h
-python lessons/02-biped-walking/biped.py train      # about 5.5 min on the Jetson
-python lessons/02-biped-walking/biped.py render     # needs a screen; train first: no weights come with the lesson
+python lessons/02-biped-walking/biped.py train      # about 5.5 min on the Jetson; the default reward: one leg
+python lessons/02-biped-walking/biped.py render     # needs a screen; your checkpoints/policy.npz, or else the walk
+                                                    # of the lesson, policies/walk.npz (also stand, limp, run, fall)
 python lessons/02-biped-walking/biped.py train --step-points 0.5 --symmetry-cost 0.2   # a reward setting changed;
                                                     # all the settings are kept in checkpoints/policy.json (D-042)
 python lessons/02-biped-walking/biped.py train --preset walk    # the gallery: fall (stage at 2 % of walk), stand,
-                                                    # limp, walk, run; presets/*.json, options still win (D-046)
+                                                    # limp, walk, run; presets/*.json, options still win (D-046);
+                                                    # about 7.5 min; writes checkpoints/walk.npz: give it with --weights
 python lessons/02-biped-walking/biped.py train --preset walk --save-at 2,10   # weights kept at 2 % and 10 % too
-python lessons/02-biped-walking/evaluate.py         # protocol RM-03 in MuJoCo Warp, about 10 s (D-043)
-python lessons/02-biped-walking/evaluate.py --weights lessons/02-biped-walking/checkpoints/run.npz --behaviour run  # as fall, stand, limp, walk or run
+python lessons/02-biped-walking/evaluate.py         # protocol RM-03 in MuJoCo Warp, about 10 s (D-043); the same weights as render
+python lessons/02-biped-walking/evaluate.py --weights lessons/02-biped-walking/policies/run.npz --behaviour run  # as fall, stand, limp, walk or run
 python lessons/02-biped-walking/evaluate.py --native    # the same without GPU, about 2 min; --compare: both engines
-python lessons/02-biped-walking/plot.py             # curves of the training; --episode 0: one episode
-python lessons/02-biped-walking/make_gif.py         # no screen needed: checkpoints/policy.gif (named as the weights), 8 s, under 2 MB
+python lessons/02-biped-walking/plot.py             # curves of your training; --log lessons/02-biped-walking/results/walk.csv: the lesson's; --episode 0: one episode
+python lessons/02-biped-walking/make_gif.py         # no screen needed: a GIF in checkpoints/ (named as the weights), 8 s, under 2 MB
 
 # The first biped, in a JAX environment, not maintained (overwrites jax-examples/biped/biped_policy.npz)
 python jax-examples/biped/train_biped.py --train --steps 20000000
@@ -75,7 +77,7 @@ Two checks must pass before every commit, from the root of the repository, with 
 
 ```bash
 ruff check                # common mistakes in the Python code (settings: ruff.toml)
-python -m pytest -q       # quick tests, about 90 s (lesson 02: about 40 s of it)
+python -m pytest -q       # quick tests, about 90 s (lesson 02: about 45 s of it)
 ```
 
 **Getting ruff**, in the version written in `ruff.toml` (it refuses to check with another one). Choose one:

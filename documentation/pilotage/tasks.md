@@ -17,7 +17,7 @@
   - [x] Step 6 — Text: Results, What went wrong, Going further, References
   - [x] Step 7 — Glossary
   - [x] Step 8 — Each command of the page run; numbers and notions listed
-  - [ ] Step 9 — `dev.md`, `architecture.md`, ruff, all the tests
+  - [x] Step 9 — `dev.md`, `architecture.md`, ruff, all the tests
   - [ ] Step 10 — Antoine's review and approval; root README "Available"
 
 ## 🐛 Open bugs (Bugs ouverts)

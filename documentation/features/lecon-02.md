@@ -72,7 +72,7 @@ Answered by Antoine on 2026-12-27: "oui pour tes recommandations".
 
 | No. | Criterion | Proof: automatic test (name) or manual check (precise steps) | Status |
 |---|---|---|---|
-| 1 | The lesson has the mandatory sections, the sections that apply, and no "Being written" left | `test_every_lesson_follows_the_rules` (root); manual check: search for "Being written" and "being written" | ⬜ to prove |
+| 1 | The lesson has the mandatory sections, the sections that apply, and no "Being written" left | `test_every_lesson_follows_the_rules` (root); manual check: search for "Being written" and "being written" | ⬜ to prove: the test passes (2026-12-27); the top line "This lesson is being written" is removed at step 10 |
 | 2 | Each notion of EF-05 is explained where it is first used: robot model, MuJoCo Warp environment, reward, network, PPO by hand, training; mirror loss, parallel training, rewards of the steps and gaits, each with its paper | Manual check: the list of the notions, with the heading where each is explained, written in Notes; Antoine's review | ⬜ to prove |
 | 3 | Every number of the text has its source (file of `galerie-comportements/`, sheet, or run of this task) | Manual check: each number of the page listed in Notes with its source | ⬜ to prove |
 | 4 | The commands of the text run as written, and give what the text says | Run each command of the page (`train --preset`, `render` by Antoine, `evaluate.py --behaviour`, `plot.py`, `make_gif.py`, `-h`); outputs in Notes | ⬜ to prove |
@@ -85,7 +85,7 @@ Answered by Antoine on 2026-12-27: "oui pour tes recommandations".
 | 11 | Each paper of *References* is read in full, and its version noted (RM-08, D-049) | Manual check: the version read written in Notes for each paper | ⬜ to prove |
 | 12 | Every new term is in the glossary, well formed and sorted (RM-06) | `test_glossary_is_well_formed_and_sorted`; manual check of each term at its first use | ⬜ to prove |
 | 13 | Antoine reviews and approves the text (RM-08) | Antoine's approval, dated in Notes | ⬜ to prove |
-| 14 | ruff and all the tests, quick and heavy, pass | `uvx ruff@0.17.7 check`, `python -m pytest -q`, `python -m pytest -q -m heavy` | ⬜ to prove |
+| 14 | ruff and all the tests, quick and heavy, pass | `uvx ruff@0.17.7 check`, `python -m pytest -q`, `python -m pytest -q -m heavy` | ✅ proved on 2026-12-27 (step 9); to run again at `/kit:validate` |
 
 Not applicable: EQ-11 (milestone 4); EQ-01, EQ-05, EQ-08 (no change to the environment or the learning).
 
@@ -101,7 +101,7 @@ Antoine checks each step before the next one (as lesson 01).
 - [x] Step 6 — Text, second part: Results (the five behaviours, their GIFs and numbers, the fall as a stage of the walk, the curve, the reproducibility rate), What went wrong (4 or 5 failures of the gallery, with still pictures), Going further, References (criteria 3, 5, 9, 11)
 - [x] Step 7 — Glossary: the new terms, each checked at its first use (criterion 12)
 - [x] Step 8 — Each command of the page run as written, outputs here; `render` run by Antoine (criterion 4); list of the numbers with their sources, list of the notions with their headings (criteria 2, 3)
-- [ ] Step 9 — `dev.md`, `architecture.md` (D-041 lifted), ruff, all the tests quick and heavy (criteria 1, 14)
+- [x] Step 9 — `dev.md`, `architecture.md` (D-041 lifted), ruff, all the tests quick and heavy (criteria 1, 14)
 - [ ] Step 10 — Antoine's review and approval, corrections; root README: lesson 02 "Available" (criterion 13)
 
 ## Notes / Decisions
@@ -187,3 +187,9 @@ Antoine checks each step before the next one (as lesson 01).
     - *Going further*: this step, and the gallery for the numbers given next to them.
   - **Notions and where they are explained** (criterion 2, EF-05): robot model → *The robot*; MuJoCo Warp environment → *Many robots at once*, *The environment*; reward → *What walking is*, *The environment*; network → *From a pendulum to a biped* (128 neurons, 19 590 weights; the rest in lesson 01, linked); PPO by hand → *From a pendulum to a biped* (recalled, link to lesson 01; the four settings that change, measured) and `extra_loss` in *The two legs alike*; training → *Training*; mirror loss → *The two legs alike* (Yu 2018, Abdolhosseini 2019); parallel training → *Many robots at once* (Rudin 2021); rewards of the steps and gaits → *What walking is* (Siekmann 2021, van Marum 2023 and 2024), *The environment*, *What went wrong* (Heess 2017); presets → *Presets*; measuring a walk → *Measuring a walk* (van Marum 2024).
   - Checks: `tests/test_readme_code.py` 11 passed after the corrections.
+- Step 9 (2026-12-27):
+  - `dev.md`: the commands of lesson 02 say which weights are used (yours, or else `policies/walk.npz`), that `train --preset walk` writes `checkpoints/walk.npz` (about 7.5 min; plain `train`, without the mirror loss, about 5.5 min), an example with `policies/run.npz`, the log of the lesson for `plot.py`; the `--log` paths of lessons 01 and 02 written from the root, as the other commands of this block (`results/…` alone was not found from the root: checked); lesson 02 takes about 45 s of the quick tests (measured).
+  - `architecture.md`: D-041 marked lifted on 2026-12-27; the tree gives `policies/` and `results/` of lesson 02, "text written (milestone 3)"; the module line of `biped.py` gives the default weights and the rule "never write into `policies/` or `results/`".
+  - `context.md`, out of the two files named by the step but saying the opposite of the lesson: "No weights come with the lesson yet (D-041)" and "text to be written" replaced.
+  - Commands of `dev.md` changed, run from the root: `evaluate.py --weights lessons/02-biped-walking/policies/run.npz --behaviour run` reached (100/100, 1.61 m/s); `plot.py --log` of lessons 01 and 02 written.
+  - Checks: ruff passed; root quick 87 passed (90 s); lesson 02 quick 411 passed (45 s); heavy: root 2 passed (137 s), lesson 00 3, lesson 01 17, lesson 02 31 passed.
