@@ -33,6 +33,8 @@ python lessons/00-mujoco-warp-pytorch-basics/01_model.py   # ... to 07_render_gi
 python lessons/01-reinforcement-learning-pendulum/pendulum.py train     # 101 s on the Jetson
 python lessons/01-reinforcement-learning-pendulum/pendulum.py render    # needs a screen; otherwise make_gif.py
 python lessons/01-reinforcement-learning-pendulum/evaluate.py           # --native: without GPU
+python lessons/01-reinforcement-learning-pendulum/plot.py               # learning curve of your training, next to its log; --log results/training.csv: the lesson's
+python lessons/01-reinforcement-learning-pendulum/draw_angles.py        # picture of the observed angles, checkpoints/angles.png; no screen needed
 
 # Lesson 02 (biped, PPO by hand): train, watch, measure; all the options with -h
 python lessons/02-biped-walking/biped.py train      # about 5.5 min on the Jetson
@@ -73,7 +75,7 @@ Two checks must pass before every commit, from the root of the repository, with 
 
 ```bash
 ruff check                # common mistakes in the Python code (settings: ruff.toml)
-python -m pytest -q       # quick tests, about 40 s
+python -m pytest -q       # quick tests, about 90 s (lesson 02: about 40 s of it)
 ```
 
 **Getting ruff**, in the version written in `ruff.toml` (it refuses to check with another one). Choose one:

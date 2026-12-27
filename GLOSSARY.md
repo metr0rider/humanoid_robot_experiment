@@ -4,9 +4,33 @@ The technical terms of the tutorial, for a reader who is new to them. Each lesso
 
 Format of an entry (checked by `tests/test_lessons_structure.py`): a `### Term` heading, a definition of one or two sentences, then a line `First used in: …`.
 
+### Action
+
+The answer of the agent at one moment, given to the environment: for the motorized pendulum of lesson 01, one number, the order given to the motor.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### Actor
+
+In an actor-critic algorithm such as PPO, the neural network that acts: from an observation, it gives the action to take, with some noise during the training. It is the policy.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
+
 ### Adam
 
 The most common optimizer: it changes each parameter of a neural network in the direction that reduces the error, with a step size adapted to each parameter.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### Advantage
+
+How much better the result of an action was than what the critic expected. A positive advantage makes the action more likely, a negative one less likely.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
+
+### Agent
+
+In reinforcement learning, the one that learns and decides: the program that drives the robot.
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
@@ -34,6 +58,12 @@ A JAX library of ready-made reinforcement learning algorithms (PPO, SAC…), mad
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
+### Critic
+
+In an actor-critic algorithm such as PPO, the neural network that judges: from an observation, it predicts the value, the points still to come. It does not act.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
+
 ### CUDA
 
 NVIDIA's platform for running general computations on its GPUs. PyTorch and Warp use it to run their computations on the GPU. On a Jetson it comes with JetPack; on a PC, with the NVIDIA driver and the CUDA libraries installed with PyTorch.
@@ -58,17 +88,47 @@ One number needed to describe the position of a robot. A pendulum has one (its a
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
+### Discount factor
+
+A number below 1, written γ (gamma), by which each later reward is multiplied once more in the return: a reward far in the future counts less than a reward now.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
+
 ### EGL
 
 An interface that lets a program draw with the GPU without any window or screen. MuJoCo uses it to render images of a simulation, also over SSH.
 
 First used in: [`INSTALL.md`](INSTALL.md), section 6
 
+### Entropy
+
+A measure of how much randomness is left in the actions of a policy. Some algorithms give a bonus for it, to keep the agent exploring.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
+
+### Environment
+
+In reinforcement learning, everything but the agent: the simulated robot and the rules of the exercise, which give the observations and the rewards.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### Episode
+
+One attempt of the agent, from a start to its end: for the pendulum of lesson 01, 10 seconds, or 500 actions.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
 ### Flax
 
 A JAX library, made by Google, to build neural networks from layers. The JAX counterpart of PyTorch's `torch.nn`.
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### GAE
+
+Generalized Advantage Estimation: a way of computing the advantage that adds the surprises of the following steps, each counting less, with a number λ (lambda) that chooses how far the real rewards are followed before trusting the critic.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
 
 ### Geom
 
@@ -87,6 +147,12 @@ First used in: [`README.md`](README.md)
 In JAX, `jax.grad` turns a function into the function that computes its derivative. Learning uses it to know in which direction to change each number of a neural network.
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### Gradient
+
+For each parameter of a neural network, how the loss changes when this parameter changes a little. Autograd computes the gradients; the optimizer uses them.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
 
 ### Gymnasium
 
@@ -121,6 +187,24 @@ First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 ### Kernel
 
 A program that runs on the GPU, on many values at once. One step of MuJoCo Warp launches many small kernels, one for each stage of the physics.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### KL divergence
+
+Kullback-Leibler divergence: a measure of how different two ways of choosing at random are, 0 if they are the same. Lesson 01 uses it to stop the policy from moving too far in one update.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
+
+### Learning rate
+
+The size of each change of the parameters made by the optimizer: too small, learning is slow; too large, it becomes unstable. Lesson 01 uses 0.0003 with Adam.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
+
+### Loss
+
+One number, computed from the outputs of a neural network, that is lower when the network does better. Learning makes it smaller.
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
@@ -178,6 +262,12 @@ MuJoCo rewritten for NVIDIA GPUs by Google DeepMind and NVIDIA, with Warp: the s
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
+### Multilayer perceptron
+
+MLP: a neural network made of layers where each neuron receives every number of the layer before, such as `nn.Linear` layers separated by `tanh`. The simplest kind of neural network.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
+
 ### Neural network
 
 A function made of many adjustable numbers, organized in layers, that turns inputs (what the robot's sensors measure) into outputs (motor commands). Learning means adjusting those numbers.
@@ -190,11 +280,23 @@ Everything a robot's sensors measure at a given instant, gathered into a list of
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
+### Off-policy
+
+Said of a reinforcement learning algorithm that keeps past actions in a memory, the replay buffer, and learns from them again even after its policy has changed. SAC is one.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
+
 ### Offscreen rendering
 
 Drawing an image of a simulation in memory instead of in a window on screen. The lessons use it to produce their images and GIFs.
 
 First used in: [`INSTALL.md`](INSTALL.md), section 5
+
+### On-policy
+
+Said of a reinforcement learning algorithm that learns only from the actions of its current policy, then throws them away. PPO is one.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
 
 ### Optax
 
@@ -214,9 +316,15 @@ The time a pendulum takes for one full swing, there and back. It can be computed
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
+### Policy
+
+The way an agent acts: for each observation, which action. In lessons 01 and 02, a neural network, the actor.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
 ### PPO
 
-Proximal Policy Optimization, a widely used reinforcement learning algorithm. Lessons 01 and 02 will write it by hand in PyTorch.
+Proximal Policy Optimization, a widely used reinforcement learning algorithm: an on-policy actor-critic, whose clipped loss keeps each update small. Lesson 01 writes it by hand in PyTorch and explains it; lesson 02 uses it on a biped.
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
@@ -238,9 +346,33 @@ A way of learning by trial and error: an agent acts, receives a reward, and grad
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
+### Replay buffer
+
+The memory of an off-policy algorithm: it keeps past actions, with their observations and rewards, to learn from them again and again. SAC keeps up to a million of them.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
+
+### Return
+
+The sum of the rewards from a moment to the end of the episode, each one multiplied once more by the discount factor. The agent tries to make it as large as possible.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
+
+### Reward
+
+A number the environment gives after each action, to say how good the moment is: for the pendulum of lesson 01, the height of the ball.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
 ### RSL-RL
 
 A compact PPO library in PyTorch, from ETH Zurich, made for thousands of environments on the GPU. It comes in lesson 03, after PPO has been written by hand.
+
+First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### SAC
+
+Soft Actor-Critic: an off-policy actor-critic algorithm, made for continuous actions, that asks its actor to stay as random as possible while it wins points (Haarnoja et al. 2018).
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
@@ -267,6 +399,12 @@ First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 The duration of one simulation step: 2 ms for the pendulum. A smaller timestep is more accurate but slower.
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### Value
+
+The return to expect on average from an observation, with the current policy. The critic learns to predict it.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
 
 ### Virtual environment
 

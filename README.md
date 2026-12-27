@@ -6,14 +6,14 @@ A step-by-step tutorial, written as I learn, on how to train a robot in simulati
 
 *The pendulum of lesson 00, simulated and drawn with MuJoCo.*
 
-> **Status**: work in progress. The installation guide and lesson 00 are available; lessons 01 and 02 come next. The latest published version is [`v0.1`](https://github.com/metr0rider/humanoid_robot_experiment/releases/tag/v0.1), the one the installation guide installs; [`CHANGELOG.md`](CHANGELOG.md) says what each version brings. The `main` branch holds the work in progress.
+> **Status**: work in progress. The installation guide and lessons 00 and 01 are available; lesson 02 comes next. The latest published version is [`v0.1`](https://github.com/metr0rider/humanoid_robot_experiment/releases/tag/v0.1), the one the installation guide installs; [`CHANGELOG.md`](CHANGELOG.md) says what each version brings. The `main` branch holds the work in progress.
 
 ## Lessons
 
 | No. | Lesson | What you learn | State |
 |---|---|---|---|
 | 00 | [MuJoCo, MuJoCo Warp and PyTorch basics, on a pendulum](lessons/00-mujoco-warp-pytorch-basics/README.md) | Discover the tools: describe a robot, simulate it, check the result against a computation by hand, then simulate thousands of pendulums at once on the GPU | Available |
-| 01 | [Introduction to reinforcement learning](lessons/01-reinforcement-learning-pendulum/README.md) | Understand how a robot learns by trial and error: a motorized pendulum trained with PPO, a learning algorithm written by hand | In progress |
+| 01 | [Introduction to reinforcement learning](lessons/01-reinforcement-learning-pendulum/README.md) | Understand how a robot learns by trial and error: a motorized pendulum trained with PPO, a learning algorithm written by hand | Available |
 | 02 | [A 2D biped learns to walk](lessons/02-biped-walking/README.md) | Put it all together: the robot model, the reward, the training, and how to measure whether the robot really walks | In progress |
 | Later | More complex robots and tasks | Chosen along the way | Planned |
 
