@@ -12,7 +12,7 @@
   - [x] Step 1 — Policies of the lesson in `policies/`, used by default; evaluations, GIFs, curve
   - [x] Step 2 — Reproducibility: each preset trained twice again
   - [x] Step 3 — Test of the pieces of code of the page
-  - [ ] Step 4 — The five new papers read in full
+  - [x] Step 4 — The five new papers read in full
   - [ ] Step 5 — Text: Goal, Concepts, The robot, The environment, Training
   - [ ] Step 6 — Text: Results, What went wrong, Going further, References
   - [ ] Step 7 — Glossary
