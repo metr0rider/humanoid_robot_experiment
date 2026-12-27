@@ -46,6 +46,12 @@ A group of many inputs processed together, for example the start angles of 4 096
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
+### Biped
+
+A robot with two legs. The biped of lesson 02 lives in a plane: a torso and two legs with six motors, which can fall forward or backward but not sideways.
+
+First used in: [lesson 02](lessons/02-biped-walking/README.md)
+
 ### Body
 
 In MuJoCo, a rigid part of a robot, such as the bar or the ball of the pendulum. Bodies are nested: a body attached to another one moves with it.
@@ -130,6 +136,18 @@ Generalized Advantage Estimation: a way of computing the advantage that adds the
 
 First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
 
+### Gait
+
+A way of moving the legs: walking (one foot always on the ground), running (both feet leave the ground between steps), hopping, limping. Lesson 02 gets several gaits from the same robot.
+
+First used in: [lesson 02](lessons/02-biped-walking/README.md)
+
+### Gait clock
+
+A rhythm given in advance to a reward, which says when each foot should be in the air and when on the ground; the robot is also told the time of the clock. Lesson 02 uses none: its robot chooses its own rhythm.
+
+First used in: [lesson 02](lessons/02-biped-walking/README.md)
+
 ### Geom
 
 In MuJoCo, a shape attached to a body (capsule, sphere, box…). It gives the body its look, its collisions and, through its density, its mass.
@@ -159,6 +177,12 @@ First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
 A Python library that defines a standard interface for reinforcement learning environments (an action in, an observation and a reward out), with classic examples such as a pendulum to swing up.
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### Integrator
+
+The method that computes each step of a simulation from the one before. MuJoCo offers several; `implicitfast` stays stable with the friction of the joints.
+
+First used in: [lesson 02](lessons/02-biped-walking/README.md)
 
 ### JAX
 
@@ -207,6 +231,18 @@ First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
 One number, computed from the outputs of a neural network, that is lower when the network does better. Learning makes it smaller.
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### Mirror gap
+
+In lesson 02, the gap between the answer of the actor to a situation and the mirror of its answer to the mirrored situation, in widths of the noise: 0 when the two legs act alike.
+
+First used in: [lesson 02](lessons/02-biped-walking/README.md)
+
+### Mirror loss
+
+A loss added to PPO that makes the policy answer the mirror of a situation (the two legs swapped) with the mirror of its answer, so that the two legs act alike (Yu, Turk and Liu, 2018).
+
+First used in: [lesson 02](lessons/02-biped-walking/README.md)
 
 ### MJCF
 
@@ -328,6 +364,12 @@ Proximal Policy Optimization, a widely used reinforcement learning algorithm: an
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
+### Preset
+
+A small file that keeps the settings of a training together, so that one name trains a behaviour: in lesson 02, `python biped.py train --preset walk`.
+
+First used in: [lesson 02](lessons/02-biped-walking/README.md)
+
 ### PyTorch
 
 The most widely used Python library for neural networks, made by Meta: tensors on the GPU, automatic derivatives, layers and optimizers. The tutorial computes and learns with it.
@@ -364,6 +406,18 @@ A number the environment gives after each action, to say how good the moment is:
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
+### Reward hacking
+
+When a trained agent finds a way to get the points of its reward without doing what the person who wrote it meant, such as trotting on the spot when steps are paid.
+
+First used in: [lesson 02](lessons/02-biped-walking/README.md)
+
+### Reward term
+
+One part of a reward made of several: each term gives points, or takes some away, for one thing, and has its own settings. The reward of the biped of lesson 02 is a sum of terms.
+
+First used in: [lesson 02](lessons/02-biped-walking/README.md)
+
 ### RSL-RL
 
 A compact PPO library in PyTorch, from ETH Zurich, made for thousands of environments on the GPU. It comes in lesson 03, after PPO has been written by hand.
@@ -376,11 +430,23 @@ Soft Actor-Critic: an off-policy actor-critic algorithm, made for continuous act
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
+### Seed
+
+The number that fixes the random draws of a program, such as the first weights, the starts and the noise of a training. On the GPU, two trainings of the biped of lesson 02 with the same seed still differ.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
+
 ### Sensor
 
 A device that measures something on a robot: the angle or speed of a joint, a force, the tilt of the body (inertial unit), or an image (camera). In simulation, MuJoCo computes what each sensor would measure.
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### Slide joint
+
+In MuJoCo, a joint that lets a body move along one axis, without turning. Two slide joints let the pelvis of the biped of lesson 02 move forward and back, up and down.
+
+First used in: [lesson 02](lessons/02-biped-walking/README.md)
 
 ### Stable-Baselines3
 

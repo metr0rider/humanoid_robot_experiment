@@ -4,7 +4,7 @@
 
 ## Goal
 
-Teach a robot with two legs to walk, with the PPO of lesson 01. Nobody shows it how: it tries, falls, receives a score, and improves. The robot is a biped in two dimensions, a torso and two legs with six motors, that can fall forward or backward but not sideways.
+Teach a robot with two legs to walk, with the PPO of lesson 01. Nobody shows it how: it tries, falls, receives a score, and improves. The robot is a **biped** in two dimensions, a torso and two legs with six motors, that can fall forward or backward but not sideways.
 
 The same robot and the same code also give four other behaviours, each from its own settings of the reward: it stands still, it limps, it runs, and, stopped early in its training, it falls.
 
@@ -47,7 +47,7 @@ Four settings of PPO differ from the pendulum:
 | `max_change` | 0.02 | none | no limit on the KL divergence |
 | `entropy_weight` | 0 | 0.005 | a small bonus for keeping noise |
 
-`gamma` and `entropy_weight` are the values used with RSL-RL, the library of lesson 03, for the first version of this robot. The two additions of lesson 01, smaller rewards and the limit on the KL divergence, were compared on this biped with 3 seeds of 20 million actions each: with them, the mean return was 1 807; without them, 1 764. With 3 seeds, such a small gap cannot be told from chance. The limit almost never acted: the noise of the biped stays large enough that an update cannot move the policy far. The simplest version was kept: without them.
+`gamma` and `entropy_weight` are the values used with RSL-RL, the library of lesson 03, for the first version of this robot. The two additions of lesson 01, smaller rewards and the limit on the KL divergence, were compared on this biped with 3 **seeds** of 20 million actions each (a seed is the number that fixes the random draws of a training: the first weights, the starts, the noise of the actions): with them, the mean return was 1 807; without them, 1 764. With 3 seeds, such a small gap cannot be told from chance. The limit almost never acted: the noise of the biped stays large enough that an update cannot move the policy far. The simplest version was kept: without them.
 
 ### Many robots at once
 
@@ -59,15 +59,15 @@ The time limit and the fall are the two kinds of end of lesson 01. On the pendul
 
 ### What walking is: a reward made of terms
 
-On the pendulum, the reward was the height of the ball: there was only one way to get it. For a biped, "walk" has to be turned into numbers, and every number can be reached in a way nobody wanted.
+On the pendulum, the reward was the height of the ball: there was only one way to get it. For a biped, "walk" has to be turned into numbers, and every number can be reached in a way nobody wanted. Walking is only one **gait**, one way of moving the legs; running and hopping are others.
 
 The reward of the biped is a sum of **terms**: each gives points, or takes some away, for one thing. Each term has its settings, such as how many points it gives. The first ones only look at the present moment: going forward, staying upright, staying high. Others need to remember the past steps: a step is a movement that lasts, not something seen in a single position. They are explained in *The environment*.
 
-A robot does not learn what the person who wrote the reward meant. It learns what pays. With a reward that only paid the speed, the trained biped went forward at 1.66 m/s, upright, but almost only one foot made steps: 1.38 steps per second for the right foot, 0.03 for the left one. Nothing in the reward asked both feet to work. Each term of the walk was added after a robot showed that it was missing; *What went wrong* tells the story.
+A robot does not learn what the person who wrote the reward meant. It learns what pays: finding a way to get the points without doing what was meant is called **reward hacking**. With a reward that only paid the speed, the trained biped went forward at 1.66 m/s, upright, but almost only one foot made steps: 1.38 steps per second for the right foot, 0.03 for the left one. Nothing in the reward asked both feet to work. Each term of the walk was added after a robot showed that it was missing; *What went wrong* tells the story.
 
 Two ways are used for walking robots:
 
-- **A clock**: the reward follows a rhythm given in advance, and says when each foot should be in the air and when on the ground. Siekmann et al. (2021) get standing, walking, hopping, running and skipping from one such reward, only by changing its settings. But the rhythm is imposed, and the robot must also be told the time of the clock.
+- **A clock**, or gait clock: the reward follows a rhythm given in advance, and says when each foot should be in the air and when on the ground. Siekmann et al. (2021) get standing, walking, hopping, running and skipping from one such reward, only by changing its settings. But the rhythm is imposed, and the robot must also be told the time of the clock.
 - **No clock**: the reward pays what is seen, such as one foot in the air and the other on the ground, or the time a foot stays in the air. van Marum et al. (2023) start with a clock, then switch to a reward of the time each foot is in the air, since a fixed rhythm suits rough ground poorly. van Marum et al. (2024) use no clock at all: with only the terms that follow the speed and the direction asked, their robot hops on both feet; a reward for one foot on the ground makes it walk.
 
 This lesson has no clock: the robot chooses its own rhythm. Its terms are close to those of van Marum et al., but not the same formulas.
@@ -109,7 +109,7 @@ def mirror_loss(policy: ppo.Policy, obs: torch.Tensor) -> torch.Tensor:
 - the gap is divided by the noise of the actions. The noise falls from 0.61 to about 0.11 during a training; a plain squared gap, as in the paper, would weigh much less at the end than at the start. Divided by the noise, it keeps the same weight, as the loss of PPO does. The noise in this division is not learned (`detach`): otherwise, the actor could lower the loss by making more noise;
 - the second part makes the noise of the two legs alike too.
 
-Why in the loss, and not in the reward? Yu et al. explain it: the mirror gap depends on the weights of the actor themselves. PPO learns from rewards that the actions earned in the world; a reward that changes when the weights change breaks this. In the loss, its gradient is computed directly, as for the rest. `ppo.py` gives a place for such an extra loss, the same in both lessons:
+Why in the loss, and not in the reward? Yu et al. explain it: this gap depends on the weights of the actor themselves. PPO learns from rewards that the actions earned in the world; a reward that changes when the weights change breaks this. In the loss, its gradient is computed directly, as for the rest. `ppo.py` gives a place for such an extra loss, the same in both lessons:
 
 ```python
 # From ppo.py:
@@ -207,7 +207,7 @@ A torso and two legs, described in [`biped.xml`](biped.xml). Here are the parts 
 
 | Element | What it says |
 |---|---|
-| `option` | steps of 5 ms; `implicitfast` stays stable with the friction of the joints; 10 tries to find the forces of the contacts, against 100 by default, enough for this robot |
+| `option` | steps of 5 ms; `implicitfast` is the **integrator**, the way each step is computed from the one before, and it stays stable with the friction of the joints; 10 tries to find the forces of the contacts, against 100 by default, enough for this robot |
 | `body name="pelvis"` | the pelvis, 0.745 m above the ground when the robot stands; the torso and the legs hang from it |
 | `root_x`, `root_z` | two **slide** joints: the pelvis moves forward and back, up and down |
 | `root_pitch` | a hinge: the pelvis leans forward or back. Nothing else can move: no joint lets the robot fall sideways or turn, so it lives in a plane |
