@@ -12,7 +12,8 @@ learned from. Written next to the log: policy.training.png.
 An episode: the forward speed, the height of the pelvis, and the height of
 each foot, against the time. It is played in native MuJoCo on the CPU, as the
 window plays it (no GPU needed), with the rules of the training. Written next
-to the weights: policy.episode0.png for episode 0.
+to the weights: policy.episode0.png for episode 0; for the weights of the
+lesson (policies/), in checkpoints/.
 
 No window is opened: the pictures are files.
 """
@@ -36,7 +37,7 @@ import torch  # noqa: E402
 import biped_env as benv  # noqa: E402
 import evaluate  # noqa: E402
 import ppo  # noqa: E402
-from biped import TRAINED, find_weights, rules_of, seed_number  # noqa: E402
+from biped import TRAINED, find_weights, output_file, rules_of, seed_number  # noqa: E402
 
 COLUMNS = ("steps", "mean_reward", "falls", "time_limits", "diverged", "actions")  # the columns of the log used here
 
@@ -206,13 +207,17 @@ def main() -> None:
             parser.error("--weights goes with --episode; the training is drawn from its log (--log)")
         log = args.log or TRAINED.with_suffix(".csv")
         if not log.is_file():
-            sys.exit(f"Log not found: {log}. Train the biped first: python biped.py train")
+            sys.exit(f"Log not found: {log}. Train the biped first: python biped.py train; "
+                     "or draw the training of the walk of the lesson: python plot.py --log results/walk.csv")
         draw_training(log, args.out or log.with_suffix(".training.png"))
     else:
         if args.log is not None:
             parser.error("--log goes with the training, not with --episode")
         path = find_weights(args.weights)
-        draw_episode(path, args.episode, args.seconds, args.out or path.with_suffix(f".episode{args.episode}.png"))
+        out = args.out or output_file(path, f".episode{args.episode}.png")
+        if args.out is None:
+            out.parent.mkdir(parents=True, exist_ok=True)  # checkpoints/, before any training
+        draw_episode(path, args.episode, args.seconds, out)
 
 
 if __name__ == "__main__":

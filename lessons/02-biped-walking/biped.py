@@ -9,9 +9,11 @@ train saves the weights in checkpoints/policy.npz, next to the log of the
 training, checkpoints/policy.csv, and to its settings, checkpoints/policy.json.
 train --preset walk starts from the settings saved in presets/walk.json, and
 saves in checkpoints/walk.npz; a policy.json copied into presets/ is a preset.
-render uses the weights, and the settings of the fall. No weights are given with
-this lesson: the training takes about 6 minutes on a Jetson AGX Thor. To measure
-and draw the trained biped: evaluate.py, plot.py and make_gif.py.
+render uses the weights, and the settings of the fall: yours if you have
+trained, or else the walk given with the lesson, policies/walk.npz. The
+lesson gives one policy per behaviour in policies/ (stand, limp, walk, run,
+fall): --weights policies/run.npz chooses one. To measure and draw the biped:
+evaluate.py, plot.py and make_gif.py.
 """
 
 from __future__ import annotations
@@ -39,6 +41,8 @@ import ppo
 
 HERE = Path(__file__).resolve().parent
 TRAINED = HERE / "checkpoints" / "policy.npz"  # what you train yourself
+LESSON = HERE / "policies"  # the weights given with the lesson, one file per behaviour
+LESSON_WALK = LESSON / "walk.npz"  # used when you have not trained yet
 PRESETS = HERE / "presets"  # the saved sets of settings: python biped.py train --preset walk
 NUM_ENVS = 1024  # robots simulated together, by default
 
@@ -53,7 +57,7 @@ SETTINGS = ppo.Settings(gamma=0.99, entropy_weight=0.005, reward_scale=1.0, max_
 
 
 def find_weights(chosen: Path | None = None) -> Path:
-    """The weights to use: the chosen file, or else yours."""
+    """The weights to use: the chosen file, or else yours, or else the walk of the lesson."""
     if chosen is not None:
         return chosen  # ppo.load_policy checks that it exists
     if TRAINED.is_file():
@@ -61,8 +65,23 @@ def find_weights(chosen: Path | None = None) -> Path:
     others = sorted(path.name for path in TRAINED.parent.glob("*.npz"))
     if others:  # trained with --preset: the weights carry the name of the preset
         sys.exit(f"There is no {TRAINED.name}, but {TRAINED.parent} holds {', '.join(others)}. "
-                 f"Choose one with --weights, as --weights checkpoints/{others[0]}")
+                 f"Choose one with --weights, as --weights checkpoints/{others[0]}, "
+                 f"or those of the lesson, as --weights policies/{LESSON_WALK.name}")
+    if LESSON_WALK.is_file():
+        print(f"You have not trained yet: the weights of the lesson are used, policies/{LESSON_WALK.name} "
+              "(the walk). Another behaviour: --weights policies/run.npz (stand, limp, walk, run, fall)")
+        return LESSON_WALK
     sys.exit("There are no weights yet. Train the biped first (about 6 minutes): python biped.py train")
+
+
+def output_file(weights: Path, suffix: str) -> Path:
+    """Where a result about these weights is written: next to them, policy.npz gives policy.gif.
+
+    For the weights of the lesson, in checkpoints/ instead: policies/ stays as it
+    was given, and policies/run.npz gives checkpoints/run.gif.
+    """
+    folder = TRAINED.parent if weights.resolve().parent == LESSON.resolve() else weights.parent
+    return folder / (weights.stem + suffix)
 
 
 def settings_file(weights: Path) -> Path:
@@ -646,7 +665,8 @@ def command_line(preset: dict | None = None) -> argparse.ArgumentParser:
                                 usage="python biped.py render [options]")
     watch.set_defaults(run=render)
     watch.add_argument("--weights", type=Path, metavar="FILE",
-                       help="file of the weights (default: checkpoints/policy.npz, the ones you trained)")
+                       help="file of the weights (default: checkpoints/policy.npz, the ones you trained, "
+                            "or else policies/walk.npz, the walk of the lesson)")
     watch.add_argument("--seed", type=seed_number, default=0, metavar="N",
                        help="number of the first episode; each one begins a little differently (default: 0)")
 

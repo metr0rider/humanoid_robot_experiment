@@ -1,5 +1,5 @@
 {
-  "seed": 1,
+  "seed": 2,
   "steps": 12500000,
   "num_envs": 1024,
   "ppo": {

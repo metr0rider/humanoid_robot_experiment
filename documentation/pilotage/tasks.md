@@ -8,6 +8,17 @@
 - <Title> — see `documentation/features/<name>.md`
   - [ ] Step 1 — …
 -->
+- Lesson 02, the text — see `documentation/features/lecon-02.md`
+  - [x] Step 1 — Policies of the lesson in `policies/`, used by default; evaluations, GIFs, curve
+  - [ ] Step 2 — Reproducibility: each preset trained twice again
+  - [ ] Step 3 — Test of the pieces of code of the page
+  - [ ] Step 4 — The five new papers read in full
+  - [ ] Step 5 — Text: Goal, Concepts, The robot, The environment, Training
+  - [ ] Step 6 — Text: Results, What went wrong, Going further, References
+  - [ ] Step 7 — Glossary
+  - [ ] Step 8 — Each command of the page run; numbers and notions listed
+  - [ ] Step 9 — `dev.md`, `architecture.md`, ruff, all the tests
+  - [ ] Step 10 — Antoine's review and approval; root README "Available"
 
 ## 🐛 Open bugs (Bugs ouverts)
 
@@ -21,8 +32,7 @@
 ## 🔵 Backlog (prioritized)
 
 ### Milestone 3 — Lessons 01 and 02 (first version)
-- [ ] Lesson 02: the biped's walk (PPO by hand in PyTorch, D-022; RSL-RL comes in lesson 03, after the first version), protocol results, GIF, curve, the gallery with its reference weights (EQ-12, ends the exception of D-041: stand, limp, walk, run and the fall at 2 % of the walk, the published seeds of `features/galerie-comportements/final/`), its *References*, each paper read in full (D-049; start from `pilotage/inbox/state-of-the-art-humanoid-walking.md`) — milestone: 3 — EF-05, EF-06, EF-10 — depends on: the section *References*
-- [ ] Check on the Jetson: full training, EQ-10 reproducibility; for lesson 02, each published preset trained twice again with its seed, the rate written in the lesson (D-050) — milestone: 3 — EF-07
+- [ ] Check on the Jetson: full training, EQ-10 reproducibility (for lesson 02, the rate of D-050 is measured in the task of lesson 02) — milestone: 3 — EF-07
 - [ ] Check the pinned versions before freezing the lessons: vulnerabilities and broken installs only (D-036); try lesson 01 in a new environment and make its lock file there — milestone: 3
 - [ ] `v1.0` delivery (`/kit:livrer`), lessons frozen; the repository becomes public (D-032): new security audit just before, then the clone command of the guide tried without a GitHub account — milestone: 3
 

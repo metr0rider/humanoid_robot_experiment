@@ -1,0 +1,15 @@
+Weights: policies/fall.npz
+Simulated with MuJoCo Warp (GPU), policy without noise
+  seed 0: fell after 1.6 s | 0.34 m/s | height 0.95 | tilt 4.9 deg (18.4 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 34 -> success
+  seed 1: fell after 1.8 s | 0.30 m/s | height 0.96 | tilt 4.5 deg (18.6 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 39 -> success
+  seed 2: fell after 1.5 s | 0.36 m/s | height 0.95 | tilt 4.4 deg (18.0 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 32 -> success
+  seed 3: fell after 1.6 s | 0.32 m/s | height 0.95 | tilt 4.6 deg (18.1 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 35 -> success
+  seed 4: fell after 2.1 s | -0.29 m/s | height 0.97 | tilt 3.1 deg (16.9 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.01 m/s | both feet up 0 % | feet together 100 % | return 28 -> success
+  seed 5: fell after 2.8 s | -0.22 m/s | height 0.97 | tilt 2.4 deg (16.7 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.01 m/s | both feet up 0 % | feet together 100 % | return 41 -> success
+  seed 6: fell after 1.9 s | -0.33 m/s | height 0.96 | tilt 4.0 deg (18.0 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.01 m/s | both feet up 0 % | feet together 100 % | return 23 -> success
+  seed 7: fell after 1.7 s | 0.33 m/s | height 0.95 | tilt 4.3 deg (18.6 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 36 -> success
+  seed 8: fell after 2.6 s | -0.24 m/s | height 0.97 | tilt 2.9 deg (17.3 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.01 m/s | both feet up 0 % | feet together 100 % | return 38 -> success
+  seed 9: fell after 1.5 s | 0.36 m/s | height 0.95 | tilt 4.6 deg (18.3 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.00 m/s | both feet up 0 % | feet together 100 % | return 32 -> success
+Seeds 0 to 9: 10/10 successes, 10 falls; mean: 0.09 m/s | height 0.96 | tilt 4.0 deg (17.9 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.01 m/s | both feet up 0 % | feet together 100 % | return 34
+Seeds 100 to 199: 100/100 successes, 100 falls; mean: 0.05 m/s | height 0.96 | tilt 3.9 deg (17.9 at most) | 0.00 steps/s (left 0.00, right 0.00) | sliding 0.01 m/s | both feet up 0 % | feet together 100 % | return 34
+Goal of the behaviour fall (falls before the end of the 16 s; 9/10 and at least 90/100): reached

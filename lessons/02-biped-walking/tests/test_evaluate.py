@@ -494,8 +494,24 @@ def test_without_weights_the_command_says_to_train(command, monkeypatch, tmp_pat
     import biped
 
     monkeypatch.setattr(biped, "TRAINED", tmp_path / "policy.npz")
+    monkeypatch.setattr(biped, "LESSON_WALK", tmp_path / "policies" / "walk.npz")  # the lesson's removed too
     with pytest.raises(SystemExit, match="Train the biped first"):
         command()
+
+
+def test_the_evaluation_of_the_weights_of_the_lesson_is_written_in_checkpoints(command, weights, monkeypatch, tmp_path):
+    import biped
+
+    lesson = tmp_path / "policies"
+    lesson.mkdir()
+    for suffix in (".npz", ".json"):
+        (lesson / f"walk{suffix}").write_bytes(weights.with_suffix(suffix).read_bytes())
+    monkeypatch.setattr(biped, "TRAINED", tmp_path / "checkpoints" / "policy.npz")
+    monkeypatch.setattr(biped, "LESSON", lesson)
+    monkeypatch.setattr(biped, "LESSON_WALK", lesson / "walk.npz")
+    command()
+    assert (tmp_path / "checkpoints" / "walk.evaluation.txt").is_file()
+    assert sorted(p.name for p in lesson.iterdir()) == ["walk.json", "walk.npz"]
 
 
 def test_a_wrong_settings_file_stops_the_evaluation(command, weights):

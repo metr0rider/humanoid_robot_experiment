@@ -62,7 +62,7 @@ import torch
 
 import biped_env as benv
 import ppo
-from biped import find_weights, rules_of
+from biped import find_weights, output_file, rules_of
 
 DT = benv.ACTION_SECONDS
 # The measure has its own numbers: a change of the reward must not change it (EQ-05).
@@ -563,10 +563,11 @@ def evaluate(act: Callable, reward: benv.RewardSettings, fall: benv.FallSettings
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Measure a trained biped with the protocol of the lessons.")
-    parser.add_argument("--weights", type=Path, help="weights file; by default yours, checkpoints/policy.npz")
+    parser.add_argument("--weights", type=Path, help="weights file; by default yours, checkpoints/policy.npz, "
+                        "or else the walk of the lesson, policies/walk.npz")
     parser.add_argument("--out", type=Path, help="file of the results, .txt; by default next to the weights: "
                         "policy.evaluation.txt for policy.npz, policy.native-evaluation.txt with --native, "
-                        "policy.comparison.txt with --compare")
+                        "policy.comparison.txt with --compare; in checkpoints/ for the weights of the lesson")
     engine = parser.add_mutually_exclusive_group()  # one or the other, not both
     engine.add_argument("--native", action="store_true",
                         help="simulate with native MuJoCo on the CPU, as the window: no GPU needed, slower")
@@ -584,7 +585,7 @@ def main() -> None:
     policy = ppo.load_policy(path, benv.OBS_DIM, benv.ACTION_DIM)
     reward, fall = rules_of(path)
     suffix = ".comparison.txt" if args.compare else ".native-evaluation.txt" if args.native else ".evaluation.txt"
-    out = args.out or path.with_suffix(suffix)
+    out = args.out or output_file(path, suffix)
     on_cpu = policy.best_action  # load_policy gives the policy on the CPU
     if not args.native:
         benv.start_gpu()
@@ -600,6 +601,8 @@ def main() -> None:
         results = evaluate(on_gpu, reward, fall, behaviour=args.behaviour)
     print("\n".join(results))
     try:
+        if args.out is None:
+            out.parent.mkdir(parents=True, exist_ok=True)  # checkpoints/, before any training
         out.write_text("\n".join(lines + results) + "\n")
     except OSError as error:
         sys.exit(f"Could not write the results in {out}: {error}")

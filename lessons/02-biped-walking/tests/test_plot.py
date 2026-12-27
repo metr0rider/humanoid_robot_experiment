@@ -30,6 +30,7 @@ def command(monkeypatch, tmp_path):
     """Run plot.py with some arguments; your files (checkpoints/) in a temporary folder."""
     monkeypatch.setattr(plot, "TRAINED", tmp_path / "policy.npz")
     monkeypatch.setattr(biped, "TRAINED", tmp_path / "policy.npz")
+    monkeypatch.setattr(biped, "LESSON_WALK", tmp_path / "policies" / "walk.npz")  # no weights of the lesson either
 
     def run_command(*arguments):
         monkeypatch.setattr("sys.argv", ["plot.py", *arguments])
@@ -103,7 +104,7 @@ def test_a_wrong_log_gives_a_clear_message(command, tmp_path, content, message):
 
 
 def test_without_a_log_the_command_says_to_train(command):
-    with pytest.raises(SystemExit, match="Log not found: .*Train the biped first"):
+    with pytest.raises(SystemExit, match="Log not found: .*Train the biped first.*--log results/walk.csv"):
         command()
 
 

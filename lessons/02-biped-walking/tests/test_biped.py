@@ -628,9 +628,54 @@ def test_render_without_a_screen_gives_a_clear_message(run, monkeypatch):
         run("render")
 
 
+@pytest.fixture
+def lesson(monkeypatch, tmp_path):
+    """Your weights missing (checkpoints/ empty), the weights of the lesson in a temporary policies/."""
+    monkeypatch.setattr(biped, "TRAINED", tmp_path / "checkpoints" / "policy.npz")
+    folder = tmp_path / "policies"
+    folder.mkdir()
+    monkeypatch.setattr(biped, "LESSON", folder)
+    monkeypatch.setattr(biped, "LESSON_WALK", folder / "walk.npz")
+    return folder
+
+
+def test_without_your_weights_the_walk_of_the_lesson_is_used(lesson, capsys):
+    ppo.save_policy(ppo.Policy(biped_env.OBS_DIM, biped_env.ACTION_DIM), lesson / "walk.npz")
+    assert biped.find_weights() == lesson / "walk.npz"
+    out = capsys.readouterr().out
+    assert "policies/walk.npz" in out and "--weights policies/run.npz" in out
+    assert biped.find_weights(lesson / "run.npz") == lesson / "run.npz"  # a choice is kept
+
+
+def test_your_weights_come_before_those_of_the_lesson(lesson, capsys):
+    ppo.save_policy(ppo.Policy(biped_env.OBS_DIM, biped_env.ACTION_DIM), lesson / "walk.npz")
+    biped.TRAINED.parent.mkdir()
+    ppo.save_policy(ppo.Policy(biped_env.OBS_DIM, biped_env.ACTION_DIM), biped.TRAINED)
+    assert biped.find_weights() == biped.TRAINED
+    assert "policies" not in capsys.readouterr().out
+
+
+def test_results_about_the_weights_of_the_lesson_go_to_checkpoints(lesson, tmp_path):
+    # The folder policies/ of the lesson stays as it was given: no evaluation or GIF is written there.
+    assert biped.output_file(lesson / "run.npz", ".gif") == tmp_path / "checkpoints" / "run.gif"
+    assert biped.output_file(lesson / "walk.npz", ".evaluation.txt") == tmp_path / "checkpoints" / "walk.evaluation.txt"
+    assert biped.output_file(tmp_path / "mine" / "walk.at02.npz", ".gif") == tmp_path / "mine" / "walk.at02.gif"
+
+
+@pytest.mark.parametrize("name", ["stand", "limp", "walk", "run", "fall"])
+def test_the_policies_of_the_lesson_can_be_read(name):
+    # The real files of the lesson, with the settings of their training.
+    path = biped.LESSON / f"{name}.npz"
+    ppo.load_policy(path, biped_env.OBS_DIM, biped_env.ACTION_DIM)
+    biped.rules_of(path)
+    settings = json.loads(biped.settings_file(path).read_text())
+    assert settings.get("saved_at", {}).get("percent") == (2.0 if name == "fall" else None)
+
+
 def test_render_without_weights_gives_a_clear_message(run, monkeypatch, tmp_path):
     monkeypatch.setenv("DISPLAY", ":0")
     monkeypatch.setattr(biped, "TRAINED", tmp_path / "none.npz")
+    monkeypatch.setattr(biped, "LESSON_WALK", tmp_path / "policies" / "walk.npz")  # the lesson's removed too
     with pytest.raises(SystemExit, match="There are no weights yet.*python biped.py train"):
         run("render")
     assert biped.find_weights(tmp_path / "other.npz") == tmp_path / "other.npz"
@@ -641,7 +686,7 @@ def test_the_weights_of_a_preset_are_named_when_yours_are_missing(run, monkeypat
     monkeypatch.setenv("DISPLAY", ":0")
     monkeypatch.setattr(biped, "TRAINED", tmp_path / "policy.npz")
     (tmp_path / "walk.npz").write_bytes(b"")
-    with pytest.raises(SystemExit, match=r"holds walk.npz.*--weights checkpoints/walk.npz"):
+    with pytest.raises(SystemExit, match=r"holds walk.npz.*--weights checkpoints/walk.npz.*--weights policies/walk.npz"):
         run("render")
 
 
