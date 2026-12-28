@@ -4,7 +4,7 @@
 
 ## Goal
 
-Teach a robot with two legs to walk, with the PPO of lesson 01. Nobody shows it how: it tries, falls, receives a score, and improves. The robot is a **biped** in two dimensions, a torso and two legs with six motors, that can fall forward or backward but not sideways.
+Teach a robot with two legs to walk, with the PPO of lesson 01. The robot is a **biped** in two dimensions, a torso and two legs with six motors, that can fall forward or backward but not sideways.
 
 The same robot and the same code also give four other behaviours, each from its own settings of the reward: it stands still, it limps, it runs, and, stopped early in its training, it falls.
 
@@ -47,7 +47,7 @@ Four settings of PPO differ from the pendulum:
 | `max_change` | 0.02 | none | no limit on the KL divergence |
 | `entropy_weight` | 0 | 0.005 | a small bonus for keeping noise |
 
-`gamma` and `entropy_weight` are the values used with RSL-RL, the library of lesson 03, for the first version of this robot. The two additions of lesson 01, smaller rewards and the limit on the KL divergence, were compared on this biped with 3 **seeds** of 20 million actions each (a seed is the number that fixes the random draws of a training: the first weights, the starts, the noise of the actions): with them, the mean return was 1 807; without them, 1 764. With 3 seeds, such a small gap cannot be told from chance. The limit almost never acted: the noise of the biped stays large enough that an update cannot move the policy far. The simplest version was kept: without them.
+`gamma` and `entropy_weight` are values used with RSL-RL, which I reproduced by hand for the first version of this robot. The two additions of lesson 01, smaller rewards and the limit on the KL divergence, were compared on this biped with 3 **seeds** of 20 million actions each (a seed is the number that fixes the random draws of a training: the first weights, the starts, the noise of the actions): with them, the mean return was 1 807; without them, 1 764. With 3 seeds, such a small gap cannot be told from chance. The limit almost never acted: the noise of the biped stays large enough that an update cannot move the policy far. The simplest version was kept: without them.
 
 ### Many robots at once
 
@@ -61,7 +61,7 @@ The time limit and the fall are the two kinds of end of lesson 01. On the pendul
 
 On the pendulum, the reward was the height of the ball: there was only one way to get it. For a biped, "walk" has to be turned into numbers, and every number can be reached in a way nobody wanted. Walking is only one **gait**, one way of moving the legs; running and hopping are others.
 
-The reward of the biped is a sum of **terms**: each gives points, or takes some away, for one thing. Each term has its settings, such as how many points it gives. The first ones only look at the present moment: going forward, staying upright, staying high. Others need to remember the past steps: a step is a movement that lasts, not something seen in a single position. They are explained in *The environment*.
+The reward of the biped is a sum of **terms**: each gives points, or takes some away, for one thing. Each term has its settings, such as how many points it gives. The first ones only look at the present moment: going forward, staying upright, staying high. Others need to remember the past steps: a step is a movement that lasts, not something seen in a single position. Each one is explained in *The reward and the loss, term by term*, at the end of *The environment*.
 
 A robot does not learn what the person who wrote the reward meant. It learns what pays: finding a way to get the points without doing what was meant is called **reward hacking**. With a reward that only paid the speed, the trained biped went forward at 1.66 m/s, upright, but almost only one foot made steps: 1.38 steps per second for the right foot, 0.03 for the left one. Nothing in the reward asked both feet to work. Each term of the walk was added after a robot showed that it was missing; *What went wrong* tells the story.
 
@@ -143,7 +143,7 @@ Four presets give four behaviours; the fifth, the fall, is the walk stopped earl
 | run | `run` | 1.6 m/s, the terms of the walk, and points for both feet in the air |
 | fall | `walk`, `--save-at 2` | the weights of the walk at 2 % of its training |
 
-The idea is the one of Siekmann et al. (2021), several behaviours from the settings of one reward, without their clock. The details of each preset are in *The environment* and *Results*.
+The idea is the one of Siekmann et al. (2021), several behaviours from the settings of one reward, without their clock. The settings that differ between the presets are in *The reward and the loss, term by term*; what each one gives is in *Results*.
 
 `--save-at 2,5,10,25` also saves the weights at these percents of the training: `checkpoints/walk.at02.npz` is the walk after 2 % of its training, about 1 million actions. It is the same robot as the walk, earlier, and at that stage it falls.
 
@@ -250,7 +250,39 @@ Unlike the pendulum, no angle needs a sine and a cosine: no joint of the biped m
 
 **Action**: six numbers, one per motor. As on the pendulum, `tanh` squeezes each one between −1 and 1, then the motor multiplies it by its `gear`: an action of 1 at the hip gives 35 × tanh(1) = 26.7 N·m. Each action lasts 20 ms, 4 steps of the physics.
 
-**Reward, the present moment.** Points for going forward, multiplied by two numbers between 0 and 1, `upright` and `tall`, minus two small costs:
+**Reward**: points for going forward upright and for the steps, minus some costs. Every term is explained in *The reward and the loss, term by term*, at the end of this section.
+
+**The fall.** A robot falls when its pelvis is lower than 0.5 m, or when it leans more than 0.7 rad (40°), during 3 actions in a row:
+
+```python
+# From biped_env.py:
+def is_falling(positions: torch.Tensor, fall: FallSettings = FallSettings()) -> torch.Tensor:
+    """True for each robot whose pelvis is too low, or that leans too much."""
+    return (height_of(positions) < fall.lowest_height) | (positions[:, PITCH].abs() > fall.largest_pitch)
+```
+
+A robot that catches itself within the 3 actions goes on. A fall costs 10 points (`fall_penalty`) and ends the episode: it is a failure, nothing more to win. These settings are saved with the weights of each training: `render` and `evaluate.py` use the same ones.
+
+**Episode**: 800 actions, 16 seconds at most. Every robot starts standing, at rest, in the same pose with small random differences: knees slightly bent (0.12 rad), the right leg slightly in front (the right hip at −0.03 rad, the left one at +0.03), each joint changed by about 0.01 rad, the lean by about 0.015 rad. They are small on purpose: the robot has to learn to walk, not to catch itself. With `mirror_share` 0.5 (presets `walk` and `run`), half of the starts of the training have the left leg in front instead. The measures of `evaluate.py` always start with the right leg in front.
+
+**Two kinds of end**: a fall is a failure; the end of the 16 seconds is a time limit, where the robot would have gone on scoring (*Many robots at once*). A third one, rare, is a simulation that gives impossible numbers: it counts as a failure too.
+
+### The reward and the loss, term by term
+
+Two sums decide what the biped learns, and they should not be mixed up:
+
+- the **reward** is given by the environment to each robot after each action, 50 times per second. It says how good this moment is. The robot tries to collect as much of it as possible over an episode: its return;
+- the **loss** is computed by PPO, once per batch, during the update. It says how the weights of the network should change. The optimizer makes it as small as possible.
+
+The rewards enter the loss through the advantage of each action: how much better the rewards that followed it were than the critic expected (lesson 01, *The advantage*).
+
+**The reward.** Each term either gives points (a **reward**, with a plus sign), takes some away (a **cost**, or penalty, with a minus sign), or multiplies other terms by a number between 0 and 1. The robot only receives the total, one number per action: it never sees the terms one by one. Here it is, for one action of 20 ms:
+
+$$
+r = u \cdot t \cdot \left( a + s + g \right) + P_{\text{step}} + P_{\text{lift}} + P_{\text{flight}} - \left( C_{\text{orders}} + C_{\text{rocking}} + C_{\text{pause}} + C_{\text{symmetry}} + C_{\text{fall}} \right)
+$$
+
+The first part, the present moment, is the function `reward`:
 
 ```python
 # From biped_env.py:
@@ -267,39 +299,53 @@ def reward(positions: torch.Tensor, speeds: torch.Tensor, orders: torch.Tensor,
     return upright * tall * progress - costs
 ```
 
-- `upright` is 1 when the torso is vertical, and drops when it leans: 0.91 at 10°, 0.23 at 40° (`pitch_strictness` 3).
-- `tall` is 1 when the pelvis is at its standing height, 0.745 m: 0.89 when it is 10 cm lower (`height_strictness` 12). Together, they keep the robot from throwing itself forward or crouching to go faster: its points would melt.
-- `progress`: 0.5 point for each action alive (`alive_points`), plus points for the speed. By default, 1.5 points per m/s (`speed_points`), up to 1.5 m/s: "as fast as possible". The presets use a **target speed** instead: up to 1.5 points (`target_points`) at the speed asked (`target_speed`), fewer and fewer away from it, along a bell curve of width 0.25 m/s (`target_width`). Walking at 0.75 m/s for the walk, it gets all of them; at 0.5 or 1.0 m/s, 0.55; standing still, almost 0.
-- `costs`: strong orders to the motors (`order_cost` 0.015, on the squares of the six orders), and rocking the torso back and forth (`rocking_cost` 0.05, on the square of the speed of its lean).
+The steps need a memory: a second function, `gait_reward`, remembers for each robot which foot was in front, how long each foot has been in the air, and how long the last step lasted. The fall is added by `step` in `BipedEnv`. Every term, with its value in the preset `walk`:
 
-**Reward, the steps.** A second function, `gait_reward`, looks at the feet. It remembers, for each robot, which foot was in front, how long each foot has been in the air, how long the last step lasted. Its terms, each switched off by 0, with their values in the preset `walk`:
+| Term | What it computes | What it stands for | Gives or takes | `walk` |
+|---|---|---|---|---|
+| $u$, `upright` | $e^{-3\theta^2}$, $\theta$ the lean of the torso in radians | standing straight: 1 when the torso is vertical, 0.91 at 10°, 0.23 at 40° | × multiplies $a$, $s$, $g$ | strictness 3 |
+| $t$, `tall` | $e^{-12(h - 0.745)^2}$, $h$ the height of the pelvis in metres | standing high: 1 at the standing height, 0.89 when 10 cm lower | × multiplies $a$, $s$, $g$ | strictness 12 |
+| $a$, `alive_points` | a fixed number at each action | still being up: falling early loses all the points that would have followed | + reward | 0.5 |
+| $s$, `speed_points` | $1.5 \times v$, the forward speed $v$ in m/s kept between −0.5 and 1.5 | going forward, as fast as possible; going back makes it negative | + reward (− when going back) | 0, off |
+| $g$, `target_points` | $1.5 \, e^{-((v - 0.75)/0.25)^2}$ | going at the speed asked: 1.5 at 0.75 m/s, 0.55 at 0.5 or 1.0 m/s, almost 0 standing still | + reward | 1.5 at 0.75 m/s, width 0.25 |
+| $P_{\text{step}}$, `step_points` | 20 points, once, when the foot behind passes in front by 0.35 m (`step_gap`), if it was in the air at least 0.1 s (`step_lift`) and the middle of the feet went 0.28 m forward since the last step (`step_travel`) | a real step: a dragged foot, or wide steps that travel little, bring nothing | + reward | 20 |
+| $P_{\text{lift}}$, `lift_points` | 5 points per second (0.1 per action) while one foot is in the air and the other on the ground, during 0.5 s at most (`longest_lift`) | carrying a foot, as in a walk | + reward | 5 per second |
+| $P_{\text{flight}}$, `flight_points` | points per second while both feet are in the air, during 0.5 s at most | the moment of a run when nothing touches the ground | + reward | 0, off |
+| $C_{\text{orders}}$, `order_cost` | $0.015 \sum_{i=1}^{6} o_i^2$, $o_i$ the order of motor $i$, between −1 and 1: 0.09 at most | strong orders to the motors: spending effort for nothing | − cost | 0.015 |
+| $C_{\text{rocking}}$, `rocking_cost` | $0.05 \, \omega^2$, $\omega$ the speed of the lean in rad/s | rocking the torso back and forth | − cost | 0.05 |
+| $C_{\text{pause}}$, `pause_cost` | 5 points per second (0.1 per action) while both feet are on the ground and closer than 0.10 m (`pause_width`) | stopping with the feet side by side instead of stepping | − cost | 5 per second |
+| $C_{\text{symmetry}}$, `symmetry_cost` | when a step ends, its difference with the previous one, made by the other foot: the gap in length divided by their mean length, plus the gap in duration divided by their mean duration | a limp: one step longer or slower than the other | − cost | 1 |
+| $C_{\text{fall}}$, `fall_penalty` | 10 points, once, at the fall | falling: the episode ends, nothing more to win | − cost | 10 |
 
-| Term | What it pays or costs | `walk` |
-|---|---|---|
-| `step_points` | points for each step: the foot behind passes in front by at least `step_gap` | 20 points, 0.35 m |
-| `step_lift` | a step pays only if its foot was in the air at least this long: a foot dragged in front brings nothing | 0.1 s |
-| `step_travel` | a step pays only if the middle of the feet went forward this much since the last one: wide steps that travel little bring nothing | 0.28 m |
-| `lift_points` | points for each second with one foot in the air and the other on the ground, up to `longest_lift` | 5 per second, 0.5 s |
-| `pause_cost` | points lost for each second with both feet on the ground, side by side | 5 per second |
-| `symmetry_cost` | a cost when a step differs from the previous one, made by the other foot, in length and in duration | 1 |
-| `flight_points` | points for each second with both feet in the air, as in a run | 0 (100 for the run) |
+A foot is in the air above 3 cm (`lift_height`). Each term is switched off by 0, and each setting is an option of `python biped.py train`, with the same name: `--step-points 10`. All the terms are added up at each action. Only staying alive and going forward are multiplied by $u$ and $t$: a robot that throws itself forward or crouches to go faster sees these points melt. The steps and the costs are not multiplied.
 
-A foot is in the air above 3 cm (`lift_height`). These terms are added to the first ones at each action. Every setting of both functions is an option of `python biped.py train`, with the same name: `--step-points 10`.
+Two examples of sizes. At best, per second, the walk earns 25 points for staying alive (0.5 × 50 actions) and 75 for going at its target speed (1.5 × 50); each step paid brings 20 at once. Two steps that differ by 10 % in length and 10 % in duration cost 0.1 + 0.1 = 0.2 point.
 
-**The fall.** A robot falls when its pelvis is lower than 0.5 m, or when it leans more than 0.7 rad (40°), during 3 actions in a row:
+The presets change only some of these numbers:
 
-```python
-# From biped_env.py:
-def is_falling(positions: torch.Tensor, fall: FallSettings = FallSettings()) -> torch.Tensor:
-    """True for each robot whose pelvis is too low, or that leans too much."""
-    return (height_of(positions) < fall.lowest_height) | (positions[:, PITCH].abs() > fall.largest_pitch)
-```
+| Preset | What changes from `walk` |
+|---|---|
+| `stand` | target speed 0 m/s; no step, no lift, no pause, no symmetry; no mirror loss |
+| `limp` | steps of 0.25 m; `symmetry_cost` 20; no pause cost, no `step_travel`; no mirror loss |
+| `run` | no points for staying alive; target speed 1.6 m/s, width 0.8; `flight_points` 100; no `step_travel` |
+| `fall` | the walk itself, saved at 2 % of its training |
 
-A robot that catches itself within the 3 actions goes on. A fall costs 10 points (`fall_penalty`) and ends the episode: it is a failure, nothing more to win. These settings are saved with the weights of each training: `render` and `evaluate.py` use the same ones.
+A simulation that gives impossible numbers (rare) receives −10 for its last action, and counts as a failure.
 
-**Episode**: 800 actions, 16 seconds at most. Every robot starts standing, at rest, in the same pose with small random differences: knees slightly bent (0.12 rad), the right leg slightly in front (the right hip at −0.03 rad, the left one at +0.03), each joint changed by about 0.01 rad, the lean by about 0.015 rad. They are small on purpose: the robot has to learn to walk, not to catch itself. With `mirror_share` 0.5 (presets `walk` and `run`), half of the starts of the training have the left leg in front instead. The measures of `evaluate.py` always start with the right leg in front.
+**The loss.** PPO computes four terms on each batch of the update, in `ppo.py` and `biped.py`:
 
-**Two kinds of end**: a fall is a failure; the end of the 16 seconds is a time limit, where the robot would have gone on scoring (*Many robots at once*). A third one, rare, is a simulation that gives impossible numbers: it counts as a failure too.
+$$
+L = L_{\text{actor}} + 0.5 \, L_{\text{critic}} - 0.005 \, H + 1 \cdot L_{\text{mirror}}
+$$
+
+| Term | What it computes | What it makes the network do | Sign | `walk` |
+|---|---|---|---|---|
+| $L_{\text{actor}}$, `actor_loss` | $-\operatorname{mean}\left(\min\left(\rho A,\ \operatorname{clip}(\rho, 0.8, 1.2)\, A\right)\right)$, $\rho$ how much more likely an action has become, $A$ its advantage | make the actions that did better than expected more likely, and the others less, the actor gains nothing beyond 20 % of change | + minimized | `clip` 0.2 |
+| $L_{\text{critic}}$, `critic_loss` | $\operatorname{mean}\left((V - R)^2\right)$, $V$ the value predicted by the critic, $R$ the score that followed | predict better the score that follows each situation | + minimized | `value_weight` 0.5 |
+| $H$, the entropy | $\sum \log \sigma$ over the six motors, $\sigma$ the noise of the actions | keep some noise in the actions, to go on trying new ones | − a bonus: lowering $L$ raises $H$ | `entropy_weight` 0.005 |
+| $L_{\text{mirror}}$, `mirror_loss` | the gap between the actions and the mirror of the actions in the mirrored situation, squared and divided by the noise, plus the gap between the noise of the two legs | use both legs alike | + minimized | `mirror_weight` 1 |
+
+The first three come from lesson 01, where each one is explained; the mirror loss is explained in *The two legs alike: the mirror loss*. A reward is never in the loss directly: the robot is paid by the environment, and the loss turns what it was paid into a change of the weights.
 
 ## Training
 
