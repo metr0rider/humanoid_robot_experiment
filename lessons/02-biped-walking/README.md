@@ -74,9 +74,11 @@ This lesson has no clock: the robot chooses its own rhythm. Its terms are close 
 
 ### The two legs alike: the mirror loss
 
-The two legs of the biped are the same. A good walk uses them alike: what the left leg does at one moment, the right leg does half a step later. Nothing in PPO knows it. In the gallery of this lesson, the robots that made real steps without help ended up preferring one leg: four tries in a row limped.
+The first trainings of the biped never used both legs alike. With the reward that only paid the speed, the right foot made almost all the steps (*What walking is*). In the first tries of the walk, the right foot made all the steps and the left one followed it, low; then one foot always stayed in front, as in a child's gallop. Once both feet made real steps, the robot limped, four tries in a row: the steps of one leg were longer, or slower, than those of the other. A larger cost on unlike steps made the limp worse, and starting half of the robots with the other leg in front was not enough (*What went wrong*).
 
-The fix comes from Yu, Turk and Liu (2018). Take a situation of the robot, and its **mirror**: the same pelvis, the two legs swapped. A policy without a preferred leg answers the mirror of a situation with the mirror of its answer. The gap between the two is the **mirror loss**, added to the loss of PPO at each batch. It is 0 when the two legs act alike, larger otherwise, and the actor learns to make it smaller, as it learns everything else.
+A new idea fixed it, from Yu, Turk and Liu (2018). Take a situation of the robot, and its **mirror**: the same pelvis, the two legs swapped. A policy without a preferred leg answers the mirror of a situation with the mirror of its answer. The gap between the two is the **mirror loss**, added to the loss of PPO at each batch. It is 0 when the two legs act alike, larger otherwise, and the actor learns to make it smaller, as it learns everything else.
+
+Why was it needed? The two legs of the biped are the same, and a good walk uses them alike: what the left leg does at one moment, the right leg does half a step later. But PPO cannot know it. For the network, the 17 numbers it sees and the 6 orders it gives are only numbers: nothing tells it that the left hip and the right hip are the same joint, on two sides of the robot. For it, the two legs are different numbers, and nothing stops it from giving each leg a different role. The mirror loss is what tells it, at each batch, that the robot is symmetric.
 
 The mirror of this robot is simple: its two legs are the same, and every joint turns around the same axis. Swapping the legs swaps columns, with no change of sign:
 
