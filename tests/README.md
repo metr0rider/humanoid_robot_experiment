@@ -229,20 +229,30 @@ files.
   the section; it says "**The same environment as lessons …**", naming exactly
   the other lessons whose `requirements-jetson.txt` asks for the same packages
   at the same versions (comments aside), or "**Its own environment**" when no
-  other lesson does; its commands hold those of `INSTALL.md` that make the
+  other lesson does. Its commands are those of `INSTALL.md` that make the
   environment (steps 3 and 4: the virtual environment, PyTorch from its own
-  index), the `pip install -r` of its own requirements file and no other, and
-  `python check_setup.py`. **Why**: the section repeats commands of
+  index), then the `pip install -r` of its own requirements file and no other,
+  in this order, and `python check_setup.py` last. Two of them are taken from
+  the lesson: the folder of the virtual environment, the same for lessons with
+  the same packages and another one for a lesson with its own environment; and
+  the version of torch, that of its own `requirements-jetson.txt`, so that a
+  later lesson can need another torch without changing a frozen one.
+  **Why**: the section repeats commands of
   `INSTALL.md` and says something about other lessons; both become false
   silently when a version changes.
 - **`test_the_commands_of_install_are_found`**: the commands are really read
   from `INSTALL.md`; if its headings change, the test above would compare with
-  nothing.
+  nothing (a missing step stops the test with a message that names it).
 - Bad samples, each in a temporary folder: lessons with the same packages that
   say so; a lesson with other versions that says its own; a lesson named with
-  other versions; "its own" when another lesson is the same; a PyTorch version
-  unlike `INSTALL.md`; the requirements of another lesson; a missing sentence
-  or section.
+  other versions; the lessons named in any order; "its own" when another lesson
+  is the same; a lesson with its own folder and its own torch, accepted; its
+  own environment in the folder of another lesson; the same environment in
+  another folder; no virtual environment; a PyTorch version unlike
+  `INSTALL.md`, or unlike the requirements of the lesson; the packages
+  installed before PyTorch; a command after the check; the requirements of
+  another lesson; a missing sentence or section; a lesson without its
+  requirements file (a message, not a crash); `INSTALL.md` without its step 4.
 
 ## `test_lessons_run.py`
 

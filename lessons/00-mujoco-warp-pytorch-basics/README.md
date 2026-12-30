@@ -21,7 +21,7 @@ The example is a simple pendulum: a bar hanging from a pivot, with a ball at its
 
 **The same environment as lessons 01 and 02**: the same packages, at the same versions, in `requirements-jetson.txt`. If you have already set it up for one of them, there is nothing to install: activate it and go on.
 
-From the root of the repository, once you have the code (step 3 of [`INSTALL.md`](../../INSTALL.md)):
+From the root of the repository, once you have cloned the repository (the `git clone` and `cd` of step 3 of [`INSTALL.md`](../../INSTALL.md)):
 
 ```bash
 # The first time only: a virtual environment, then PyTorch from its own index (INSTALL.md, steps 3 and 4)

@@ -15,10 +15,13 @@ sentences, and what they need to know before starting. -->
 <!-- Right after Goal. First, in bold, "The same environment as lessons NN and
 NN" (every other lesson whose requirements-jetson.txt has the same packages at
 the same versions; comments do not count) or "Its own environment". Then the
-commands, as in lesson 00: the virtual environment and PyTorch from its index,
-copied from INSTALL.md (steps 3 and 4), then
-"pip install -r lessons/NN-name/requirements-jetson.txt" and
-"python check_setup.py". End with a link to INSTALL.md for the explanations.
+commands, in this order, as in lesson 00: the virtual environment and PyTorch
+from its index, copied from INSTALL.md (steps 3 and 4), then
+"pip install -r lessons/NN-name/requirements-jetson.txt", and
+"python check_setup.py" last. The torch of the command is that of
+requirements-jetson.txt. With its own environment, make it in its own folder,
+such as ~/venvs/humanoid-NN; with the same environment, in the same folder as
+the other lessons. End with a link to INSTALL.md for the explanations.
 tests/test_lesson_setup.py checks the sentence and the commands. -->
 
 ## Concepts
