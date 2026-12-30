@@ -1,7 +1,5 @@
 # Lesson 02 — A 2D biped learns to walk
 
-**This lesson is being written.** To start the tutorial, read [lesson 00](../00-mujoco-warp-pytorch-basics/README.md).
-
 ## Goal
 
 Teach a robot with two legs to walk, with the PPO of lesson 01. The robot is a **biped** in two dimensions, a torso and two legs with six motors, that can fall forward or backward but not sideways.

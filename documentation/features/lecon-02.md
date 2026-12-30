@@ -72,7 +72,7 @@ Answered by Antoine on 2026-12-27: "oui pour tes recommandations".
 
 | No. | Criterion | Proof: automatic test (name) or manual check (precise steps) | Status |
 |---|---|---|---|
-| 1 | The lesson has the mandatory sections, the sections that apply, and no "Being written" left | `test_every_lesson_follows_the_rules` (root); manual check: search for "Being written" and "being written" | ⬜ to prove: the test passes (2026-12-27); the top line "This lesson is being written" is removed at step 10 |
+| 1 | The lesson has the mandatory sections, the sections that apply, and no "Being written" left | `test_every_lesson_follows_the_rules` (root); manual check: search for "Being written" and "being written" | ✅ proved on 2026-12-30: the test passes, and no "being written" is left in `lessons/` or the root README |
 | 2 | Each notion of EF-05 is explained where it is first used: robot model, MuJoCo Warp environment, reward, network, PPO by hand, training; mirror loss, parallel training, rewards of the steps and gaits, each with its paper | Manual check: the list of the notions, with the heading where each is explained, written in Notes; Antoine's review | ⬜ to prove |
 | 3 | Every number of the text has its source (file of `galerie-comportements/`, sheet, or run of this task) | Manual check: each number of the page listed in Notes with its source | ⬜ to prove |
 | 4 | The commands of the text run as written, and give what the text says | Run each command of the page (`train --preset`, `render` by Antoine, `evaluate.py --behaviour`, `plot.py`, `make_gif.py`, `-h`); outputs in Notes | ⬜ to prove |
@@ -84,7 +84,7 @@ Answered by Antoine on 2026-12-27: "oui pour tes recommandations".
 | 10 | The pieces of code of the text match the files of the folder | Quick test `tests/test_readme_code.py` of the lesson, tried on the page and on a copy changed on purpose | ⬜ to prove |
 | 11 | Each paper of *References* is read in full, and its version noted (RM-08, D-049) | Manual check: the version read written in Notes for each paper | ⬜ to prove |
 | 12 | Every new term is in the glossary, well formed and sorted (RM-06) | `test_glossary_is_well_formed_and_sorted`; manual check of each term at its first use | ⬜ to prove |
-| 13 | Antoine reviews and approves the text (RM-08) | Antoine's approval, dated in Notes | ⬜ to prove |
+| 13 | Antoine reviews and approves the text (RM-08) | Antoine's approval, dated in Notes | ✅ proved on 2026-12-30: approved by Antoine (step 10 notes) |
 | 14 | ruff and all the tests, quick and heavy, pass | `uvx ruff@0.17.7 check`, `python -m pytest -q`, `python -m pytest -q -m heavy` | ✅ proved on 2026-12-27 (step 9); to run again at `/kit:validate` |
 
 Not applicable: EQ-11 (milestone 4); EQ-01, EQ-05, EQ-08 (no change to the environment or the learning).
@@ -102,7 +102,7 @@ Antoine checks each step before the next one (as lesson 01).
 - [x] Step 7 — Glossary: the new terms, each checked at its first use (criterion 12)
 - [x] Step 8 — Each command of the page run as written, outputs here; `render` run by Antoine (criterion 4); list of the numbers with their sources, list of the notions with their headings (criteria 2, 3)
 - [x] Step 9 — `dev.md`, `architecture.md` (D-041 lifted), ruff, all the tests quick and heavy (criteria 1, 14)
-- [ ] Step 10 — Antoine's review and approval, corrections; root README: lesson 02 "Available" (criterion 13)
+- [x] Step 10 — Antoine's review and approval, corrections; root README: lesson 02 "Available" (criterion 13)
 
 ## Notes / Decisions
 - Plan validated by Antoine on 2026-12-27, with its two points: the seeds of `presets/stand.json` and `limp.json` set to the published ones; still pictures for *What went wrong*.
@@ -206,3 +206,4 @@ Antoine checks each step before the next one (as lesson 01).
   - The link "gallery" leads to `galerie-comportements.md` on purpose (the story of the 45 trainings); a second link to its folder of files added.
   - A GIF under each picture of *What went wrong*, and one for *Quick scissor steps*, the section without a picture: the change of answer 5 of the questions (pictures only), decided by Antoine. Each picture drawn again first with its command: the five byte for byte those of `results/`, so episode 0 is the same; then `python make_gif.py --seconds 3 --weights <the same> --out results/<name>.gif`: `foot-behind` (`glide/seed1`) 565 KB, `trot-in-place` 549 KB, `limping-walk` 557 KB, `step-together` 549 KB, `run-dive` (falls after 0.92 s) 174 KB, `scissor-steps` (`final/walk.seed4`, 3.51 steps/s of 0.37 m) 544 KB: about 3 MB more, 6.8 MB for all the GIFs of `results/`. Eight frames of each looked at before writing its alt text; the alt texts say only what the page already measured. The command of the GIF added under the one of the first picture.
   - Checks: root tests of the READMEs and the lessons, and `test_readme_code.py`, 61 passed; lesson 02 quick 411 passed.
+- Step 10, end (2026-12-30): the GIFs checked by Antoine on GitHub; **the page approved by Antoine** ("j'approuve la page", 2026-12-30). The top line "This lesson is being written" removed; root README: lesson 02 "Available" in the table, and the status line says lessons 00, 01 and 02 are available. No other "being written" in `lessons/` or the root README. Checks: ruff passed; root quick 87 passed.
