@@ -1,6 +1,6 @@
 # Feature: Lesson 02, the text: a 2D biped learns to walk
 
-**Status**: 🟡 In progress
+**Status**: ✅ Done on 2026-12-30 (plan approved by Antoine on 2026-12-27)
 **Priority**: normal
 **Milestone**: 3 — Lessons 01 and 02 published, first version
 **Requirements covered**: EF-05, EF-06, EF-10 (lesson); RM-01 (structure), RM-03 (protocol), RM-04 (command, seed, versions, hardware, duration), RM-05 (walking criterion), RM-06 (glossary), RM-08 (first draft by Claude, reviewed by Antoine; every number from a real run; papers read in full), EQ-10 (reproducibility rate, D-050), EQ-12 (provided policies, ends the exception of D-041), EQ-13 (alt texts, results written as text)

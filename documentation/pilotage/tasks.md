@@ -8,17 +8,6 @@
 - <Title> — see `documentation/features/<name>.md`
   - [ ] Step 1 — …
 -->
-- Lesson 02, the text — see `documentation/features/lecon-02.md`
-  - [x] Step 1 — Policies of the lesson in `policies/`, used by default; evaluations, GIFs, curve
-  - [x] Step 2 — Reproducibility: each preset trained twice again
-  - [x] Step 3 — Test of the pieces of code of the page
-  - [x] Step 4 — The five new papers read in full
-  - [x] Step 5 — Text: Goal, Concepts, The robot, The environment, Training
-  - [x] Step 6 — Text: Results, What went wrong, Going further, References
-  - [x] Step 7 — Glossary
-  - [x] Step 8 — Each command of the page run; numbers and notions listed
-  - [x] Step 9 — `dev.md`, `architecture.md`, ruff, all the tests
-  - [x] Step 10 — Antoine's review and approval; root README "Available"
 
 ## 🐛 Open bugs (Bugs ouverts)
 
@@ -54,7 +43,6 @@
 
 | Date | Task |
 |---|---|
-| 2026-12-17 | Ruff and the quick tests before each commit, in a git hook (D-028) |
 | 2026-12-17 | `v0.1` delivery: milestone 1 done, first published version (`features/livraison-v0.1.md`) |
 | 2026-12-17 | PPO written by hand in PyTorch: the motorized pendulum swings up and stays upright, 100 % of the episodes with 3 training seeds (D-038, D-039) |
 | 2026-12-18 | Port of the biped to MuJoCo Warp and PyTorch with the hand-written PPO: no fall in 30 episodes, mean return 2 060 (RSL-RL 1 960), 5.5 min per training; time limit separated from the fall (D-040) |
@@ -64,3 +52,4 @@
 | 2026-12-22 | JAX training of the biped moved from `scripts/` to `jax-examples/biped/`, with its policy; `scripts/` removed (D-047) |
 | 2026-12-23 | Optional section *References* in the lesson template, `lessons/README.md` and the structure test, at the end of a lesson (RM-01, D-049) |
 | 2026-12-27 | Lesson 01, the text: introduction to reinforcement learning, PPO explained on the pendulum, results, two real failures, *References*; 23 glossary terms; lesson 01 "Available" (D-051, D-052) |
+| 2026-12-30 | Lesson 02, the text: the biped learns to walk; five policies given in `policies/` (D-041 lifted), the reward and the loss term by term, the mirror loss, five failures with pictures and GIFs, reproducibility measured; 11 glossary terms; lesson 02 "Available" |
