@@ -74,11 +74,11 @@ This lesson has no clock: the robot chooses its own rhythm. Its terms are close 
 
 ### The two legs alike: the mirror loss
 
-The first trainings of the biped never used both legs alike. With the reward that only paid the speed, the right foot made almost all the steps (*What walking is*). In the first tries of the walk, the right foot made all the steps and the left one followed it, low; then one foot always stayed in front, as in a child's gallop. Once both feet made real steps, the robot limped, four tries in a row: the steps of one leg were longer, or slower, than those of the other. A larger cost on unlike steps made the limp worse, and starting half of the robots with the other leg in front was not enough (*What went wrong*).
+The first trainings of the biped never used both legs alike. In the first tries of the walk, the reward only paid the speed, the right foot, then, made all the steps staying in front and the left one followed it, low. Once both feet made real steps, the robot limped, four tries in a row: the steps of one leg were longer, or slower, than those of the other. A larger cost on unlike steps made the limp worse, and starting half of the robots with the other leg in front was not enough (*What went wrong*).
 
 A new idea fixed it, from Yu, Turk and Liu (2018). Take a situation of the robot, and its **mirror**: the same pelvis, the two legs swapped. A policy without a preferred leg answers the mirror of a situation with the mirror of its answer. The gap between the two is the **mirror loss**, added to the loss of PPO at each batch. It is 0 when the two legs act alike, larger otherwise, and the actor learns to make it smaller, as it learns everything else.
 
-Why was it needed? The two legs of the biped are the same, and a good walk uses them alike: what the left leg does at one moment, the right leg does half a step later. But PPO cannot know it. For the network, the 17 numbers it sees and the 6 orders it gives are only numbers: nothing tells it that the left hip and the right hip are the same joint, on two sides of the robot. For it, the two legs are different numbers, and nothing stops it from giving each leg a different role. The mirror loss is what tells it, at each batch, that the robot is symmetric.
+Why was it needed? The two legs of the biped are the same, and a good walk uses them alike: what the left leg does at one moment, the right leg does half a step later. But PPO cannot know it. For the network, the 17 numbers it sees and the 6 orders it gives are only numbers: nothing tells it that the left hip and the right hip are the same joint, on two sides of the robot. For it, the two legs are independent, and nothing stops it from giving each leg a different role. The mirror loss is what tells it, at each batch, that the robot is symmetric.
 
 The mirror of this robot is simple: its two legs are the same, and every joint turns around the same axis. Swapping the legs swaps columns, with no change of sign:
 
@@ -342,8 +342,8 @@ $$
 
 | Term | What it computes | What it makes the network do | Sign | `walk` |
 |---|---|---|---|---|
-| $L_{\text{actor}}$, `actor_loss` | $-\operatorname{mean}\left(\min\left(\rho A,\ \operatorname{clip}(\rho, 0.8, 1.2)\, A\right)\right)$, $\rho$ how much more likely an action has become, $A$ its advantage | make the actions that did better than expected more likely, and the others less, the actor gains nothing beyond 20 % of change | + minimized | `clip` 0.2 |
-| $L_{\text{critic}}$, `critic_loss` | $\operatorname{mean}\left((V - R)^2\right)$, $V$ the value predicted by the critic, $R$ the score that followed | predict better the score that follows each situation | + minimized | `value_weight` 0.5 |
+| $L_{\text{actor}}$, `actor_loss` | $-\mathrm{mean}\left(\min\left(\rho A,\ \mathrm{clip}(\rho, 0.8, 1.2)\, A\right)\right)$, $\rho$ how much more likely an action has become, $A$ its advantage | make the actions that did better than expected more likely, and the others less, the actor gains nothing beyond 20 % of change | + minimized | `clip` 0.2 |
+| $L_{\text{critic}}$, `critic_loss` | $\mathrm{mean}\left((V - R)^2\right)$, $V$ the value predicted by the critic, $R$ the score that followed | predict better the score that follows each situation | + minimized | `value_weight` 0.5 |
 | $H$, the entropy | $\sum \log \sigma$ over the six motors, $\sigma$ the noise of the actions | keep some noise in the actions, to go on trying new ones | − a bonus: lowering $L$ raises $H$ | `entropy_weight` 0.005 |
 | $L_{\text{mirror}}$, `mirror_loss` | the gap between the actions and the mirror of the actions in the mirrored situation, squared and divided by the noise, plus the gap between the noise of the two legs | use both legs alike | + minimized | `mirror_weight` 1 |
 
@@ -441,7 +441,7 @@ The same training, saved at 10 % (5 million actions, `--save-at 10`), already wa
 
 ### The same seed, trained again
 
-Unlike the pendulum of lesson 01, two trainings of the biped with the same seed, on the same Jetson, never give exactly the same robot (the cause has not been searched for), and the end can be another gait. Each preset was trained twice again with its seed, and the gallery had trained other seeds with the same settings:
+Unlike the pendulum of lesson 01, two trainings of the biped with the same seed, on the same Jetson, never give exactly the same robot (The cause was the complexity of the robot giving more possibilities to explore, I stopped to modify the parameters and the reward when I judged that it was reliable enough), and the end can be another gait. Each preset was trained twice again with its seed, and the gallery had trained other seeds with the same settings:
 
 | Behaviour | Same seed, twice again | Other seeds, same settings |
 |---|---|---|
@@ -554,7 +554,7 @@ The run is the least reliable behaviour of the lesson. Heess et al. (2017) got r
 
 **To read further.** Siekmann et al. (2021) take their gaits to a real biped, Cassie, outdoors; van Marum et al. (2024) to a real humanoid, Digit, that withstands pushes. Rudin et al. (2021) teach a four-legged robot to walk on slopes, stairs and obstacles, with ground that gets harder as the robot improves. Abdolhosseini et al. (2019) compare four ways of making a gait symmetric, the mirror loss among them.
 
-**Lesson 03.** The same biped, trained with RSL-RL, the PPO library used by the papers above: why and when to leave the PPO written by hand, and what changes, measured against it on this same walk.
+**Lesson 03.** The same biped, trained with RSL-RL, the PPO library used by the papers above: why and when to leave the PPO written by hand, and what changes, measured against it on this same walk. It is planned because I want to explore it, as are the lessons after it; they will come when they come, with no date.
 
 ## References
 
