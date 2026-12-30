@@ -220,6 +220,30 @@ comparisons are here because a lesson reads nothing outside its own folder.
   the default mirror settings. **Why**: the lesson points to these tries; it is
   here because a lesson reads nothing outside its own folder.
 
+## `test_lesson_setup.py`
+
+These tests check the section *Setup* of every lesson. They only read text
+files.
+
+- **`test_every_lesson_says_how_to_set_up_its_environment`**: each lesson has
+  the section; it says "**The same environment as lessons …**", naming exactly
+  the other lessons whose `requirements-jetson.txt` asks for the same packages
+  at the same versions (comments aside), or "**Its own environment**" when no
+  other lesson does; its commands hold those of `INSTALL.md` that make the
+  environment (steps 3 and 4: the virtual environment, PyTorch from its own
+  index), the `pip install -r` of its own requirements file and no other, and
+  `python check_setup.py`. **Why**: the section repeats commands of
+  `INSTALL.md` and says something about other lessons; both become false
+  silently when a version changes.
+- **`test_the_commands_of_install_are_found`**: the commands are really read
+  from `INSTALL.md`; if its headings change, the test above would compare with
+  nothing.
+- Bad samples, each in a temporary folder: lessons with the same packages that
+  say so; a lesson with other versions that says its own; a lesson named with
+  other versions; "its own" when another lesson is the same; a PyTorch version
+  unlike `INSTALL.md`; the requirements of another lesson; a missing sentence
+  or section.
+
 ## `test_lessons_run.py`
 
 - **`test_quick_tests_of_every_lesson_pass`**: starts pytest in each lesson

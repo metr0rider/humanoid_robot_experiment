@@ -13,9 +13,29 @@ By the end of this lesson, you will know:
 - how PyTorch reads and changes the state of the simulation without copying it;
 - how to make images and a GIF of a simulation, without a screen.
 
-**Before you start**: basic Python (functions, loops, lists). No physics engine, no PyTorch and no machine learning knowledge is needed. You can read the whole lesson without running anything; to run it yourself, follow [`INSTALL.md`](../../INSTALL.md) first.
+**Before you start**: basic Python (functions, loops, lists). No physics engine, no PyTorch and no machine learning knowledge is needed. You can read the whole lesson without running anything; to run it yourself, set up its environment first (*Setup*, below).
 
 The example is a simple pendulum: a bar hanging from a pivot, with a ball at its end. It has no motor and learns nothing. It is small enough to understand completely, and it is the starting point of lesson 01, where a pendulum with a motor learns to swing up.
+
+## Setup
+
+**The same environment as lessons 01 and 02**: the same packages, at the same versions, in `requirements-jetson.txt`. If you have already set it up for one of them, there is nothing to install: activate it and go on.
+
+From the root of the repository, once you have the code (step 3 of [`INSTALL.md`](../../INSTALL.md)):
+
+```bash
+# The first time only: a virtual environment, then PyTorch from its own index (INSTALL.md, steps 3 and 4)
+python3 -m venv ~/venvs/humanoid
+source ~/venvs/humanoid/bin/activate
+python -m pip install --upgrade pip
+pip install --index-url https://download.pytorch.org/whl/cu132 torch==2.15.0
+
+# The packages of this lesson, at their exact versions, then the check
+pip install -r lessons/00-mujoco-warp-pytorch-basics/requirements-jetson.txt
+python check_setup.py           # ends with "OK: … Your setup is ready."
+```
+
+In every new terminal, activate the environment again: `source ~/venvs/humanoid/bin/activate`. These versions were tested on an NVIDIA Jetson AGX Thor (JetPack 7, CUDA 13). Why PyTorch comes from its own index, what each package is for, and what to do when the check fails: [`INSTALL.md`](../../INSTALL.md).
 
 ## Concepts
 
@@ -446,10 +466,9 @@ Every result of this lesson comes from one run on 2026-12-16, on an NVIDIA Jetso
 
 In words: MuJoCo's simulation of the pendulum matches the theory; MuJoCo Warp gives the same result as MuJoCo; the GPU only pays off with many pendulums at once and with a CUDA graph; PyTorch works directly on the state of the simulation; and on a model this small, MJX is faster, while MuJoCo Warp wins on robots with contacts.
 
-To get these results again, from the root of the repository, with the virtual environment of [`INSTALL.md`](../../INSTALL.md) activated (it installs PyTorch from its own index first; the file below only adds the lesson's packages):
+To get these results again, from the root of the repository, in the environment of *Setup*:
 
 ```bash
-pip install -r lessons/00-mujoco-warp-pytorch-basics/requirements-jetson.txt
 python lessons/00-mujoco-warp-pytorch-basics/01_model.py      # then 02_ ... 07_ in order
 ```
 
@@ -461,7 +480,7 @@ python -m pytest              # quick tests: model, period versus theory, error 
 python -m pytest -m heavy     # MuJoCo Warp on the GPU versus MuJoCo, batch, zero copy
 ```
 
-**Changes since the first version.** 2026-12-17, security: `requirements-jetson.txt` now asks for `setuptools` 84.2.1, because the older version that comes with PyTorch has known vulnerabilities. If you installed the lesson before, run the `pip install -r` command above again. The code and the results are unchanged. Same day, two corrections in the text: the speed of one pendulum in the comparison with MJX (5 236 steps per second, as in `results/speed.csv`, not 5 245), and how long the compared biped policies had trained.
+**Changes since the first version.** 2026-12-17, security: `requirements-jetson.txt` now asks for `setuptools` 84.2.1, because the older version that comes with PyTorch has known vulnerabilities. If you installed the lesson before, run its `pip install -r` command again (*Setup*). The code and the results are unchanged. Same day, two corrections in the text: the speed of one pendulum in the comparison with MJX (5 236 steps per second, as in `results/speed.csv`, not 5 245), and how long the compared biped policies had trained. 2026-12-30: a section *Setup*, after *Goal*, gives the commands to set up the environment of the lesson, the same as that of lessons 01 and 02; the `pip install -r` command moved there from this section. The code and the results are unchanged.
 
 ## Going further
 

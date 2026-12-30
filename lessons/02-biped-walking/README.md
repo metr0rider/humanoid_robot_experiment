@@ -17,6 +17,26 @@ By the end of this lesson, you will know:
 
 **Before you start**: [lesson 01](../01-reinforcement-learning-pendulum/README.md), where PPO is explained step by step, and [lesson 00](../00-mujoco-warp-pytorch-basics/README.md), for MuJoCo, MuJoCo Warp and PyTorch tensors. This lesson only recalls PPO; it explains what is new.
 
+## Setup
+
+**The same environment as lessons 00 and 01**: the same packages, at the same versions, in `requirements-jetson.txt`. If you have already set it up for one of them, there is nothing to install: activate it and go on.
+
+From the root of the repository, once you have the code (step 3 of [`INSTALL.md`](../../INSTALL.md)):
+
+```bash
+# The first time only: a virtual environment, then PyTorch from its own index (INSTALL.md, steps 3 and 4)
+python3 -m venv ~/venvs/humanoid
+source ~/venvs/humanoid/bin/activate
+python -m pip install --upgrade pip
+pip install --index-url https://download.pytorch.org/whl/cu132 torch==2.15.0
+
+# The packages of this lesson, at their exact versions, then the check
+pip install -r lessons/02-biped-walking/requirements-jetson.txt
+python check_setup.py           # ends with "OK: … Your setup is ready."
+```
+
+In every new terminal, activate the environment again: `source ~/venvs/humanoid/bin/activate`. These versions were tested on an NVIDIA Jetson AGX Thor (JetPack 7, CUDA 13). Why PyTorch comes from its own index, what each package is for, and what to do when the check fails: [`INSTALL.md`](../../INSTALL.md).
+
 ## Concepts
 
 ### From a pendulum to a biped
@@ -349,7 +369,7 @@ The first three come from lesson 01, where each one is explained; the mirror los
 
 ## Training
 
-Once the [installation](../../INSTALL.md) is done, from this folder:
+Once the environment of *Setup* is ready, from this folder:
 
 ```bash
 python biped.py train --preset walk

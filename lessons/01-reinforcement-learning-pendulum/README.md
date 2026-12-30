@@ -15,6 +15,26 @@ By the end of this lesson, you will know:
 
 **Before you start**: [lesson 00](../00-mujoco-warp-pytorch-basics/README.md), for MuJoCo, MuJoCo Warp and PyTorch tensors. No knowledge of machine learning is needed. Each idea is first said in words, then written as one formula, then shown in the code of this folder.
 
+## Setup
+
+**The same environment as lessons 00 and 02**: the same packages, at the same versions, in `requirements-jetson.txt`. If you have already set it up for one of them, there is nothing to install: activate it and go on.
+
+From the root of the repository, once you have the code (step 3 of [`INSTALL.md`](../../INSTALL.md)):
+
+```bash
+# The first time only: a virtual environment, then PyTorch from its own index (INSTALL.md, steps 3 and 4)
+python3 -m venv ~/venvs/humanoid
+source ~/venvs/humanoid/bin/activate
+python -m pip install --upgrade pip
+pip install --index-url https://download.pytorch.org/whl/cu132 torch==2.15.0
+
+# The packages of this lesson, at their exact versions, then the check
+pip install -r lessons/01-reinforcement-learning-pendulum/requirements-jetson.txt
+python check_setup.py           # ends with "OK: … Your setup is ready."
+```
+
+In every new terminal, activate the environment again: `source ~/venvs/humanoid/bin/activate`. These versions were tested on an NVIDIA Jetson AGX Thor (JetPack 7, CUDA 13). Why PyTorch comes from its own index, what each package is for, and what to do when the check fails: [`INSTALL.md`](../../INSTALL.md).
+
 ## Concepts
 
 ### Learning by trial and error
@@ -499,7 +519,7 @@ It is like an exam stopped by the bell: a student who is still writing has not f
 
 ## Training
 
-Once the [installation](../../INSTALL.md) is done, from this folder:
+Once the environment of *Setup* is ready, from this folder:
 
 ```bash
 python pendulum.py train
@@ -560,7 +580,7 @@ The noise of the actions falls from 0.61 to 0.16: the agent explores less and le
 
 These rewards are higher than the 0.728 of the measure because the training starts from anywhere: many of its pendulums start close to the top, and earn almost 1 at once, while the measure starts hanging, and spends almost 4 seconds swinging up.
 
-To try it all, once the [installation](../../INSTALL.md) is done, from this folder:
+To try it all, once the environment of *Setup* is ready, from this folder:
 
 ```bash
 python pendulum.py render    # watch the trained pendulum in a window

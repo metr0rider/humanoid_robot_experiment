@@ -9,6 +9,11 @@
   - [ ] Step 1 — …
 -->
 
+- Setting up the environment, in each lesson — see `documentation/features/installation-lecons.md`
+  - [x] Step 1 — Tests of the content, then the section in lessons 00, 01 and 02
+  - [ ] Step 2 — RM-01 revised, the template, `lessons/README.md`, the structure test
+  - [ ] Step 3 — Current environment against the requirements, `check_setup.py`, ruff, the tests
+
 ## 🐛 Open bugs (Bugs ouverts)
 
 <!-- Format:
@@ -21,7 +26,6 @@
 ## 🔵 Backlog (prioritized)
 
 ### Milestone 3 — Lessons 01 and 02 (first version)
-- [ ] Setting up the environment, in each lesson (asked by Antoine, 2026-12-28) — milestone: 3 — priority: normal — depends on: none — see documentation/features/installation-lecons.md
 - [ ] Check on the Jetson: full training, EQ-10 reproducibility (for lesson 02, the rate of D-050 is measured in the task of lesson 02) — milestone: 3 — EF-07
 - [ ] Check the pinned versions before freezing the lessons: vulnerabilities and broken installs only (D-036); try lesson 01 in a new environment and make its lock file there — milestone: 3
 - [ ] `v1.0` delivery (`/kit:livrer`), lessons frozen; the repository becomes public (D-032): new security audit just before, then the clone command of the guide tried without a GitHub account — milestone: 3

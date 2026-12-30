@@ -1,6 +1,6 @@
 # Feature: Setting up the environment, in each lesson
 
-**Status**: 🔵 To do
+**Status**: 🟡 In progress (plan approved by Antoine on 2026-12-30)
 **Priority**: normal
 **Milestone**: 3 — Lessons 01 and 02 published, first version
 **Requirements covered**: RM-01 (structure of a lesson: a new section, revision of the scoping to decide), RM-02 (lesson 00, published in `v0.1`: the change reported in the lesson), RM-04 (the versions to get a result again), EQ-03 (dependencies known; none added), EQ-06 (a clear message when the environment is missing: `check_setup.py`)
@@ -43,30 +43,46 @@ A reader opens any lesson and finds, before the first command, a section that:
 
 ## Open questions (Questions ouvertes)
 
-- [ ] 1. Mandatory section for every lesson (RM-01 revised: five mandatory sections), or a section "if it applies"? Proposed: mandatory, since every lesson runs code in an environment; the structure test then requires it.
-- [ ] 2. Its name and place. Proposed: **Setup**, right after *Goal*, before *Concepts*: the reader sets it up before the first command. Lesson 00 keeps its "Before you start" paragraph of *Goal* (what to know), and its block "To get these results again" points to *Setup* for the install.
-- [ ] 3. How much of `INSTALL.md` it repeats. Proposed: the commands only (activate; the first time: create the environment and install PyTorch; the packages of the lesson; the check), five or six lines, with a link to `INSTALL.md` for the rest; a test checks that they are the same as in `INSTALL.md`. Other choice: only the `pip install -r` of the lesson and a link.
-- [ ] 4. The proof that the commands work: you run them in a new virtual environment (about 15 minutes, a few GB of download), or we rely on the `pip install -r` already done in `warp_torch` and the test that compares with `INSTALL.md`? The task "Check the pinned versions" of the backlog plans a new environment for lesson 01: both can be done together, by you.
-- [ ] 5. Lesson 00 was published in `v0.1`: the new section is reported under "Changes since the first version" (RM-02), as the change of 2026-12-17? Proposed: yes, one sentence. Lessons 01 and 02, not yet in a version, are not frozen.
+- [x] 1. Mandatory section for every lesson (RM-01 revised: five mandatory sections), or a section "if it applies"? Proposed: mandatory, since every lesson runs code in an environment; the structure test then requires it.
+- [x] 2. Its name and place. Proposed: **Setup**, right after *Goal*, before *Concepts*: the reader sets it up before the first command. Lesson 00 keeps its "Before you start" paragraph of *Goal* (what to know), and its block "To get these results again" points to *Setup* for the install.
+- [x] 3. How much of `INSTALL.md` it repeats. Proposed: the commands only (activate; the first time: create the environment and install PyTorch; the packages of the lesson; the check), five or six lines, with a link to `INSTALL.md` for the rest; a test checks that they are the same as in `INSTALL.md`. Other choice: only the `pip install -r` of the lesson and a link.
+- [x] 4. The proof that the commands work: you run them in a new virtual environment (about 15 minutes, a few GB of download), or we rely on the `pip install -r` already done in `warp_torch` and the test that compares with `INSTALL.md`? The task "Check the pinned versions" of the backlog plans a new environment for lesson 01: both can be done together, by you.
+- [x] 5. Lesson 00 was published in `v0.1`: the new section is reported under "Changes since the first version" (RM-02), as the change of 2026-12-17? Proposed: yes, one sentence. Lessons 01 and 02, not yet in a version, are not frozen.
+
+Answers of Antoine (2026-12-30): "oui pour tes propositions":
+1. Mandatory: RM-01 revised, five mandatory sections.
+2. **Setup**, right after *Goal*, before *Concepts*.
+3. The commands only, with a link to `INSTALL.md`; a test compares them with `INSTALL.md`.
+4. Revised by Antoine with the plan (2026-12-30): "juste la comparaison avec l'env actuel suffira": the packages of the current environment (`pip freeze` of `warp_torch`) compared with the `requirements-jetson.txt` of each lesson, and `python check_setup.py`; no install in a new environment for this task.
+5. Yes: one sentence in "Changes since the first version" of lesson 00.
 
 ## Acceptance criteria (Critères d'acceptation)
 
 | No. | Criterion | Proof: automatic test (name) or manual check (precise steps) | Status |
 |---|---|---|---|
 | 1 | RM-01 in `cadrage.md`, `lessons/README.md` and the template list the section, at the same place | `test_template_has_every_section` (root, extended); manual check of `cadrage.md` | ⬜ to prove |
-| 2 | Lessons 00, 01 and 02 have the section; a lesson without it is reported (if mandatory) | `test_every_lesson_follows_the_rules`; new test: a lesson without the section is reported | ⬜ to prove |
-| 3 | The sentence on the environment is true: it names exactly the other lessons whose `requirements-jetson.txt` has the same packages and versions, or says "its own" | New root test: requirements compared without their comments; a lesson that names a lesson with other versions is reported | ⬜ to prove |
-| 4 | The commands of the section are those of `INSTALL.md` (environment, PyTorch and its index), and its `pip install -r` names the file of its own lesson | New root test, read from `INSTALL.md` and from each lesson; tried on a copy changed on purpose | ⬜ to prove |
-| 5 | The commands run as written | Manual check, depending on question 4: in a new environment by Antoine, or `pip install -r` and `python check_setup.py` in the current one | ⬜ to prove |
-| 6 | The other sentences on the install point to the section: no "Once the installation is done" alone | Manual check: search for `INSTALL.md` in the three lessons | ⬜ to prove |
-| 7 | Lesson 00 reports the change (RM-02), if decided | Manual check of "Changes since the first version" | ⬜ to prove |
+| 2 | Lessons 00, 01 and 02 have the section; a lesson without it is reported | `test_every_lesson_follows_the_rules`; new test: a lesson without the section is reported | ⬜ to prove |
+| 3 | The sentence on the environment is true: it names exactly the other lessons whose `requirements-jetson.txt` has the same packages and versions, or says "its own" | New root test: requirements compared without their comments; a lesson that names a lesson with other versions is reported | ✅ proved on 2026-12-30: `test_every_lesson_says_how_to_set_up_its_environment` passes; the bad samples pass; on copies of the three lessons with matplotlib 3.11.3 in lesson 02, the three sentences are reported |
+| 4 | The commands of the section are those of `INSTALL.md` (environment, PyTorch and its index), and its `pip install -r` names the file of its own lesson | New root test, read from `INSTALL.md` and from each lesson; tried on a copy changed on purpose | ✅ proved on 2026-12-30: the same test; bad samples for a PyTorch version unlike `INSTALL.md` and for the file of another lesson; `test_the_commands_of_install_are_found` |
+| 5 | The commands run as written | Manual check (answer 4): every package of each `requirements-jetson.txt` found at its version in the current environment (`pip freeze`); `python check_setup.py` ends with `OK` | ⬜ to prove |
+| 6 | The other sentences on the install point to the section: no "Once the installation is done" alone | Manual check: search for `INSTALL.md` in the three lessons | ✅ proved on 2026-12-30: `INSTALL.md` is named only in the three sections *Setup*; lesson 00 (*Goal*, *Results*), lesson 01 (two sentences) and lesson 02 (*Training*) send to *Setup* |
+| 7 | Lesson 00 reports the change (RM-02) | Manual check of "Changes since the first version" | ✅ proved on 2026-12-30: one sentence dated 2026-12-30 in "Changes since the first version" of lesson 00 |
 | 8 | ruff and the quick tests pass | `uvx ruff@0.17.7 check`, `python -m pytest -q` | ⬜ to prove |
 
 Not applicable: EQ-01, EQ-05, EQ-08 (no code of a lesson changes); EQ-13 (no image); EQ-11 (x86, milestone 4: the section will then give `requirements-x86.txt` too); EQ-02 (no secret: the commands hold no account, only the public package indexes).
 
 ## Implementation plan (Plan d'implémentation)
 
-To propose once the questions are answered.
+- [x] Step 1 — The content, tests first: the two tests (the sentence on the environment against the requirements files compared without their comments; the commands against `INSTALL.md` and the path of the lesson's own requirements), tried on copies changed on purpose; then the section *Setup* written in lessons 00, 01 and 02, after *Goal*; the other sentences that send to `INSTALL.md` point to it; the change reported in lesson 00 (criteria 3, 4, 6, 7)
+- [ ] Step 2 — The rule: RM-01 revised in `cadrage.md` (*Setup* mandatory, after *Goal*), a decision in `architecture.md`, `lessons/README.md`, the section in the template with its comment; test first: a lesson without *Setup* is reported (criteria 1, 2)
+- [ ] Step 3 — Checks: the current environment compared with the requirements of the three lessons, `python check_setup.py`, ruff and the quick tests (criteria 5, 8)
+
+Each step ends with every test passing, so that each one can be committed alone.
 
 ## Notes / Decisions
-
+- Plan approved by Antoine on 2026-12-30, in this order so that each step ends with every test passing.
+- Step 1 (2026-12-30):
+  - Tests first, `tests/test_lesson_setup.py`: the real lessons failed (no section), the 7 bad samples passed. The commands of `INSTALL.md` read from its steps 3 and 4, without `git clone`, `cd`, `sudo apt` and `pip list` (a check, not a setup): `python3 -m venv ~/venvs/humanoid`, `source ~/venvs/humanoid/bin/activate`, `python -m pip install --upgrade pip`, `pip install --index-url https://download.pytorch.org/whl/cu132 torch==2.15.0`.
+  - *Setup* written after *Goal* in lessons 00, 01, 02: the same environment as the two others, the commands (the first time only: the environment and PyTorch; then the packages of the lesson and `python check_setup.py`), to activate in every new terminal, the Jetson of the tests, a link to `INSTALL.md` for the rest. `python check_setup.py` run: "OK: … Your setup is ready." Lesson 00: its block of *Results* keeps only the scripts, the `pip install -r` moved to *Setup*; one sentence in "Changes since the first version". Lessons 01 and 02: "Once the installation is done" became "Once the environment of *Setup* is ready".
+  - `tests/README.md` and `dev.md` describe the new test.
+  - Checks: root quick 96 passed (87 + 9); `test_readme_code.py` of lessons 01 and 02 11 passed each; ruff passed.
