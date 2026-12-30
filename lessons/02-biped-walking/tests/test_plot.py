@@ -108,6 +108,12 @@ def test_without_a_log_the_command_says_to_train(command):
         command()
 
 
+def test_without_a_log_the_command_names_the_log_of_a_preset(command):
+    # After train --preset walk, the log is checkpoints/walk.csv, not policy.csv.
+    with pytest.raises(SystemExit, match=r"--preset walk.*--log checkpoints/walk\.csv"):
+        command()
+
+
 def made_up_episode(actions, fell=False):
     """One episode: the robot goes forward at 1 m/s, the pelvis 5 cm low, the left foot lifted 10 cm."""
     positions = benv.episode_start(0).repeat(benv.EPISODE_STEPS, 1, 1)

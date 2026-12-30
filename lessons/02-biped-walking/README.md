@@ -372,13 +372,13 @@ Without `--preset`, `python biped.py train` trains with the default reward, the 
 
 During the training, a line every 10 updates shows the progress: the number of actions, the mean reward per action, the length of the episodes, the noise and the speed. At the end, three files are written next to each other: the weights (`checkpoints/walk.npz`), the log of every update (`checkpoints/walk.csv`), and the settings used (`checkpoints/walk.json`), which `render` and `evaluate.py` read to judge the robot with the rules it learned with. The log also counts, at each update, the falls, the time limits, and the mirror gap.
 
-**Without training**: the five policies of the lesson are given in [`policies/`](policies/), each with its settings: `stand.npz`, `limp.npz`, `walk.npz`, `run.npz` and `fall.npz`. `python biped.py render`, `python evaluate.py` and `python make_gif.py` use your own weights if you have trained without `--preset` (`checkpoints/policy.npz`), or else the walk of the lesson; `--weights policies/run.npz` chooses another one. After a training with a preset, give its weights: `--weights checkpoints/walk.npz`; `plot.py` needs its log, `--log checkpoints/walk.csv`. What they write about the policies of the lesson, evaluations or GIFs, goes into `checkpoints/`: `policies/` stays as it was given.
+**Without training**: the five policies of the lesson are given in [`policies/`](policies/), each with its settings: `stand.npz`, `limp.npz`, `walk.npz`, `run.npz` and `fall.npz`. `python biped.py render`, `python evaluate.py` and `python make_gif.py` use your own weights if you have trained without `--preset` (`checkpoints/policy.npz`), or else, if `checkpoints/` holds no weights, the walk of the lesson; `--weights policies/run.npz` chooses another one. After a training with a preset, give its weights: `--weights checkpoints/walk.npz`; `plot.py` needs its log, `--log checkpoints/walk.csv`. What they write about the policies of the lesson, evaluations or GIFs, goes into `checkpoints/`: `policies/` stays as it was given.
 
 Unlike the pendulum, the same seed does not give the same robot twice: two trainings of the biped on the GPU are never identical, and they can end on different gaits. *Results* gives how often each preset, trained again with its seed, reached its behaviour.
 
 ## Results
 
-Five behaviours, one robot, one code: only the settings of the reward change, and, for the fall, the length of the training. The five policies are in [`policies/`](policies/). Each one was measured with the protocol of *Measuring a walk*, without noise, by `python evaluate.py --weights policies/<name>.npz --behaviour <name>`, all the figures in `results/<name>.evaluation.txt`; each animation was drawn by `python make_gif.py --weights policies/<name>.npz --seconds 6 --out results/<name>.gif`. Measured again on the GPU, the figures can differ a little: a lean of 0.1°, a return of a few points, and a few episodes for a robot that falls only sometimes. The verdicts of these five stay the same.
+Five behaviours, one robot, one code: only the settings of the reward change, and, for the fall, the length of the training. The five policies are in [`policies/`](policies/). Each one was measured with the protocol of *Measuring a walk*, without noise, by `python evaluate.py --weights policies/<name>.npz --behaviour <name>`, all the figures in `results/<name>.evaluation.txt`; each animation was drawn by `python make_gif.py --weights policies/<name>.npz --seconds 6`, which writes `checkpoints/<name>.gif` (those of this page are in `results/`). Measured again on the GPU, the figures can differ a little: a lean of 0.1°, a return of a few points, and a few episodes for a robot that falls only sometimes. The verdicts of these five stay the same.
 
 | Behaviour | Trained with | Successes, seeds 0 to 9 and 100 to 199 | Speed | Steps | Also | Return |
 |---|---|---|---|---|---|---|
@@ -403,7 +403,7 @@ The speed and the steps are the means of the 10 first episodes, those of the 100
 
 Both feet make the same steps, to the hundredth; the feet slide 0.04 m/s on the ground, are never both in the air, and stand side by side 1 % of the time at most. The pelvis stays about 7 cm lower than standing: the knees stay bent ([all the figures](results/walk.evaluation.txt)).
 
-A GIF shows a gait; a still picture of one episode shows it in numbers. `python plot.py --episode 0 --weights policies/walk.npz --seconds 3 --out results/walk.episode.png` plays episode 0 in native MuJoCo and draws its first 3 seconds:
+A GIF shows a gait; a still picture of one episode shows it in numbers. `python plot.py --episode 0 --weights policies/walk.npz --seconds 3` plays episode 0 in native MuJoCo and draws its first 3 seconds, into `checkpoints/walk.episode0.png` (the one of this page is `results/walk.episode.png`):
 
 ![Three curves against time, over 3 seconds of the walk. Top, the forward speed: from 0, it reaches 0.75 m/s in 0.4 s and stays between 0.7 and 0.85. Middle, the height of the pelvis: from 0.745 m, it goes down to about 0.65 and then rises and falls between 0.64 and 0.71 at each step. Bottom, the height of each foot: the right foot lifts first, then the left one, then the right one, each time to 0.14 to 0.19 m, about 0.35 s, while the other stays on the ground](results/walk.episode.png)
 
@@ -433,7 +433,7 @@ Each one changes some settings of the walk; the rest is the same.
 
 ![Animation of the biped falling: it stands, leans forward without moving its feet, its knees fold and it falls forward](results/fall.gif)
 
-**Fall** (`python biped.py train --preset walk --save-at 2`): the walk itself, saved at 2 % of its training, after 983 040 actions. Its feet never leave the ground; it leans slowly forward and falls after 1.5 to 2.8 s, every time. The animation stops at the fall, after 1.6 s.
+**Fall** (`python biped.py train --preset walk --save-at 2`): the walk itself, saved at 2 % of its training, after 983 040 actions. Its feet never leave the ground; it leans slowly and falls after 1.5 to 2.8 s, every time: forward in 6 episodes out of 10, backward in the other 4 (seeds 4, 5, 6 and 8). The animation, episode 0, falls forward and stops at the fall, after 1.6 s.
 
 The same training, saved at 10 % (5 million actions, `--save-at 10`), already walks, slowly, with long slow steps: 0.53 m/s, steps of 0.64 m in about 1 s, and 4 falls out of 100. At the end, no fall. A second training of the walk, with the stages 2, 5, 10 and 25 % (seed 1, in the gallery, before `step_travel` was added), showed the way in more detail: at 2 %, it stands and then leans forward until it falls; at 5 %, it leans forward on purpose to go faster, without a step; at 10 %, it makes one step and falls after 2.7 s; at 25 %, it walks.
 
@@ -476,12 +476,12 @@ python biped.py train -h                                  # all the options
 
 The page above gives the settings that work. They were found in 45 trainings, kept with their weights, logs and measures in the [gallery](../../documentation/features/galerie-comportements.md) of this project; its files are in [this folder](../../documentation/features/galerie-comportements/). Most of them failed, and nearly every failure is a robot that found a cheaper way to earn the points. Five of them are told here: each one explains a term of the reward, or a number of the definition of a walk.
 
-Each picture is drawn by `plot.py --episode`, as the one of the walk in *Results*: the weights of each try are in the gallery. Under each picture, a GIF made by `make_gif.py --seconds 3` from the same weights shows the same episode, the same 3 seconds: episode 0 in native MuJoCo is the same at each run. To draw the first picture and its GIF, from this folder:
+Each picture is drawn by `plot.py --episode`, as the one of the walk in *Results*: the weights of each try are in the gallery. Under each picture, a GIF made by `make_gif.py --seconds 3` from the same weights shows the same episode, the same 3 seconds: episode 0 in native MuJoCo is the same at each run. To make the first GIF and its picture, from this folder, into `checkpoints/` (`make_gif.py` makes the folder if it is missing; those of this page are in `results/`):
 
 ```bash
-python plot.py --episode 0 --seconds 3 --out results/foot-behind.png \
+python make_gif.py --seconds 3 --out checkpoints/foot-behind.gif \
     --weights ../../documentation/features/galerie-comportements/glide/seed1.npz
-python make_gif.py --seconds 3 --out results/foot-behind.gif \
+python plot.py --episode 0 --seconds 3 --out checkpoints/foot-behind.png \
     --weights ../../documentation/features/galerie-comportements/glide/seed1.npz
 ```
 

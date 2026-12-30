@@ -208,6 +208,8 @@ def main() -> None:
         log = args.log or TRAINED.with_suffix(".csv")
         if not log.is_file():
             sys.exit(f"Log not found: {log}. Train the biped first: python biped.py train; "
+                     "after a training with a preset, give its log, such as after --preset walk: "
+                     "python plot.py --log checkpoints/walk.csv; "
                      "or draw the training of the walk of the lesson: python plot.py --log results/walk.csv")
         draw_training(log, args.out or log.with_suffix(".training.png"))
     else:
