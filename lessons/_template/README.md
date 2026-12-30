@@ -2,13 +2,24 @@
 
 <!-- Template of a lesson. Copy this folder to lessons/NN-name/, then replace
 every comment with the lesson's text. Sections marked "if it applies" can be
-deleted; the four others are mandatory (checked by tests/test_lessons_structure.py).
+deleted; the five others are mandatory (checked by tests/test_lessons_structure.py).
 Define each technical term where it first appears, and add it to GLOSSARY.md. -->
 
 ## Goal
 
 <!-- What the reader will know or be able to do at the end, in two or three
 sentences, and what they need to know before starting. -->
+
+## Setup
+
+<!-- Right after Goal. First, in bold, "The same environment as lessons NN and
+NN" (every other lesson whose requirements-jetson.txt has the same packages at
+the same versions; comments do not count) or "Its own environment". Then the
+commands, as in lesson 00: the virtual environment and PyTorch from its index,
+copied from INSTALL.md (steps 3 and 4), then
+"pip install -r lessons/NN-name/requirements-jetson.txt" and
+"python check_setup.py". End with a link to INSTALL.md for the explanations.
+tests/test_lesson_setup.py checks the sentence and the commands. -->
 
 ## Concepts
 

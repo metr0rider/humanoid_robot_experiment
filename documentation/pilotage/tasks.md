@@ -11,7 +11,7 @@
 
 - Setting up the environment, in each lesson — see `documentation/features/installation-lecons.md`
   - [x] Step 1 — Tests of the content, then the section in lessons 00, 01 and 02
-  - [ ] Step 2 — RM-01 revised, the template, `lessons/README.md`, the structure test
+  - [x] Step 2 — RM-01 revised, the template, `lessons/README.md`, the structure test
   - [ ] Step 3 — Current environment against the requirements, `check_setup.py`, ruff, the tests
 
 ## 🐛 Open bugs (Bugs ouverts)

@@ -261,15 +261,15 @@ These tests check the rules every lesson follows (see
 
 On the real files:
 
-- **`test_template_has_every_section`**: the lesson template has the four
-  mandatory sections and the four optional ones.
+- **`test_template_has_every_section`**: the lesson template has the five
+  mandatory sections and the five optional ones.
 - **`test_template_is_kept_by_git`**: no file of the template is ignored by
   git. **Why**: a `.gitignore` rule once hid it, so it would not have reached
   GitHub (skipped outside a git clone).
 - **`test_every_lesson_follows_the_rules`**: every folder of `lessons/` (except
   `_template`) is named `NN-name`, has its `pytest.ini`, and its `README.md` has
-  the mandatory sections *Goal*, *Concepts*, *Results* and *Going further*
-  (headings inside code blocks or `<!-- comments -->` do not count). Before the first lesson
+  the mandatory sections *Goal*, *Setup*, *Concepts*, *Results* and *Going
+  further*, with *Setup* right after *Goal* (headings inside code blocks or `<!-- comments -->` do not count). Before the first lesson
   exists, it passes with nothing to check.
 - **`test_every_lesson_has_correct_dependency_files`**: every lesson has its
   `requirements-jetson.txt` (the packages it asks for) and its
@@ -285,7 +285,8 @@ On the real files:
   order, upper and lower case mixed, with no duplicate.
 
 On bad samples made in a temporary folder, to prove the checks catch problems:
-a lesson without its *Results* section, a folder named `lesson-two`, a lesson
+a lesson without its *Results* section, a lesson without *Setup* or with
+*Setup* away from *Goal*, a folder named `lesson-two`, a lesson
 without `README.md` or without `pytest.ini`, a *Results* heading that only
 exists in a code block or a comment, a glossary entry followed by another
 heading, a glossary out of order, an entry without definition or

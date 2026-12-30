@@ -1,8 +1,8 @@
 """Tests of the rules every lesson and the glossary follow.
 
-RM-01: every lesson has the mandatory sections; *References* is one of the
-optional sections (D-049). D-009: every lesson folder is
-named NN-name. D-020: every lesson has its own pytest.ini. D-011, EQ-03: every
+RM-01: every lesson has the mandatory sections, *Setup* right after *Goal*
+(D-053); *References* is one of the optional sections (D-049). D-009: every
+lesson folder is named NN-name. D-020: every lesson has its own pytest.ini. D-011, EQ-03: every
 lesson lists its exact package versions. RM-06: GLOSSARY.md has one well-formed
 entry per term, sorted.
 The checks are functions that return the problems found, so that they can be
@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LESSONS = ROOT / "lessons"
 GLOSSARY = ROOT / "GLOSSARY.md"
 
-MANDATORY_SECTIONS = ["Goal", "Concepts", "Results", "Going further"]
+MANDATORY_SECTIONS = ["Goal", "Setup", "Concepts", "Results", "Going further"]
 OPTIONAL_SECTIONS = ["The robot", "The environment", "Training", "What went wrong", "References"]
 LESSON_NAME = re.compile(r"\d\d-[a-z0-9]+(-[a-z0-9]+)*")
 FIRST_USED = "First used in: "
@@ -68,6 +68,9 @@ def lesson_problems(lesson: Path) -> list[str]:
     for section in MANDATORY_SECTIONS:
         if section not in sections:
             problems.append(f"{lesson.name}: mandatory section '## {section}' is missing")
+    # The reader sets up the environment before anything else (D-053).
+    if "Goal" in sections and "Setup" in sections and sections.index("Setup") != sections.index("Goal") + 1:
+        problems.append(f"{lesson.name}: '## Setup' must come right after '## Goal'")
     if not (lesson / "pytest.ini").is_file():
         problems.append(f"{lesson.name}: pytest.ini is missing (copy it from lessons/_template/)")
     return problems
@@ -232,8 +235,19 @@ def test_a_lesson_with_references_has_no_problem(tmp_path):
 
 
 def test_a_missing_section_is_reported_with_the_lesson_name(tmp_path):
-    lesson = make_lesson(tmp_path, "01-no-results", ["Goal", "Concepts", "Going further"])
+    lesson = make_lesson(tmp_path, "01-no-results", ["Goal", "Setup", "Concepts", "Going further"])
     assert lesson_problems(lesson) == ["01-no-results: mandatory section '## Results' is missing"]
+
+
+def test_a_lesson_without_setup_is_reported(tmp_path):
+    lesson = make_lesson(tmp_path, "05-no-setup", ["Goal", "Concepts", "Results", "Going further"])
+    assert lesson_problems(lesson) == ["05-no-setup: mandatory section '## Setup' is missing"]
+
+
+def test_setup_away_from_goal_is_reported(tmp_path):
+    sections = ["Goal", "Concepts", "Setup", "Results", "Going further"]
+    lesson = make_lesson(tmp_path, "06-setup-late", sections)
+    assert lesson_problems(lesson) == ["06-setup-late: '## Setup' must come right after '## Goal'"]
 
 
 def test_a_badly_named_folder_is_reported(tmp_path):
@@ -258,7 +272,7 @@ def test_a_lesson_without_pytest_settings_is_reported(tmp_path):
 
 def test_a_section_only_in_code_or_comment_does_not_count(tmp_path):
     hidden = "```markdown\n## Results\n```\n\n<!--\n## Results\n-->\n"
-    lesson = make_lesson(tmp_path, "04-hidden", ["Goal", "Concepts", "Going further"], hidden)
+    lesson = make_lesson(tmp_path, "04-hidden", ["Goal", "Setup", "Concepts", "Going further"], hidden)
     assert lesson_problems(lesson) == ["04-hidden: mandatory section '## Results' is missing"]
 
 
