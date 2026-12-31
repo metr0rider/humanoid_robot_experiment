@@ -22,7 +22,7 @@
 ## 🔵 Backlog (prioritized)
 
 ### Milestone 3 — Lessons 01 and 02 (first version)
-- [ ] Check on the Jetson: full training, EQ-10 reproducibility (for lesson 02, the rate of D-050 is measured in the task of lesson 02) — milestone: 3 — EF-07
+- [ ] Check on the Jetson: full training, EQ-10 reproducibility (for lesson 02, the rate of D-050 is measured in the task of lesson 02) — milestone: 3 — priority: normal — depends on: none — EF-07 — see documentation/features/verification-jetson.md
 - [ ] Check the pinned versions before freezing the lessons: vulnerabilities and broken installs only (D-036); try lesson 01 in a new environment and make its lock file there; the commands of the sections *Setup* run in a new environment, copied as they are, before `v1.0` (by Antoine, once everything is written) — milestone: 3
 - [ ] `v1.0` delivery (`/kit:livrer`), lessons frozen; the repository becomes public (D-032): new security audit just before, then the clone command of the guide tried without a GitHub account; `--branch v0.1` of `INSTALL.md` (step 3) moved to `v1.0`, since `v0.1` has neither lesson 01 nor lesson 02, which the section *Setup* sends to — milestone: 3
 
