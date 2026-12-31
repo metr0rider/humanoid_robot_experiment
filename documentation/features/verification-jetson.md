@@ -1,9 +1,9 @@
 # Feature: Check on the Jetson — full training and reproducibility
 
-**Status**: 🔵 To do
+**Status**: 🟡 In progress (plan validated by Antoine on 2026-12-31)
 **Priority**: normal
 **Milestone**: 3 — Lessons 01 and 02 published — first version
-**Requirements covered**: EF-07 (run the training and the evaluation again, comparable results; the option for GPUs with less memory), EQ-10 (approximate reproducibility), EQ-08 (a second run overwrites nothing by accident), EQ-12 (real duration given), RM-04 (command, seed, versions, hardware, duration)
+**Requirements covered**: EF-07 (run the training and the evaluation again, comparable results; the option for GPUs with less memory exists and is said in the pages, not run again: answer 3), EQ-10 (approximate reproducibility), EQ-08 (a second run overwrites nothing by accident), EQ-12 (real duration given), RM-04 (command, seed, versions, hardware, duration)
 **Depends on**: none (lesson 02 and the section *Setup* are done)
 
 ## Description
@@ -12,7 +12,7 @@ Run each lesson as a reader would, on the Jetson, from a copy of the repository 
 
 ## Goal
 
-Before `v1.0`, be sure that a reader who follows a lesson gets the results it promises (EF-07, EQ-10), and that the option `--num-envs 256` works as the pages say.
+Before `v1.0`, be sure that a reader who follows a lesson gets the results it promises (EF-07, EQ-10).
 
 ## Impacted files
 
@@ -25,7 +25,6 @@ Before `v1.0`, be sure that a reader who follows a lesson gets the results it pr
 - Lesson 00: every command of the page runs and prints what the page shows (within the GPU's small differences), its quick and heavy tests pass.
 - Lesson 01: `python pendulum.py train` with its default seed, run twice, then `python evaluate.py`: the page says the same seed gave exactly the same weights on this Jetson; the results must match (EQ-10: mean time to get upright within ±10 %, successes within 1).
 - Lesson 02: `python biped.py train --preset walk` then `python evaluate.py --weights checkpoints/walk.npz --behaviour walk`, as the page gives them: the walk is reached and its figures are within EQ-10 of the page; the other presets are covered by D-050.
-- `--num-envs 256`: a training of lesson 01 and one of lesson 02 run to the end, without diverged simulation; their duration is noted ("it takes longer" is true).
 - Nothing of the copy's reference files (`results/`, `policies/`, `policy.npz`) changes (EQ-08, rule on the outputs of the commands).
 
 ### Edge cases
@@ -36,11 +35,11 @@ Before `v1.0`, be sure that a reader who follows a lesson gets the results it pr
 
 ## Open questions (Questions ouvertes)
 
-- [ ] 1. Lesson 01: two trainings with the default seed (about 4 minutes), or one only, since the page already says "exactly the same weights"? Proposal: two, as for lesson 02.
-- [ ] 2. Lesson 02: the walk alone (about 7.5 minutes), since the other presets were trained twice on 2026-12-27? Proposal: the walk alone.
-- [ ] 3. `--num-envs 256`: full trainings (lesson 02 could take about 25 minutes or more), or a shorter training that only shows the option works? Proposal: full for lesson 01, `--steps 2000000` for lesson 02, its duration given as such.
-- [ ] 4. The heavy tests of the three lessons (`python -m pytest -m heavy`): run here, or at the `v1.0` delivery? Proposal: here, once; the delivery runs them again.
-- [ ] 5. If a figure of a page differs but stays within EQ-10: leave the page as it is (lessons are not yet frozen, but rewriting a number for a small GPU difference adds nothing)? Proposal: leave it, note it here.
+- [x] 1. Lesson 01: two trainings with the default seed (about 4 minutes), or one only, since the page already says "exactly the same weights"? Proposal: two, as for lesson 02. **Answer (Antoine, 2026-12-31)**: two.
+- [x] 2. Lesson 02: the walk alone (about 7.5 minutes), since the other presets were trained twice on 2026-12-27? Proposal: the walk alone. **Answer**: the walk alone.
+- [x] 3. `--num-envs 256`: full trainings, or a shorter training that only shows the option works? **Answer**: neither; Antoine sees no use in it. The option exists in both lessons and the pages say it (EF-07); it is not run again here (lesson 01 measured it in milestone 2).
+- [x] 4. The heavy tests of the three lessons (`python -m pytest -m heavy`): run here, or at the `v1.0` delivery? Proposal: here, once; the delivery runs them again. **Answer**: yes.
+- [x] 5. If a figure of a page differs but stays within EQ-10: leave the page as it is (lessons are not yet frozen, but rewriting a number for a small GPU difference adds nothing)? Proposal: leave it, note it here. **Answer**: yes.
 
 ## Acceptance criteria (Critères d'acceptation)
 
@@ -50,15 +49,26 @@ Before `v1.0`, be sure that a reader who follows a lesson gets the results it pr
 | 2 | Lesson 00: the commands of the page run and print what it shows; quick and heavy tests pass | Each command run in the copy, outputs compared with the page, in Notes | ⬜ to prove |
 | 3 | Lesson 01: the training with the default seed, run again, gives results within EQ-10 of the page, and its duration is close to the one given | `pendulum.py train`, `evaluate.py`, the figures and durations in Notes | ⬜ to prove |
 | 4 | Lesson 02: the walk trained with the command of the page is reached and within EQ-10 of the page, in about the duration given | `biped.py train --preset walk`, `evaluate.py --behaviour walk`, in Notes | ⬜ to prove |
-| 5 | `--num-envs 256` trains lessons 01 and 02 without diverged simulation, and takes longer | Both trainings, logs and durations in Notes | ⬜ to prove |
-| 6 | Heavy tests of the three lessons pass on the Jetson (according to answer 4) | `python -m pytest -m heavy` in each lesson of the copy | ⬜ to prove |
-| 7 | Each gap with a page is noted, with its decision (left, sentence changed, or bug) | Notes of this sheet | ⬜ to prove |
+| 5 | Heavy tests of the three lessons pass on the Jetson | `python -m pytest -m heavy` in each lesson of the copy | ⬜ to prove |
+| 6 | Each gap with a page is noted, with its decision (left, sentence changed, or bug) | Notes of this sheet | ⬜ to prove |
 
 Not applicable: EQ-11 (milestone 4); EQ-13 (no new picture).
 
 ## Implementation plan (Plan d'implémentation)
 
-<To propose once the questions are answered.>
+Each step ends with a stop for Antoine's check. Every command runs in the copy, from the folder the page says, with the environment of *Setup*; one training at a time.
+
+- [x] Step 1 — The copy and lesson 00: `rsync -a --exclude checkpoints --exclude __pycache__` of the repository into the scratchpad; the commands of the page of lesson 00 (`01_model.py` to `07_render_gif.py`, in order), outputs compared with the page; its quick and heavy tests (criteria 1 start, 2, 5)
+- [ ] Step 2 — Lesson 01: `python pendulum.py train` twice (the second keeps the first as `policy.previous.npz`), the two weights compared, `python evaluate.py` on each, figures and durations compared with the page (EQ-10); its heavy tests (criteria 3, 5)
+- [ ] Step 3 — Lesson 02: `python biped.py train --preset walk`, then `python evaluate.py --weights checkpoints/walk.npz --behaviour walk`, compared with the page (EQ-10, duration); its heavy tests (criteria 4, 5)
+- [ ] Step 4 — End: `diff -r` of the reference files of the copy against the repository; every gap noted with its decision (left as it is within EQ-10, a sentence to change with Antoine's agreement, or a bug); criteria proven (criteria 1, 6)
 
 ## Notes / Decisions
+- Step 1 (2026-12-31), the copy and lesson 00.
+  - The copy: `rsync -a --exclude checkpoints --exclude __pycache__ --exclude .git --exclude .pytest_cache` of the repository at `ba7cefa` into the scratchpad (585 MB, no `checkpoints/` folder in it). The environment is the one of the Jetson (`warp_torch`), whose versions equal the `requirements-jetson.txt` of the three lessons (checked on 2026-12-30 in `installation-lecons.md`); the commands of *Setup* in a new environment are left to Antoine (backlog). `python check_setup.py`: "OK: … Your setup is ready."
+  - `01_model.py`, `02_simulate_cpu.py` (the lines shown and the period, 1.417 s against 1.418 s, 0.1 %), `06_zero_copy.py` and `07_render_gif.py` (125 frames, 271 KB): the same lines as the page, to the last digit.
+  - `03_pytorch_tensors.py`: the heights the same; 10 million angles in 1.9 ms at the first call and 1.1 ms at the second (page: 2.7 and 1.2 ms). `04_warp_one_pendulum.py`: 9.7 s (page 10.0 s), largest difference 6.9e-07 rad, as the page. `05_warp_many_pendulums.py`: 16 384 pendulums in 9.24 s with the loop and 3.43 s with the graph, 11 925 669 steps/s (page: 9.22 s, 3.48 s, 11 777 700); the other rows within 2 % too. Times measured on the GPU, not results of a training: left as they are (answer 5), the 2.7 ms of a first call being the time to load GPU code, which varies.
+  - Tests in the lesson's folder: `python -m pytest`, 8 passed; `python -m pytest -m heavy`, 3 passed (12 s).
+  - Not run: `python -m mujoco.viewer --mjcf=pendulum.xml` (a window), left to Antoine; the pieces of Python in *Concepts* are examples, not commands (the one of Stable-Baselines3 uses Stable-Baselines3 and Gymnasium, which `requirements-jetson.txt` does not hold; the page gives the versions it was run with, not that they must be installed apart: a small gap, for step 4).
+  - ⚠️ Gap with the rule of `rules.md` on the outputs of the commands (written on 2026-12-30, after lesson 00): three scripts of the page write into the lesson's `results/`. `04_` writes `results/angle_mujoco_vs_warp.png` and `07_` `results/pendulum.gif`, byte for byte the same as those of the repository; `05_` writes `results/speed.csv`, whose times change at each run (the copy's file now differs from the repository's). A reader who runs the lesson changes a versioned file. Decision to take with Antoine (step 4, or a fix of its own).
 

@@ -8,7 +8,11 @@
 - <Title> — see `documentation/features/<name>.md`
   - [ ] Step 1 — …
 -->
-
+- Check on the Jetson: full training, EQ-10 reproducibility — see `documentation/features/verification-jetson.md`
+  - [x] Step 1 — The copy and lesson 00: commands of the page, quick and heavy tests
+  - [ ] Step 2 — Lesson 01: two trainings, evaluations, heavy tests
+  - [ ] Step 3 — Lesson 02: the walk trained and evaluated, heavy tests
+  - [ ] Step 4 — End: reference files unchanged, gaps noted, criteria proven
 
 ## 🐛 Open bugs (Bugs ouverts)
 
@@ -22,7 +26,6 @@
 ## 🔵 Backlog (prioritized)
 
 ### Milestone 3 — Lessons 01 and 02 (first version)
-- [ ] Check on the Jetson: full training, EQ-10 reproducibility (for lesson 02, the rate of D-050 is measured in the task of lesson 02) — milestone: 3 — priority: normal — depends on: none — EF-07 — see documentation/features/verification-jetson.md
 - [ ] Check the pinned versions before freezing the lessons: vulnerabilities and broken installs only (D-036); try lesson 01 in a new environment and make its lock file there; the commands of the sections *Setup* run in a new environment, copied as they are, before `v1.0` (by Antoine, once everything is written) — milestone: 3
 - [ ] `v1.0` delivery (`/kit:livrer`), lessons frozen; the repository becomes public (D-032): new security audit just before, then the clone command of the guide tried without a GitHub account; `--branch v0.1` of `INSTALL.md` (step 3) moved to `v1.0`, since `v0.1` has neither lesson 01 nor lesson 02, which the section *Setup* sends to — milestone: 3
 
