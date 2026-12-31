@@ -1,7 +1,7 @@
 """Tests of the rules every lesson and the glossary follow.
 
 RM-01: every lesson has the mandatory sections, *Setup* right after *Goal*
-(D-053); *References* is one of the optional sections (D-049). D-009: every
+(revised on 2026-12-30); *References* is one of the optional sections (D-049). D-009: every
 lesson folder is named NN-name. D-020: every lesson has its own pytest.ini. D-011, EQ-03: every
 lesson lists its exact package versions. RM-06: GLOSSARY.md has one well-formed
 entry per term, sorted.
@@ -68,7 +68,7 @@ def lesson_problems(lesson: Path) -> list[str]:
     for section in MANDATORY_SECTIONS:
         if section not in sections:
             problems.append(f"{lesson.name}: mandatory section '## {section}' is missing")
-    # The reader sets up the environment before anything else (D-053).
+    # The reader sets up the environment before anything else (RM-01).
     if "Goal" in sections and "Setup" in sections and sections.index("Setup") != sections.index("Goal") + 1:
         problems.append(f"{lesson.name}: '## Setup' must come right after '## Goal'")
     if not (lesson / "pytest.ini").is_file():

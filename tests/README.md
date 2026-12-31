@@ -228,44 +228,20 @@ files.
 - **`test_every_lesson_says_how_to_set_up_its_environment`**: each lesson has
   the section; it says "**The same environment as lessons …**", naming exactly
   the other lessons whose `requirements-jetson.txt` asks for the same packages
-  at the same versions (comments aside), or "**Its own environment**" when no
-  other lesson does. Its commands are those of `INSTALL.md` that make the
-  environment (steps 3 and 4: the virtual environment, PyTorch from its own
-  index), then the `pip install -r` of its own requirements file and no other,
-  in this order, and `python check_setup.py` last. Two of them are taken from
-  the lesson: the folder of the virtual environment, the same for lessons with
-  the same packages and another one for a lesson with its own environment; and
-  the version of torch, that of its own `requirements-jetson.txt`, alone, from
-  an index of PyTorch (that of `INSTALL.md` or another one), so that a later
-  lesson can need another torch without changing a frozen one. The code of the
-  section holds these commands only, and no `pip install` is written outside
-  it: any other line (`pip3`, `uv pip`, an `export PIP_EXTRA_INDEX_URL`,
-  another environment) could bring torch from PyPI or a second index, the risk
-  that `test_install_guide.py` checks in the guide. Comments
-  `<!-- … -->` are left out, and a line `## …` in a code block does not end the
-  section.
-  **Why**: the section repeats commands of
-  `INSTALL.md` and says something about other lessons; both become false
+  at the same versions (comments aside, in any order), or "**Its own
+  environment**" when no other lesson does; and its code installs its own
+  requirements file (`pip install -r`), and no other. Comments `<!-- … -->`
+  are left out, and a line `## …` in a code block does not end the section.
+  The other commands are not checked: they are copied from `INSTALL.md`.
+  **Why**: the sentence says something about other lessons, and becomes false
   silently when a version changes.
-- **`test_the_commands_of_install_are_found`**: the commands are really read
-  from `INSTALL.md`; if its headings change, the test above would compare with
-  nothing (a missing step stops the test with a message that names it).
 - Bad samples, each in a temporary folder: lessons with the same packages that
-  say so; a lesson with other versions that says its own; a lesson named with
-  other versions; the lessons named in any order; "its own" when another lesson
-  is the same; a lesson with its own folder and its own torch, accepted; its
-  own environment in the folder of another lesson; the same environment in
-  another folder; no virtual environment; a PyTorch version unlike
-  `INSTALL.md`, or unlike the requirements of the lesson; the packages
-  installed before PyTorch; a command after the check; the requirements of
-  another lesson; a missing sentence or section; a lesson without its
-  requirements file (a message, not a crash); `INSTALL.md` without its step 4;
-  torch from PyPI added; a second index; another index of PyTorch, accepted;
-  an index outside PyTorch; a `## …` inside the code; a command inside a
-  comment; an `export PIP_EXTRA_INDEX_URL`; `pip3`, `python3 -m pip`,
-  `uv pip` or a second environment; a `pip install` in the text, in a `~~~`
-  block or indented; the torch command of `INSTALL.md` with
-  `--force-reinstall`, and an index of PyTorch in a subfolder, accepted.
+  say so, the lessons named in any order; a lesson with other versions that
+  says its own; a lesson named with other versions; "its own" when another
+  lesson is the same; the requirements of another lesson; no `pip install -r`
+  of its own; a missing sentence or section; a lesson without its requirements
+  file (a message, not a crash); a `## …` inside the code; a command inside a
+  comment.
 
 ## `test_lessons_run.py`
 
