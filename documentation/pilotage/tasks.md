@@ -26,7 +26,7 @@
 ## 🔵 Backlog (prioritized)
 
 ### Milestone 3 — Lessons 01 and 02 (first version)
-- [ ] Check the pinned versions before freezing the lessons: vulnerabilities and broken installs only (D-036); try lesson 01 in a new environment and make its lock file there; the commands of the sections *Setup* run in a new environment, copied as they are, before `v1.0` (by Antoine, once everything is written); in a new environment too, the command of the example of Stable-Baselines3 of lesson 00 (`pip install stable-baselines3==2.9.2 gymnasium==1.4.0`), what it adds or changes, and `check_setup.py` after it — milestone: 3
+- [ ] Check the pinned versions before freezing the lessons: vulnerabilities and broken installs only (D-036); try lesson 01 in a new environment and make its lock file there; the commands of the sections *Setup* run in a new environment, copied as they are, before `v1.0` (by Antoine, once everything is written) — milestone: 3
 - [ ] `v1.0` delivery (`/kit:livrer`), lessons frozen; the repository becomes public (D-032): new security audit just before, then the clone command of the guide tried without a GitHub account; `--branch v0.1` of `INSTALL.md` (step 3) moved to `v1.0`, since `v0.1` has neither lesson 01 nor lesson 02, which the section *Setup* sends to — milestone: 3
 
 ### Milestone 4 — x86 PCs (`v1.1`, after the opening)
