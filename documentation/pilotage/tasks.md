@@ -12,7 +12,7 @@
   - [x] Step 1 — The copy and lesson 00: commands of the page, quick and heavy tests
   - [x] Step 2 — Lesson 01: two trainings, evaluations, heavy tests
   - [x] Step 3 — Lesson 02: the walk trained and evaluated, heavy tests
-  - [ ] Step 4 — End: reference files unchanged, gaps noted, criteria proven
+  - [x] Step 4 — End: reference files unchanged, gaps noted, criteria proven
 
 ## 🐛 Open bugs (Bugs ouverts)
 

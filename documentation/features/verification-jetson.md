@@ -45,12 +45,12 @@ Before `v1.0`, be sure that a reader who follows a lesson gets the results it pr
 
 | No. | Criterion | Proof: automatic test (name) or manual check (precise steps) | Status |
 |---|---|---|---|
-| 1 | The copy holds no output of an earlier run, and its reference files are unchanged at the end | `rsync --exclude checkpoints` then, at the end, `diff -r` of `results/`, `policies/`, `policy.npz` against the repository | ⬜ to prove |
-| 2 | Lesson 00: the commands of the page run and print what it shows; quick and heavy tests pass | Each command run in the copy, outputs compared with the page, in Notes | ⬜ to prove |
-| 3 | Lesson 01: the training with the default seed, run again, gives results within EQ-10 of the page, and its duration is close to the one given | `pendulum.py train`, `evaluate.py`, the figures and durations in Notes | ⬜ to prove |
-| 4 | Lesson 02: the walk trained with the command of the page is reached and within EQ-10 of the page, in about the duration given | `biped.py train --preset walk`, `evaluate.py --behaviour walk`, in Notes | ⬜ to prove |
-| 5 | Heavy tests of the three lessons pass on the Jetson | `python -m pytest -m heavy` in each lesson of the copy | ⬜ to prove |
-| 6 | Each gap with a page is noted, with its decision (left, sentence changed, or bug) | Notes of this sheet | ⬜ to prove |
+| 1 | The copy holds no output of an earlier run, and its reference files are unchanged at the end | `rsync --exclude checkpoints` then, at the end, `diff -r` of `results/`, `policies/`, `policy.npz` against the repository | ✅ proven on 2026-12-31 (step 4): only `results/speed.csv` of lesson 00 changed, the exception kept by Antoine |
+| 2 | Lesson 00: the commands of the page run and print what it shows; quick and heavy tests pass | Each command run in the copy, outputs compared with the page, in Notes | ✅ proven on 2026-12-31 (step 1) |
+| 3 | Lesson 01: the training with the default seed, run again, gives results within EQ-10 of the page, and its duration is close to the one given | `pendulum.py train`, `evaluate.py`, the figures and durations in Notes | ✅ proven on 2026-12-31 (step 2) |
+| 4 | Lesson 02: the walk trained with the command of the page is reached and within EQ-10 of the page, in about the duration given | `biped.py train --preset walk`, `evaluate.py --behaviour walk`, in Notes | ✅ proven on 2026-12-31 (step 3) |
+| 5 | Heavy tests of the three lessons pass on the Jetson | `python -m pytest -m heavy` in each lesson of the copy | ✅ proven on 2026-12-31: 3, 17 and 31 passed (steps 1 to 3) |
+| 6 | Each gap with a page is noted, with its decision (left, sentence changed, or bug) | Notes of this sheet | ✅ proven on 2026-12-31: the gaps of steps 1 to 4 in Notes, each with its decision |
 
 Not applicable: EQ-11 (milestone 4); EQ-13 (no new picture).
 
@@ -61,7 +61,7 @@ Each step ends with a stop for Antoine's check. Every command runs in the copy, 
 - [x] Step 1 — The copy and lesson 00: `rsync -a --exclude checkpoints --exclude __pycache__` of the repository into the scratchpad; the commands of the page of lesson 00 (`01_model.py` to `07_render_gif.py`, in order), outputs compared with the page; its quick and heavy tests (criteria 1 start, 2, 5)
 - [x] Step 2 — Lesson 01: `python pendulum.py train` twice (the second keeps the first as `policy.previous.npz`), the two weights compared, `python evaluate.py` on each, figures and durations compared with the page (EQ-10); its heavy tests (criteria 3, 5)
 - [x] Step 3 — Lesson 02: `python biped.py train --preset walk`, then `python evaluate.py --weights checkpoints/walk.npz --behaviour walk`, compared with the page (EQ-10, duration); its heavy tests (criteria 4, 5)
-- [ ] Step 4 — End: `diff -r` of the reference files of the copy against the repository; every gap noted with its decision (left as it is within EQ-10, a sentence to change with Antoine's agreement, or a bug); criteria proven (criteria 1, 6)
+- [x] Step 4 — End: `diff -r` of the reference files of the copy against the repository; every gap noted with its decision (left as it is within EQ-10, a sentence to change with Antoine's agreement, or a bug); criteria proven (criteria 1, 6)
 
 ## Notes / Decisions
 - Step 1 (2026-12-31), the copy and lesson 00.
@@ -85,4 +85,7 @@ Each step ends with a stop for Antoine's check. Every command runs in the copy, 
   - `python plot.py --log checkpoints/walk.csv`: writes `checkpoints/walk.training.png`, as the page says.
   - Tests in the lesson's folder: `python -m pytest`, 412 passed; `python -m pytest -m heavy`, 31 passed (61 s). `MUJOCO_LOG.TXT` (ignored by git) grows during the tests, from the unstable simulations they make on purpose; not a reference file.
   - Not run: `python biped.py render` (a window), left to Antoine.
+- Step 4 (2026-12-31), the copy against the repository: `diff -rq`, without `checkpoints/`, the caches, `MUJOCO_LOG.TXT` and `documentation/` (changed in the repository since the copy). One file differs: `lessons/00-…/results/speed.csv`, written again by `05_` with the times of today. Every other file of `results/`, `policies/` and `policy.npz` of the three lessons is the same, byte for byte, `04_` and `07_` having written theirs with the same bytes. The outputs of lessons 01 and 02 went into their `checkpoints/`, created by the commands. The page of lesson 00 says it ("the files of `results/` are written again", *Results*), but the rule of `rules.md` on the outputs of the commands forbids it. Decisions asked of Antoine.
+  - Decisions of Antoine (2026-12-31): the scripts of lesson 00 keep writing into its `results/`, an exception written in the rule of `rules.md` on the outputs of the commands (lesson 00 was published before the rule, and its page says it). The example of Stable-Baselines3 gets one sentence with the command that installs its two packages, `pip install stable-baselines3==2.9.2 gymnasium==1.4.0`, the versions it was run with; reported in the lesson's changes (RM-02, missing information). The command itself was not run here (installs are made by Antoine).
+  - The other gaps, left as they are (answer 5): the times of `03_` to `05_` of lesson 00; the pelvis (94 % against 90 %) and the return (2 356 against 2 295) of the walk trained again.
 
