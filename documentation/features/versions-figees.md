@@ -1,6 +1,6 @@
 # Feature: Check the pinned versions before freezing the lessons
 
-**Status**: 🔵 To do
+**Status**: 🟡 In progress (plan validated by Antoine on 2026-12-31)
 **Priority**: normal
 **Milestone**: 3 — Lessons 01 and 02 published — first version
 **Requirements covered**: EQ-03 (dependencies known, no known vulnerability at publication), RM-02 (a frozen lesson stays installable; a change is reported), D-011 and D-027 (two dependency files per lesson), D-036 (at milestone 3, only vulnerabilities and broken installs)
@@ -39,20 +39,20 @@ No logic to write: the comparison of the two dependency files is already tested 
 
 ## Open questions (Questions ouvertes)
 
-- [ ] 1. The new environment: the commands copied as they are use `~/venvs/humanoid`. Does it exist on your Jetson? If so, either you move it away first (for example `mv ~/venvs/humanoid ~/venvs/humanoid.old`), so that the commands run unchanged, or you use another folder and only that word changes. Proposal: move it away, the commands unchanged.
-- [ ] 2. Who runs what: the installs are yours (pip is denied to me). After that, may I run the tests and a training with the Python of this new environment (`~/venvs/humanoid/bin/python`)? Auto mode blocked it for `humanoid-essai`; it needs your explicit agreement. Proposal: yes, for the quick and heavy tests of the three lessons and one training of lesson 01, nothing installed by me.
-- [ ] 3. Lock files: make again those of lessons 01 and 02 only (as their headers say), or the three, since the three lessons share the same environment? Proposal: the three, from the same `pip list`, so that they stay the same list; the date and the header updated.
-- [ ] 4. Lesson 01 says that its training, run again with the same seed "on this Jetson and with these versions", gives exactly the same weights. Check it in the new environment (one training, about 2 minutes)? Proposal: yes, it is cheap and proves the sentence with the versions published.
-- [ ] 5. The audit: you ran it on 2026-12-17 (`dev.md`). Do you run it again here, or may I run `uvx pip-audit` (it sends the list of the packages and their versions to the vulnerability database of PyPI, nothing else)? The delivery `v1.0` runs it once more just before. Proposal: I run it, with your agreement.
+- [x] 1. The new environment: the commands copied as they are use `~/venvs/humanoid`. Does it exist on your Jetson? If so, either you move it away first (for example `mv ~/venvs/humanoid ~/venvs/humanoid.old`), so that the commands run unchanged, or you use another folder and only that word changes. Proposal: move it away, the commands unchanged. **Answer (Antoine, 2026-12-31)**: yes, moved away, the commands unchanged.
+- [x] 2. Who runs what: the installs are yours (pip is denied to me). After that, may I run the tests and a training with the Python of this new environment (`~/venvs/humanoid/bin/python`)? Auto mode blocked it for `humanoid-essai`; it needs your explicit agreement. Proposal: yes, for the quick and heavy tests of the three lessons and one training of lesson 01, nothing installed by me. **Answer**: yes.
+- [x] 3. Lock files: make again those of lessons 01 and 02 only (as their headers say), or the three, since the three lessons share the same environment? Proposal: the three, from the same `pip list`, so that they stay the same list; the date and the header updated. **Answer**: yes, the three.
+- [x] 4. Lesson 01 says that its training, run again with the same seed "on this Jetson and with these versions", gives exactly the same weights. Check it in the new environment (one training, about 2 minutes)? Proposal: yes, it is cheap and proves the sentence with the versions published. **Answer**: yes.
+- [x] 5. The audit: you ran it on 2026-12-17 (`dev.md`). Do you run it again here, or may I run `uvx pip-audit` (it sends the list of the packages and their versions to the vulnerability database of PyPI, nothing else)? The delivery `v1.0` runs it once more just before. Proposal: I run it, with your agreement. **Answer**: yes, run by Claude.
 
 ## Acceptance criteria (Critères d'acceptation)
 
 | No. | Criterion | Proof: automatic test (name) or manual check (precise steps) | Status |
 |---|---|---|---|
-| 1 | The commands of *Setup*, copied as they are into a new environment, end with `check_setup.py` OK | Run by Antoine; output in Notes | ⬜ to prove |
-| 2 | The quick and heavy tests of lessons 00, 01 and 02 pass in that environment | `python -m pytest` and `python -m pytest -m heavy` in each lesson; output in Notes | ⬜ to prove |
+| 1 | The commands of *Setup*, copied as they are into a new environment, end with `check_setup.py` OK | Run by Antoine; output in Notes | ✅ proven on 2026-12-31 (step 1) |
+| 2 | The quick and heavy tests of lessons 00, 01 and 02 pass in that environment | `python -m pytest` and `python -m pytest -m heavy` in each lesson; output in Notes | ✅ proven on 2026-12-31 (step 2) |
 | 3 | The lock files are the `pip list --format=freeze` of that environment, with an updated header, and agree with `requirements-jetson.txt` | Compared with the `pip list` (in Notes); `tests/test_lessons_structure.py` passes | ⬜ to prove |
-| 4 | Lesson 01 trained in that environment gives the weights of the lesson (according to answer 4) | `pendulum.py train` then comparison of the weights; in Notes | ⬜ to prove |
+| 4 | Lesson 01 trained in that environment gives the weights of the lesson (according to answer 4) | `pendulum.py train` then comparison of the weights; in Notes | ✅ proven on 2026-12-31 (step 2): the same weights, to the bit |
 | 5 | The audit of each lock file finds no known vulnerability, or each one has Antoine's decision (EQ-03) | `dev.md`, "Security audit", output and `pip-audit` version in Notes | ⬜ to prove |
 | 6 | Any change of a version is reported in its lesson (RM-02) and in `INSTALL.md` if it is there | Review of the diff; nothing to do if no version changes | ⬜ to prove |
 
@@ -60,7 +60,16 @@ Not applicable: EQ-10 and the trainings of lesson 02 (no version changes, measur
 
 ## Implementation plan (Plan d'implémentation)
 
-<To propose once the questions are answered.>
+Each step ends with a stop for Antoine's check.
+
+- [x] Step 1 — The new environment, by Antoine: `~/venvs/humanoid` moved away if it exists, then the commands of *Setup* of lesson 00 copied as they are (the same in the three lessons), from the root of the repository, up to `python check_setup.py`; then `pip list --format=freeze`, written to a file outside the repository (criterion 1)
+- [x] Step 2 — Tests and training, by Claude with `~/venvs/humanoid/bin/python`: the quick and heavy tests of lessons 00, 01 and 02, and the root quick tests; lesson 01 trained once with its seed, in a copy without `checkpoints/`, its weights compared with `policy.npz` (criteria 2, 4)
+- [ ] Step 3 — The lock files of the three lessons: the `pip list` of step 1, each with its header updated (date, made in a new environment with the commands of *Setup*); the differences with the old lists noted; the structure test (criterion 3)
+- [ ] Step 4 — The audit of `dev.md` on the three lock files (`uvx pip-audit`), its output and version noted; a vulnerability, if any, goes to Antoine for a decision, and a version changed is reported in its lesson and in `INSTALL.md` (criteria 5, 6)
 
 ## Notes / Decisions
+- Step 1 (2026-12-31), by Antoine: `~/venvs/humanoid` moved away, then the commands of *Setup* of lesson 00, as they are, from the root of the repository. `python check_setup.py`: torch 2.15.0+cu132 (built for CUDA 13.2), warp-lang 1.18.0, mujoco 3.17.0, mujoco-warp 3.17.0, numpy 2.5.4, pyopengl 3.1.10; PyTorch, Warp, MuJoCo Warp (64 worlds × 100 steps) and the offscreen rendering OK, "Your setup is ready." `pip list --format=freeze`: 54 packages, kept outside the repository. Against the lock files of 2026-12-17 (the three the same list): one package differs, Pygments 2.21.1 instead of 2.21.0 (an indirect package, of pytest). MarkupSafe 3.0.3 and pyparsing 3.3.4 are those of the lock files: the differences seen on 2026-12-31 came from the older environment `warp_torch`, not from what pip installs today.
+- Step 2 (2026-12-31), with `~/venvs/humanoid/bin/python`, in a new copy of the repository without `checkpoints/` (rsync, as in `verification-jetson.md`).
+  - Tests of each lesson, in its folder: lesson 00, 8 quick and 3 heavy passed; lesson 01, 121 and 17; lesson 02, 412 and 31. Root quick tests: 103 passed and 1 skipped, the check that needs a git clone (the copy has no `.git`); `tests/test_lessons_structure.py` run in the repository with the same Python: 32 passed.
+  - Lesson 01, `python pendulum.py train` (seed 1): 105 s; weights equal to `policy.npz` of the lesson, to the bit (largest difference 0.0); `python evaluate.py`: 10/10, 4.01 s, 4.58 s, 0.702; 100/100, 3.74 s, 5.00 s, 0.728, the table of the page. Pygments 2.21.1 changes nothing for the lesson.
 

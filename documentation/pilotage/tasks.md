@@ -8,7 +8,11 @@
 - <Title> — see `documentation/features/<name>.md`
   - [ ] Step 1 — …
 -->
-
+- Check the pinned versions before freezing the lessons — see `documentation/features/versions-figees.md`
+  - [x] Step 1 — The new environment, by Antoine: commands of *Setup*, `check_setup.py`, `pip list`
+  - [x] Step 2 — Tests of the three lessons and a training of lesson 01, in the new environment
+  - [ ] Step 3 — The lock files of the three lessons made again
+  - [ ] Step 4 — The audit, and any version change reported
 
 ## 🐛 Open bugs (Bugs ouverts)
 
@@ -22,7 +26,6 @@
 ## 🔵 Backlog (prioritized)
 
 ### Milestone 3 — Lessons 01 and 02 (first version)
-- [ ] Check the pinned versions before freezing the lessons: vulnerabilities and broken installs only (D-036); try lesson 01 in a new environment and make its lock file there; the commands of the sections *Setup* run in a new environment, copied as they are, before `v1.0` (by Antoine, once everything is written) — milestone: 3 — priority: normal — depends on: none — EQ-03 — see documentation/features/versions-figees.md
 - [ ] `v1.0` delivery (`/kit:livrer`), lessons frozen; the repository becomes public (D-032): new security audit just before, then the clone command of the guide tried without a GitHub account; `--branch v0.1` of `INSTALL.md` (step 3) moved to `v1.0`, since `v0.1` has neither lesson 01 nor lesson 02, which the section *Setup* sends to — milestone: 3
 
 ### Milestone 4 — x86 PCs (`v1.1`, after the opening)
