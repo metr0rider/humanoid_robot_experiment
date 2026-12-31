@@ -235,8 +235,13 @@ files.
   in this order, and `python check_setup.py` last. Two of them are taken from
   the lesson: the folder of the virtual environment, the same for lessons with
   the same packages and another one for a lesson with its own environment; and
-  the version of torch, that of its own `requirements-jetson.txt`, so that a
-  later lesson can need another torch without changing a frozen one.
+  the version of torch, that of its own `requirements-jetson.txt`, alone, from
+  an index of PyTorch (that of `INSTALL.md` or another one), so that a later
+  lesson can need another torch without changing a frozen one. No other `pip`
+  command is allowed: torch from PyPI, or a second index, would be a risk
+  (`test_install_guide.py` checks the same in the guide). Comments
+  `<!-- … -->` are left out, and a line `## …` in a code block does not end the
+  section.
   **Why**: the section repeats commands of
   `INSTALL.md` and says something about other lessons; both become false
   silently when a version changes.
@@ -252,7 +257,10 @@ files.
   `INSTALL.md`, or unlike the requirements of the lesson; the packages
   installed before PyTorch; a command after the check; the requirements of
   another lesson; a missing sentence or section; a lesson without its
-  requirements file (a message, not a crash); `INSTALL.md` without its step 4.
+  requirements file (a message, not a crash); `INSTALL.md` without its step 4;
+  torch from PyPI added; a second index; another index of PyTorch, accepted;
+  an index outside PyTorch; a `## …` inside the code; a command inside a
+  comment.
 
 ## `test_lessons_run.py`
 

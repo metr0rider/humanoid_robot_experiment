@@ -28,7 +28,7 @@ source ~/venvs/humanoid/bin/activate
 python -m pip install --upgrade pip
 pip install --index-url https://download.pytorch.org/whl/cu132 torch==2.15.0
 
-# The packages of this lesson, at their exact versions, then the check
+# The packages this lesson asks for, at their exact versions, then the check
 pip install -r lessons/01-reinforcement-learning-pendulum/requirements-jetson.txt
 python check_setup.py           # ends with "OK: … Your setup is ready."
 ```
