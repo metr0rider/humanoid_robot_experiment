@@ -11,7 +11,7 @@
 - Check the pinned versions before freezing the lessons — see `documentation/features/versions-figees.md`
   - [x] Step 1 — The new environment, by Antoine: commands of *Setup*, `check_setup.py`, `pip list`
   - [x] Step 2 — Tests of the three lessons and a training of lesson 01, in the new environment
-  - [ ] Step 3 — The lock files of the three lessons made again
+  - [x] Step 3 — The lock files of the three lessons made again
   - [ ] Step 4 — The audit, and any version change reported
 
 ## 🐛 Open bugs (Bugs ouverts)

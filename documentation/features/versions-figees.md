@@ -51,7 +51,7 @@ No logic to write: the comparison of the two dependency files is already tested 
 |---|---|---|---|
 | 1 | The commands of *Setup*, copied as they are into a new environment, end with `check_setup.py` OK | Run by Antoine; output in Notes | ✅ proven on 2026-12-31 (step 1) |
 | 2 | The quick and heavy tests of lessons 00, 01 and 02 pass in that environment | `python -m pytest` and `python -m pytest -m heavy` in each lesson; output in Notes | ✅ proven on 2026-12-31 (step 2) |
-| 3 | The lock files are the `pip list --format=freeze` of that environment, with an updated header, and agree with `requirements-jetson.txt` | Compared with the `pip list` (in Notes); `tests/test_lessons_structure.py` passes | ⬜ to prove |
+| 3 | The lock files are the `pip list --format=freeze` of that environment, with an updated header, and agree with `requirements-jetson.txt` | Compared with the `pip list` (in Notes); `tests/test_lessons_structure.py` passes | ✅ proven on 2026-12-31 (step 3) |
 | 4 | Lesson 01 trained in that environment gives the weights of the lesson (according to answer 4) | `pendulum.py train` then comparison of the weights; in Notes | ✅ proven on 2026-12-31 (step 2): the same weights, to the bit |
 | 5 | The audit of each lock file finds no known vulnerability, or each one has Antoine's decision (EQ-03) | `dev.md`, "Security audit", output and `pip-audit` version in Notes | ⬜ to prove |
 | 6 | Any change of a version is reported in its lesson (RM-02) and in `INSTALL.md` if it is there | Review of the diff; nothing to do if no version changes | ⬜ to prove |
@@ -64,7 +64,7 @@ Each step ends with a stop for Antoine's check.
 
 - [x] Step 1 — The new environment, by Antoine: `~/venvs/humanoid` moved away if it exists, then the commands of *Setup* of lesson 00 copied as they are (the same in the three lessons), from the root of the repository, up to `python check_setup.py`; then `pip list --format=freeze`, written to a file outside the repository (criterion 1)
 - [x] Step 2 — Tests and training, by Claude with `~/venvs/humanoid/bin/python`: the quick and heavy tests of lessons 00, 01 and 02, and the root quick tests; lesson 01 trained once with its seed, in a copy without `checkpoints/`, its weights compared with `policy.npz` (criteria 2, 4)
-- [ ] Step 3 — The lock files of the three lessons: the `pip list` of step 1, each with its header updated (date, made in a new environment with the commands of *Setup*); the differences with the old lists noted; the structure test (criterion 3)
+- [x] Step 3 — The lock files of the three lessons: the `pip list` of step 1, each with its header updated (date, made in a new environment with the commands of *Setup*); the differences with the old lists noted; the structure test (criterion 3)
 - [ ] Step 4 — The audit of `dev.md` on the three lock files (`uvx pip-audit`), its output and version noted; a vulnerability, if any, goes to Antoine for a decision, and a version changed is reported in its lesson and in `INSTALL.md` (criteria 5, 6)
 
 ## Notes / Decisions
@@ -72,4 +72,5 @@ Each step ends with a stop for Antoine's check.
 - Step 2 (2026-12-31), with `~/venvs/humanoid/bin/python`, in a new copy of the repository without `checkpoints/` (rsync, as in `verification-jetson.md`).
   - Tests of each lesson, in its folder: lesson 00, 8 quick and 3 heavy passed; lesson 01, 121 and 17; lesson 02, 412 and 31. Root quick tests: 103 passed and 1 skipped, the check that needs a git clone (the copy has no `.git`); `tests/test_lessons_structure.py` run in the repository with the same Python: 32 passed.
   - Lesson 01, `python pendulum.py train` (seed 1): 105 s; weights equal to `policy.npz` of the lesson, to the bit (largest difference 0.0); `python evaluate.py`: 10/10, 4.01 s, 4.58 s, 0.702; 100/100, 3.74 s, 5.00 s, 0.728, the table of the page. Pygments 2.21.1 changes nothing for the lesson.
+- Step 3 (2026-12-31), the lock files: the three `requirements-jetson-lock.txt` are now the same file, the 54 lines of `pip list --format=freeze` of step 1 as pip wrote them, under a new header (date 2026-12-31; the three lessons ask for the same packages; made in a new environment with the commands of *Setup*). Against the old lists: Pygments 2.21.0 → 2.21.1, and `mujoco-warp` one line further down (the order of pip, by normalized name); nothing else. The headers of lessons 01 and 02 no longer say "to be made again". `tests/test_lessons_structure.py` (the two files of each lesson agree): 32 passed. Lesson 00 being published (`v0.1`), its change is reported in its *Changes since the first version* (RM-02); lessons 01 and 02 are not published yet.
 

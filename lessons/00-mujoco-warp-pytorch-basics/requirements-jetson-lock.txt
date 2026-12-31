@@ -1,10 +1,12 @@
 # Every package of the environment this lesson was tested in, on an NVIDIA
-# Jetson AGX Thor (JetPack 7.2.2, CUDA 13), on 2026-12-17: the packages of
-# requirements-jetson.txt and all those pip added for them.
+# Jetson AGX Thor (JetPack 7.2.2, CUDA 13), on 2026-12-31: the packages of
+# requirements-jetson.txt and all those pip added for them. Lessons 00, 01
+# and 02 ask for the same packages, so their lists are the same.
 # You do not need this file to install the lesson: use requirements-jetson.txt.
 # It serves to look for known vulnerabilities before each public version
 # (documentation/dev.md) and, if an install breaks one day, to compare versions.
-# Made in a new virtual environment with: pip list --format=freeze
+# Made in a new virtual environment, with the commands of the section Setup
+# of the lesson, then: pip list --format=freeze
 absl-py==2.5.1
 contourpy==1.4.0
 cuda-bindings==13.5.1
@@ -22,8 +24,8 @@ kiwisolver==1.5.1
 MarkupSafe==3.0.3
 matplotlib==3.11.2
 mpmath==1.3.0
-mujoco-warp==3.17.0
 mujoco==3.17.0
+mujoco-warp==3.17.0
 networkx==3.7
 numpy==2.5.4
 nvidia-cublas==13.4.1.3
@@ -45,7 +47,7 @@ packaging==26.4
 pillow==13.0.0
 pip==26.3.1
 pluggy==1.7.0
-Pygments==2.21.0
+Pygments==2.21.1
 PyOpenGL==3.1.10
 pyparsing==3.3.4
 pytest==9.2.0
