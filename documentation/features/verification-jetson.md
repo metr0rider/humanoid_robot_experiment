@@ -18,14 +18,14 @@ Before `v1.0`, be sure that a reader who follows a lesson gets the results it pr
 
 - Read and run: `lessons/00-…/`, `lessons/01-…/`, `lessons/02-…/` (their `README.md`, scripts and tests), in a copy made with `rsync --exclude checkpoints` in the scratchpad; the copy is never versioned.
 - Written: this sheet (Notes: the commands, durations and figures).
-- Changed only if a gap is found: a sentence of a lesson page (a number, a duration), with Antoine's agreement; a bug becomes a task of its own (`/kit:bug`).
+- Changed only if a gap is found: a sentence of a lesson page (a number, a duration), with Antoine's agreement; a bug becomes a task of its own (`/kit:bug`). Changed after step 4: the page of lesson 00 (the command of the example of Stable-Baselines3) and `rules.md` (the exception of lesson 00).
 
 ## Expected behaviour
 
 - Lesson 00: every command of the page runs and prints what the page shows (within the GPU's small differences), its quick and heavy tests pass.
 - Lesson 01: `python pendulum.py train` with its default seed, run twice, then `python evaluate.py`: the page says the same seed gave exactly the same weights on this Jetson; the results must match (EQ-10: mean time to get upright within ±10 %, successes within 1).
 - Lesson 02: `python biped.py train --preset walk` then `python evaluate.py --weights checkpoints/walk.npz --behaviour walk`, as the page gives them: the walk is reached and its figures are within EQ-10 of the page; the other presets are covered by D-050.
-- Nothing of the copy's reference files (`results/`, `policies/`, `policy.npz`) changes (EQ-08, rule on the outputs of the commands).
+- Nothing of the copy's reference files (`results/`, `policies/`, `policy.npz`) changes (EQ-08, rule on the outputs of the commands), except the `results/` of lesson 00, whose scripts write there (an exception kept by Antoine, step 4).
 
 ### Edge cases
 
@@ -39,7 +39,7 @@ Before `v1.0`, be sure that a reader who follows a lesson gets the results it pr
 - [x] 2. Lesson 02: the walk alone (about 7.5 minutes), since the other presets were trained twice on 2026-12-27? Proposal: the walk alone. **Answer**: the walk alone.
 - [x] 3. `--num-envs 256`: full trainings, or a shorter training that only shows the option works? **Answer**: neither; Antoine sees no use in it. The option exists in both lessons and the pages say it (EF-07); it is not run again here (lesson 01 measured it in milestone 2).
 - [x] 4. The heavy tests of the three lessons (`python -m pytest -m heavy`): run here, or at the `v1.0` delivery? Proposal: here, once; the delivery runs them again. **Answer**: yes.
-- [x] 5. If a figure of a page differs but stays within EQ-10: leave the page as it is (lessons are not yet frozen, but rewriting a number for a small GPU difference adds nothing)? Proposal: leave it, note it here. **Answer**: yes.
+- [x] 5. If a figure of a page differs but stays within EQ-10: leave the page as it is (lessons 01 and 02 are not yet frozen, lesson 00 is since `v0.1`; either way, rewriting a number for a small GPU difference adds nothing)? Proposal: leave it, note it here. **Answer**: yes.
 
 ## Acceptance criteria (Critères d'acceptation)
 
@@ -88,4 +88,5 @@ Each step ends with a stop for Antoine's check. Every command runs in the copy, 
 - Step 4 (2026-12-31), the copy against the repository: `diff -rq`, without `checkpoints/`, the caches, `MUJOCO_LOG.TXT` and `documentation/` (changed in the repository since the copy). One file differs: `lessons/00-…/results/speed.csv`, written again by `05_` with the times of today. Every other file of `results/`, `policies/` and `policy.npz` of the three lessons is the same, byte for byte, `04_` and `07_` having written theirs with the same bytes. The outputs of lessons 01 and 02 went into their `checkpoints/`, created by the commands. The page of lesson 00 says it ("the files of `results/` are written again", *Results*), but the rule of `rules.md` on the outputs of the commands forbids it. Decisions asked of Antoine.
   - Decisions of Antoine (2026-12-31): the scripts of lesson 00 keep writing into its `results/`, an exception written in the rule of `rules.md` on the outputs of the commands (lesson 00 was published before the rule, and its page says it). The example of Stable-Baselines3 gets one sentence with the command that installs its two packages, `pip install stable-baselines3==2.9.2 gymnasium==1.4.0`, the versions it was run with; reported in the lesson's changes (RM-02, missing information). The command itself was not run here (installs are made by Antoine).
   - The other gaps, left as they are (answer 5): the times of `03_` to `05_` of lesson 00; the pelvis (94 % against 90 %) and the return (2 356 against 2 295) of the walk trained again.
+- Validation (2026-12-31): ruff and the 104 quick tests passed; the copy compared again with the repository (only `results/speed.csv` of lesson 00); no critical review, the diff being prose only. Points left to Antoine: the command of Stable-Baselines3 was not tried (installs are his), added to the task "Check the pinned versions"; the commands that open a window (`python -m mujoco.viewer --mjcf=pendulum.xml`, `python pendulum.py render`, `python biped.py render`), to run by him.
 
