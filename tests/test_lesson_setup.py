@@ -5,7 +5,8 @@ lessons, and gives the commands to set it up. Two things are checked, because
 they become false without anyone noticing when a version changes:
 - "the same environment as lesson 01": true only while both lessons ask for
   the same packages at the same versions in their requirements-jetson.txt
-  (their comments may differ);
+  (their comments may differ); every earlier lesson with the same packages is
+  named, a later one may be left out (the earlier lessons are frozen);
 - the section installs the requirements of its own lesson, and of no other.
 The other commands are not checked: the lesson copies them from INSTALL.md.
 As in test_lessons_structure.py, the checks are functions that return the
@@ -69,7 +70,15 @@ def same_environment(lesson: Path, lessons: Path) -> list[str]:
 
 
 def setup_problems(lesson: Path, lessons: Path) -> list[str]:
-    """What is false or missing in the section *Setup* of one lesson (empty list: all good)."""
+    """What is false or missing in the section *Setup* of one lesson (empty list: all good).
+
+    Every lesson named must ask for the same packages, and every earlier lesson
+    that does must be named. A later lesson need not be: lessons are frozen once
+    published (RM-02), so a new lesson with the same packages names the earlier
+    ones and changes none of them.
+    """
+    if not (lesson / "README.md").is_file():
+        return [f"{lesson.name}: README.md is missing"]
     text = section((lesson / "README.md").read_text(), SETUP)
     if not text:
         return [f"{lesson.name}: the section '## {SETUP}' is missing"]
@@ -77,18 +86,18 @@ def setup_problems(lesson: Path, lessons: Path) -> list[str]:
     said = SAME.search(text)
     if requirements(lesson) is None:
         problems.append(f"{lesson.name}: {DIRECT_FILE} is missing, the environment cannot be compared")
-    elif said:
+    elif said or OWN in text:
         same = same_environment(lesson, lessons)
-        named = re.findall(r"\d\d", said.group(1))
-        if sorted(named) != same:
-            expected = f"the same environment as {', '.join(same)}" if same else OWN
-            problems.append(f"{lesson.name}: '{SETUP}' names lessons {', '.join(named)}, "
-                            f"but the same requirements are those of: {expected}")
-    elif OWN in text:
-        same = same_environment(lesson, lessons)
-        if same:
+        named = re.findall(r"\d\d", said.group(1)) if said else []
+        problems += [f"{lesson.name}: '{SETUP}' names lesson {number}, whose packages are not the same"
+                     for number in named if number not in same]
+        earlier = [number for number in same if number < lesson.name[:2] and number not in named]
+        if earlier and said:
+            problems.append(f"{lesson.name}: '{SETUP}' must also name lessons {', '.join(earlier)}, "
+                            "which ask for the same packages")
+        elif earlier:
             problems.append(f"{lesson.name}: '{SETUP}' says its own environment, "
-                            f"but lessons {', '.join(same)} ask for the same packages")
+                            f"but lessons {', '.join(earlier)} ask for the same packages")
     else:
         problems.append(f"{lesson.name}: '{SETUP}' must say '**The same environment as lessons …**' or '{OWN}'")
     commands = code_lines(text)
@@ -167,14 +176,36 @@ def test_naming_a_lesson_with_other_versions_is_reported(tmp_path):
     lessons = make_lessons(tmp_path, {"00-a": "2.5.4", "01-b": "2.6.0"},
                            {"00-a": "**The same environment as lesson 01**", "01-b": OWN})
     assert setup_problems(lessons / "00-a", lessons) == [
-        f"00-a: 'Setup' names lessons 01, but the same requirements are those of: {OWN}"]
+        "00-a: 'Setup' names lesson 01, whose packages are not the same"]
 
 
-def test_saying_its_own_when_another_lesson_is_the_same_is_reported(tmp_path):
+def test_saying_its_own_when_an_earlier_lesson_is_the_same_is_reported(tmp_path):
     lessons = make_lessons(tmp_path, {"00-a": "2.5.4", "01-b": "2.5.4"},
+                           {"00-a": "**The same environment as lesson 01**", "01-b": OWN})
+    assert setup_problems(lessons / "01-b", lessons) == [
+        "01-b: 'Setup' says its own environment, but lessons 00 ask for the same packages"]
+
+
+def test_a_later_lesson_with_the_same_packages_changes_no_earlier_one(tmp_path):
+    # Lessons 00 and 01 are frozen once published (RM-02): a lesson 02 with the
+    # same packages names them, and they stay as they are.
+    lessons = make_lessons(tmp_path, {"00-a": "2.5.4", "01-b": "2.5.4", "02-c": "2.5.4"},
+                           {"00-a": "**The same environment as lesson 01**",
+                            "01-b": "**The same environment as lesson 00**",
+                            "02-c": "**The same environment as lessons 00 and 01**"})
+    assert all_problems(lessons) == []
+    lessons = make_lessons(tmp_path / "own", {"00-a": "2.5.4", "01-b": "2.5.4"},
                            {"00-a": OWN, "01-b": "**The same environment as lesson 00**"})
-    assert setup_problems(lessons / "00-a", lessons) == [
-        "00-a: 'Setup' says its own environment, but lessons 01 ask for the same packages"]
+    assert all_problems(lessons) == []
+
+
+def test_forgetting_an_earlier_lesson_with_the_same_packages_is_reported(tmp_path):
+    lessons = make_lessons(tmp_path, {"00-a": "2.5.4", "01-b": "2.5.4", "02-c": "2.5.4"},
+                           {"00-a": "**The same environment as lessons 01 and 02**",
+                            "01-b": "**The same environment as lessons 00 and 02**",
+                            "02-c": "**The same environment as lesson 01**"})
+    assert setup_problems(lessons / "02-c", lessons) == [
+        "02-c: 'Setup' must also name lessons 00, which ask for the same packages"]
 
 
 def test_installing_the_file_of_another_lesson_is_reported(tmp_path):
@@ -208,7 +239,13 @@ def test_a_lesson_without_requirements_is_reported_not_a_crash(tmp_path):
     assert setup_problems(lessons / "01-b", lessons) == [
         f"01-b: {DIRECT_FILE} is missing, the environment cannot be compared"]
     assert setup_problems(lessons / "00-a", lessons) == [
-        f"00-a: 'Setup' names lessons 01, but the same requirements are those of: {OWN}"]
+        "00-a: 'Setup' names lesson 01, whose packages are not the same"]
+
+
+def test_a_lesson_without_readme_is_reported_not_a_crash(tmp_path):
+    lessons = make_lessons(tmp_path, {"00-a": "2.5.4"}, {"00-a": OWN})
+    (lessons / "00-a" / "README.md").unlink()
+    assert setup_problems(lessons / "00-a", lessons) == ["00-a: README.md is missing"]
 
 
 def test_a_heading_inside_the_code_does_not_end_the_section(tmp_path):

@@ -23,7 +23,7 @@ Measured on 2026-12-28: `requirements-jetson.txt` of lessons 00, 01 and 02 diffe
 - `lessons/README.md`: the list of the sections.
 - `tests/test_lessons_structure.py`: the section known (mandatory or not: question 1); new checks (criteria 3 and 4).
 - `documentation/cadrage.md`: RM-01 revised (list of the sections).
-- `documentation/architecture.md`: a decision if the section becomes mandatory.
+- `documentation/architecture.md`: a decision if the section becomes mandatory (D-053, withdrawn on 2026-12-31).
 - Not changed: `INSTALL.md` (the full guide, with the explanations and the troubleshooting, stays the reference), the `requirements-*.txt` files, the code of the lessons.
 
 ## Expected behaviour
@@ -35,8 +35,8 @@ A reader opens any lesson and finds, before the first command, a section that:
 
 ### Edge cases
 
-- A later lesson needs other packages or other versions (lesson 03 adds RSL-RL): the section says "its own environment", and what differs; it makes its environment in its own folder and takes the torch of its own requirements. The test accepts it (sample `test_a_lesson_with_its_own_environment_and_torch_is_accepted`).
-- The commands of the section and those of `INSTALL.md` drift apart (a new version of PyTorch): a test compares them.
+- A later lesson needs other packages or other versions (lesson 03 adds RSL-RL): the section says "its own environment", and what differs; the test accepts it (sample `test_a_lesson_with_other_versions_says_its_own`). Revised on 2026-12-31: a later lesson with the same packages names the earlier ones, which are frozen and stay as they are (`test_a_later_lesson_with_the_same_packages_changes_no_earlier_one`).
+- The commands of the section and those of `INSTALL.md` drift apart (a new version of PyTorch): a test compared them until 2026-12-31; since D-053 was withdrawn, they are compared by hand (criterion 4).
 - A sentence "the same as lesson 01" becomes false when a requirements file changes: a test compares the files.
 - `INSTALL.md` clones the tag `v0.1`, which has neither lesson 01 nor lesson 02: the section does not give the `git clone` (it would repeat this), and the tag of `INSTALL.md` is moved at the delivery `v1.0` (its own task, in the backlog).
 - The assistant cannot run `pip install` (forbidden in this project): an install in a new environment is done by Antoine (question 4).
@@ -52,7 +52,7 @@ A reader opens any lesson and finds, before the first command, a section that:
 Answers of Antoine (2026-12-30): "oui pour tes propositions":
 1. Mandatory: RM-01 revised, five mandatory sections.
 2. **Setup**, right after *Goal*, before *Concepts*.
-3. The commands only, with a link to `INSTALL.md`; a test compares them with `INSTALL.md`.
+3. The commands only, with a link to `INSTALL.md`; a test compares them with `INSTALL.md`. Revised on 2026-12-31 (D-053 withdrawn): compared by hand.
 4. Revised by Antoine with the plan (2026-12-30): "juste la comparaison avec l'env actuel suffira": the packages of the current environment (`pip freeze` of `warp_torch`) compared with the `requirements-jetson.txt` of each lesson, and `python check_setup.py`; no install in a new environment for this task.
 5. Yes: one sentence in "Changes since the first version" of lesson 00.
 
@@ -62,7 +62,7 @@ Answers of Antoine (2026-12-30): "oui pour tes propositions":
 |---|---|---|---|
 | 1 | RM-01 in `cadrage.md`, `lessons/README.md` and the template list the section, at the same place | `test_template_has_every_section` (root, extended); manual check of `cadrage.md` | ✅ proved on 2026-12-30: `test_template_has_every_section` passes with *Setup* among the five mandatory sections; RM-01 in `cadrage.md`, `lessons/README.md` and the template give *Setup* right after *Goal* (read again) |
 | 2 | Lessons 00, 01 and 02 have the section; a lesson without it is reported | `test_every_lesson_follows_the_rules`; new test: a lesson without the section is reported | ✅ proved on 2026-12-30: `test_every_lesson_follows_the_rules` passes on lessons 00, 01, 02; `test_a_lesson_without_setup_is_reported` and `test_setup_away_from_goal_is_reported` failed before the rule was written, pass after |
-| 3 | The sentence on the environment is true: it names exactly the other lessons whose `requirements-jetson.txt` has the same packages and versions, or says "its own" | New root test: requirements compared without their comments; a lesson that names a lesson with other versions is reported | ✅ proved on 2026-12-30: `test_every_lesson_says_how_to_set_up_its_environment` passes; the bad samples pass; on copies of the three lessons with matplotlib 3.11.3 in lesson 02, the three sentences are reported |
+| 3 | The sentence on the environment is true: every lesson it names has the same packages and versions in its `requirements-jetson.txt`, and it names every earlier lesson that has them (a later one may be left out: the earlier lessons are frozen); or it says "its own" when no earlier lesson has them (revised on 2026-12-31) | New root test: requirements compared without their comments; a lesson that names a lesson with other versions is reported | ✅ proved on 2026-12-30: `test_every_lesson_says_how_to_set_up_its_environment` passes; the bad samples pass; on copies of the three lessons with matplotlib 3.11.3 in lesson 02, the three sentences are reported; again on 2026-12-31 with the revised rule: the test passes on the three lessons, samples for a later lesson that changes no earlier one and for an earlier lesson forgotten |
 | 4 | The section gives the commands to set up the environment (those of `INSTALL.md`, steps 3 and 4, with a link to it), and its `pip install -r` names the file of its own lesson, and no other | `test_every_lesson_says_how_to_set_up_its_environment` checks the `pip install -r`; the other commands: manual check against `INSTALL.md` (revised on 2026-12-31, D-053 withdrawn) | ✅ proved on 2026-12-31: the test passes, with its samples for another file and for no `pip install -r` of its own; the three sections read again: the venv, `pip install --upgrade pip` and `torch==2.15.0` from `https://download.pytorch.org/whl/cu132` are those of steps 3 and 4 of `INSTALL.md`, in the same order, then `pip install -r` of the lesson, then `python check_setup.py` |
 | 5 | The versions asked for by the section are those of the tested environment (answer 4; trying the commands in a new environment belongs to the task "Check the pinned versions" of milestone 3) | Manual check: every package of each `requirements-jetson.txt` found at its version in the tested environment; `python check_setup.py` ends with `OK` | ✅ proved on 2026-12-30: the 10 packages of the `requirements-jetson.txt` of lessons 00, 01 and 02 are all installed at their version in the tested environment (torch 2.15.0+cu132, mujoco and mujoco-warp 3.17.0, warp-lang 1.18.0, numpy 2.5.4, pillow 13.0.0, matplotlib 3.11.2, pytest 9.2.0, pyopengl 3.1.10, setuptools 84.2.1); `python check_setup.py`: "OK: PyTorch, Warp and MuJoCo Warp run on the GPU (NVIDIA Thor) and MuJoCo renders offscreen. Your setup is ready." The commands of the section were not run: the tested environment has no `pip` |
 | 6 | The other sentences on the install point to the section: no "Once the installation is done" alone | Manual check: search for `INSTALL.md` in the three lessons | ✅ proved on 2026-12-30: `INSTALL.md` is named only in the three sections *Setup*; lesson 00 (*Goal*, *Results*), lesson 01 (two sentences) and lesson 02 (*Training*) send to *Setup* |
@@ -124,3 +124,11 @@ Each step ends with every test passing, so that each one can be committed alone.
   - Criterion 4 revised to match: the other commands are checked by hand against `INSTALL.md`.
   - The template and `tests/README.md` say only what is checked. The sections of the three lessons are unchanged.
   - What is no longer checked automatically, and is now in the hands of the person who reviews a change: a command that takes torch from PyPI or adds a second index, in a section *Setup*.
+- Validation, fifth round (2026-12-31), independent review again, corrected with Antoine's agreement ("oui, corrige tout comme tu le recommandes"):
+  1. The test asked the sentence to name every other lesson with the same packages, later ones too: a lesson 03 sharing the environment would have forced a change of the frozen lessons 00 to 02 (RM-02). Fixed: every lesson named must have the same packages, and every earlier one that has them must be named; a later one may be left out. The sentences of the three lessons are unchanged. Samples: a later lesson changes no earlier one; an earlier lesson forgotten.
+  2. `dev.md` and four places of this sheet still described the checks removed with D-053: corrected or marked "revised on 2026-12-31".
+  3. "No other file" only sees `pip install -r`: not widened (no more constraints); `tests/README.md` now says "no other `pip install -r`".
+  4. The line `Correctif : …` for the rule of `rules.md`: written at the closing.
+  5. A lesson without `README.md` crashed the test: now a message (sample). A badly named folder and requirements made of comments only are left to `test_lessons_structure.py`, which reports them.
+  - Checks: `tests/test_lesson_setup.py` and `tests/test_lessons_structure.py` 47 passed (5 new or changed samples failed first); ruff passed.
+

@@ -227,18 +227,21 @@ files.
 
 - **`test_every_lesson_says_how_to_set_up_its_environment`**: each lesson has
   the section; it says "**The same environment as lessons …**", naming exactly
-  the other lessons whose `requirements-jetson.txt` asks for the same packages
-  at the same versions (comments aside, in any order), or "**Its own
-  environment**" when no other lesson does; and its code installs its own
-  requirements file (`pip install -r`), and no other. Comments `<!-- … -->`
+  lessons whose `requirements-jetson.txt` asks for the same packages at the
+  same versions (comments aside, in any order): every earlier one, and later
+  ones if it wishes, since an earlier lesson is frozen and is not rewritten when
+  a new lesson shares its environment; or "**Its own environment**" when no
+  earlier lesson does. Its code installs its own requirements file
+  (`pip install -r`), and no other `pip install -r`. Comments `<!-- … -->`
   are left out, and a line `## …` in a code block does not end the section.
   The other commands are not checked: they are copied from `INSTALL.md`.
   **Why**: the sentence says something about other lessons, and becomes false
   silently when a version changes.
 - Bad samples, each in a temporary folder: lessons with the same packages that
-  say so, the lessons named in any order; a lesson with other versions that
-  says its own; a lesson named with other versions; "its own" when another
-  lesson is the same; the requirements of another lesson; no `pip install -r`
+  say so, the lessons named in any order; a later lesson with the same
+  packages, which changes no earlier one; an earlier lesson forgotten; a lesson
+  with other versions that says its own; a lesson named with other versions;
+  "its own" when an earlier lesson is the same; a lesson without `README.md`; the requirements of another lesson; no `pip install -r`
   of its own; a missing sentence or section; a lesson without its requirements
   file (a message, not a crash); a `## …` inside the code; a command inside a
   comment.
