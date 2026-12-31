@@ -39,7 +39,7 @@ Before `v1.0`, be sure that a reader who follows a lesson gets the results it pr
 - [x] 2. Lesson 02: the walk alone (about 7.5 minutes), since the other presets were trained twice on 2026-12-27? Proposal: the walk alone. **Answer**: the walk alone.
 - [x] 3. `--num-envs 256`: full trainings, or a shorter training that only shows the option works? **Answer**: neither; Antoine sees no use in it. The option exists in both lessons and the pages say it (EF-07); it is not run again here (lesson 01 measured it in milestone 2).
 - [x] 4. The heavy tests of the three lessons (`python -m pytest -m heavy`): run here, or at the `v1.0` delivery? Proposal: here, once; the delivery runs them again. **Answer**: yes.
-- [x] 5. If a figure of a page differs but stays within EQ-10: leave the page as it is (lessons 01 and 02 are not yet frozen, lesson 00 is since `v0.1`; either way, rewriting a number for a small GPU difference adds nothing)? Proposal: leave it, note it here. **Answer**: yes.
+- [x] 5. If a figure of a page differs but stays within EQ-10: leave the page as it is (no lesson is frozen before `v1.0`, RM-02, but lesson 00, published in `v0.1`, reports its changes; either way, rewriting a number for a small GPU difference adds nothing)? Proposal: leave it, note it here. **Answer**: yes.
 
 ## Acceptance criteria (Critères d'acceptation)
 

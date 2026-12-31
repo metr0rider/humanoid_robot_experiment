@@ -75,4 +75,35 @@ Each step ends with a stop for Antoine's check.
 - Step 3 (2026-12-31), the lock files: the three `requirements-jetson-lock.txt` are now the same file, the 54 lines of `pip list --format=freeze` of step 1 as pip wrote them, under a new header (date 2026-12-31; the three lessons ask for the same packages; made in a new environment with the commands of *Setup*). Against the old lists: Pygments 2.21.0 → 2.21.1, and `mujoco-warp` one line further down (the order of pip, by normalized name); nothing else. The headers of lessons 01 and 02 no longer say "to be made again". `tests/test_lessons_structure.py` (the two files of each lesson agree): 32 passed. Lesson 00 being published (`v0.1`), its change is reported in its *Changes since the first version* (RM-02); lessons 01 and 02 are not published yet.
 - Step 4 (2026-12-31), the audit of `dev.md` ("Security audit"), by Claude: `pip-audit` 2.10.1 (`uvx pip-audit --version`), on each of the three lock files (54 packages, `+cu132` removed by `sed`, `--strict --disable-pip --no-deps`), no package skipped. The same result for the three: **1 known vulnerability**, `pillow 13.0.0`, `CVE-2026-137940` (`GHSA-rr9w-vmjp-9cg9`), **no fixed version**. What it is: the integer divide and modulo of `ImageMath` overflow on `INT32_MIN` divided by `-1`, which crashes the program (SIGFPE); the dangerous image is a crafted 32-bit TIFF. The tutorial's use: Pillow builds GIFs from frames drawn by MuJoCo (`07_render_gif.py`, `make_gif.py` of lessons 01 and 02), and the tests open GIFs and PNGs they wrote themselves; no `ImageMath`, no image from outside (searched in every `.py` of the repository). With no fixed version, `dev.md` asks for Antoine's decision.
   - **Decision of Antoine, 2026-12-31: risk accepted** for `CVE-2026-137940` (`GHSA-rr9w-vmjp-9cg9`), pillow 13.0.0 kept. Reason: no fixed version exists, and the tutorial never uses `ImageMath` nor opens an image from outside, so a reader who follows the lessons cannot meet the crash. The audit of the delivery `v1.0` runs again just before: if a fixed version exists then, it is taken, following step 3 of the audit in `dev.md`.
+  - Raw output of the audit (run again the same day for this sheet, the same result; the lines of uv downloading `pip-audit` left out):
+
+    ```text
+    == lessons/00-mujoco-warp-pytorch-basics/requirements-jetson-lock.txt (54 packages)
+    WARNING:pip_audit._cli:--no-deps is supported, but users are encouraged to fully hash their pinned dependencies
+    WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+    Found 1 known vulnerability in 1 package
+    Name   Version ID              Fix Versions
+    ------ ------- --------------- ------------
+    pillow 13.0.0  CVE-2026-137940
+    == lessons/01-reinforcement-learning-pendulum/requirements-jetson-lock.txt (54 packages)
+    WARNING:pip_audit._cli:--no-deps is supported, but users are encouraged to fully hash their pinned dependencies
+    WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+    Found 1 known vulnerability in 1 package
+    Name   Version ID              Fix Versions
+    ------ ------- --------------- ------------
+    pillow 13.0.0  CVE-2026-137940
+    == lessons/02-biped-walking/requirements-jetson-lock.txt (54 packages)
+    WARNING:pip_audit._cli:--no-deps is supported, but users are encouraged to fully hash their pinned dependencies
+    WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+    Found 1 known vulnerability in 1 package
+    Name   Version ID              Fix Versions
+    ------ ------- --------------- ------------
+    pillow 13.0.0  CVE-2026-137940
+    ```
+- Validation (2026-12-31): ruff and the 104 quick tests passed with `~/venvs/humanoid`; the three lock files equal to the `pip list` of the environment, unchanged since step 1; independent review (`kit:critique`), nothing blocking. Its points and Antoine's answers:
+  1. The accepted risk was written in this sheet only, against the letter of EQ-03: now decision D-054 in `architecture.md`. Antoine: the acceptance covers the publication of `v1.0` too, if no fixed version exists by then.
+  2. Readers were told nothing: at the delivery `v1.0`, the advisory is read itself (the review had no network, and only the summary of `pip-audit` was read here), and if no fixed version exists, one sentence in `INSTALL.md` says why the tutorial is not affected (backlog, line of `v1.0`).
+  3. A lock file of a published lesson changed for Pygments, which is neither a bug nor a security update. RM-02 freezes the lessons only from `v1.0` on, so lesson 00 was not frozen yet; Antoine's wording for such a change, from now on: "missing or additional information", written in RM-02 (`cadrage.md`, revised), `rules.md` and `lessons/README.md`; the change note of lesson 00 says "additional information". The same reading corrects question 5 of `verification-jetson.md`, which said lesson 00 was frozen since `v0.1`.
+  4. The raw output of the audit and the number of packages were missing: added above.
+  - Checked in addition: no installed package of `~/venvs/humanoid` other than Pillow itself uses `ImageMath` (matplotlib included).
 
