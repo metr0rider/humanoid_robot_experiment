@@ -8,11 +8,7 @@
 - <Title> — see `documentation/features/<name>.md`
   - [ ] Step 1 — …
 -->
-- Check the pinned versions before freezing the lessons — see `documentation/features/versions-figees.md`
-  - [x] Step 1 — The new environment, by Antoine: commands of *Setup*, `check_setup.py`, `pip list`
-  - [x] Step 2 — Tests of the three lessons and a training of lesson 01, in the new environment
-  - [x] Step 3 — The lock files of the three lessons made again
-  - [x] Step 4 — The audit, and any version change reported
+
 
 ## 🐛 Open bugs (Bugs ouverts)
 
@@ -45,7 +41,6 @@
 
 | Date | Task |
 |---|---|
-| 2026-12-18 | Port of the biped to MuJoCo Warp and PyTorch with the hand-written PPO: no fall in 30 episodes, mean return 2 060 (RSL-RL 1 960), 5.5 min per training; time limit separated from the fall (D-040) |
 | 2026-12-19 | Reward and fall settings of the biped as options of `train`, kept in `policy.json`; three terms of the walk, off by default: steps, lifted feet, alike steps (D-042) |
 | 2026-12-19 | Evaluation of the biped: protocol RM-03 in MuJoCo Warp in 10 s, every measure of the walk (steps of each foot), `--native`, `--compare`, curves and GIF without a screen (D-043) |
 | 2026-12-22 | Gallery of behaviours of lesson 02: fall, stand, limp, walk, run, each from a named preset, judged by `evaluate.py --behaviour` (D-045, D-046) |
@@ -55,3 +50,4 @@
 | 2026-12-30 | Lesson 02, the text: the biped learns to walk; five policies given in `policies/` (D-041 lifted), the reward and the loss term by term, the mirror loss, five failures with pictures and GIFs, reproducibility measured; 11 glossary terms; lesson 02 "Available" |
 | 2026-12-31 | A section *Setup* in every lesson, right after *Goal* (RM-01 revised): the commands, and whether the environment is that of other lessons; lessons 00, 01, 02 and the template; D-053 withdrawn, a light test kept |
 | 2026-12-31 | Check on the Jetson (EF-07, EQ-10): lessons 00, 01 and 02 run again as a reader would, in a clean copy; lesson 01 gives its weights to the bit, the walk of lesson 02 within EQ-10; lesson 00 keeps its outputs in `results/` (exception), its example of Stable-Baselines3 completed |
+| 2026-12-31 | Pinned versions checked (EQ-03): a new environment made with the commands of *Setup* runs the three lessons; their lock files made again there (Pygments 2.21.1); audit: `CVE-2026-137940` of pillow 13.0.0, no fix, risk accepted (D-054) |

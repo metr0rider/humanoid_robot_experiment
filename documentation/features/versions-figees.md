@@ -1,6 +1,6 @@
 # Feature: Check the pinned versions before freezing the lessons
 
-**Status**: 🟡 In progress (plan validated by Antoine on 2026-12-31)
+**Status**: ✅ Done on 2026-12-31 (plan validated by Antoine the same day)
 **Priority**: normal
 **Milestone**: 3 — Lessons 01 and 02 published — first version
 **Requirements covered**: EQ-03 (dependencies known, no known vulnerability at publication), RM-02 (a frozen lesson stays installable; a change is reported), D-011 and D-027 (two dependency files per lesson), D-036 (at milestone 3, only vulnerabilities and broken installs)
