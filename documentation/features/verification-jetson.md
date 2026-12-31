@@ -59,7 +59,7 @@ Not applicable: EQ-11 (milestone 4); EQ-13 (no new picture).
 Each step ends with a stop for Antoine's check. Every command runs in the copy, from the folder the page says, with the environment of *Setup*; one training at a time.
 
 - [x] Step 1 — The copy and lesson 00: `rsync -a --exclude checkpoints --exclude __pycache__` of the repository into the scratchpad; the commands of the page of lesson 00 (`01_model.py` to `07_render_gif.py`, in order), outputs compared with the page; its quick and heavy tests (criteria 1 start, 2, 5)
-- [ ] Step 2 — Lesson 01: `python pendulum.py train` twice (the second keeps the first as `policy.previous.npz`), the two weights compared, `python evaluate.py` on each, figures and durations compared with the page (EQ-10); its heavy tests (criteria 3, 5)
+- [x] Step 2 — Lesson 01: `python pendulum.py train` twice (the second keeps the first as `policy.previous.npz`), the two weights compared, `python evaluate.py` on each, figures and durations compared with the page (EQ-10); its heavy tests (criteria 3, 5)
 - [ ] Step 3 — Lesson 02: `python biped.py train --preset walk`, then `python evaluate.py --weights checkpoints/walk.npz --behaviour walk`, compared with the page (EQ-10, duration); its heavy tests (criteria 4, 5)
 - [ ] Step 4 — End: `diff -r` of the reference files of the copy against the repository; every gap noted with its decision (left as it is within EQ-10, a sentence to change with Antoine's agreement, or a bug); criteria proven (criteria 1, 6)
 
@@ -71,4 +71,11 @@ Each step ends with a stop for Antoine's check. Every command runs in the copy, 
   - Tests in the lesson's folder: `python -m pytest`, 8 passed; `python -m pytest -m heavy`, 3 passed (12 s).
   - Not run: `python -m mujoco.viewer --mjcf=pendulum.xml` (a window), left to Antoine; the pieces of Python in *Concepts* are examples, not commands (the one of Stable-Baselines3 uses Stable-Baselines3 and Gymnasium, which `requirements-jetson.txt` does not hold; the page gives the versions it was run with, not that they must be installed apart: a small gap, for step 4).
   - ⚠️ Gap with the rule of `rules.md` on the outputs of the commands (written on 2026-12-30, after lesson 00): three scripts of the page write into the lesson's `results/`. `04_` writes `results/angle_mujoco_vs_warp.png` and `07_` `results/pendulum.gif`, byte for byte the same as those of the repository; `05_` writes `results/speed.csv`, whose times change at each run (the copy's file now differs from the repository's). A reader who runs the lesson changes a versioned file. Decision to take with Antoine (step 4, or a fix of its own).
+- Step 2 (2026-12-31), lesson 01, in its folder of the copy, one training at a time, nothing else running.
+  - `python pendulum.py train`, twice (seed 1, 1 024 pendulums, 305 updates, 19 988 480 actions): 104 s each (page: 101 s, then 105 s), final mean reward 0.897, noise 0.16, 192 685 actions per second (page: about 197 000). The second training kept the first as `policy.previous.npz`, as the page says.
+  - The weights: the two trainings and the `policy.npz` of the lesson are the same, to the last bit (largest difference 0.0 on every array). The logs: equal to `results/training.csv` on every column but `seconds` (the time, 103.9 s against 101.3 s at the end). The page's sentence "Run again with the same seed, on this Jetson and with these versions, the training gave exactly the same weights" is still true.
+  - `python evaluate.py` on each: seeds 0 to 9, 10/10, 4.01 s on average, 4.58 s at most, reward 0.702; seeds 100 to 199, 100/100, 3.74 s, 5.00 s, 0.728: the table of the page, exactly (EQ-10 met with no gap).
+  - `python plot.py`: writes `checkpoints/policy.training.png`, as the page says.
+  - Tests in the lesson's folder: `python -m pytest`, 121 passed; `python -m pytest -m heavy`, 17 passed (56 s).
+  - Not run: `python pendulum.py render` (a window), left to Antoine.
 

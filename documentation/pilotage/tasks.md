@@ -10,7 +10,7 @@
 -->
 - Check on the Jetson: full training, EQ-10 reproducibility — see `documentation/features/verification-jetson.md`
   - [x] Step 1 — The copy and lesson 00: commands of the page, quick and heavy tests
-  - [ ] Step 2 — Lesson 01: two trainings, evaluations, heavy tests
+  - [x] Step 2 — Lesson 01: two trainings, evaluations, heavy tests
   - [ ] Step 3 — Lesson 02: the walk trained and evaluated, heavy tests
   - [ ] Step 4 — End: reference files unchanged, gaps noted, criteria proven
 
