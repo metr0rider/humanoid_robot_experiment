@@ -1,6 +1,6 @@
 # Feature: Check on the Jetson — full training and reproducibility
 
-**Status**: 🟡 In progress (plan validated by Antoine on 2026-12-31)
+**Status**: ✅ Done on 2026-12-31 (plan validated by Antoine the same day)
 **Priority**: normal
 **Milestone**: 3 — Lessons 01 and 02 published — first version
 **Requirements covered**: EF-07 (run the training and the evaluation again, comparable results; the option for GPUs with less memory exists and is said in the pages, not run again: answer 3), EQ-10 (approximate reproducibility), EQ-08 (a second run overwrites nothing by accident), EQ-12 (real duration given), RM-04 (command, seed, versions, hardware, duration)
