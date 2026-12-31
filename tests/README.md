@@ -226,7 +226,7 @@ These tests check the section *Setup* of every lesson. They only read text
 files.
 
 - **`test_every_lesson_says_how_to_set_up_its_environment`**: each lesson has
-  the section; it says "**The same environment as lessons …**", naming exactly
+  the section; it says "**The same environment as lessons …**", naming the
   lessons whose `requirements-jetson.txt` asks for the same packages at the
   same versions (comments aside, in any order): every earlier one, and later
   ones if it wishes, since an earlier lesson is frozen and is not rewritten when

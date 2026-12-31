@@ -14,8 +14,11 @@ sentences, and what they need to know before starting. -->
 
 <!-- Right after Goal. First, in bold, "The same environment as lessons NN and
 NN" (every earlier lesson whose requirements-jetson.txt has the same packages
-at the same versions; comments do not count; the earlier lessons are frozen
-and are not changed) or "Its own environment". Then the
+at the same versions; comments do not count; later ones may be named too, as
+lesson 00 does; the earlier lessons are frozen and are not changed) or "Its
+own environment". Its own environment goes in another folder than
+~/venvs/humanoid, such as ~/venvs/humanoid-NN: in the same folder, its
+pip install -r would change the versions of the other lessons. Then the
 commands to set up the environment, as in lesson 00, with
 "pip install -r lessons/NN-name/requirements-jetson.txt" and a link to
 INSTALL.md for the explanations. tests/test_lesson_setup.py checks the

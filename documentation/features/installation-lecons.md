@@ -1,6 +1,6 @@
 # Feature: Setting up the environment, in each lesson
 
-**Status**: 🟡 In progress (plan approved by Antoine on 2026-12-30)
+**Status**: ✅ Done on 2026-12-31 (plan approved by Antoine on 2026-12-30)
 **Priority**: normal
 **Milestone**: 3 — Lessons 01 and 02 published, first version
 **Requirements covered**: RM-01 (structure of a lesson: a new section, revision of the scoping to decide), RM-02 (lesson 00, published in `v0.1`: the change reported in the lesson), RM-04 (the versions to get a result again), EQ-03 (dependencies known; none added), EQ-06 (a clear message when the environment is missing: `check_setup.py`)
@@ -131,4 +131,6 @@ Each step ends with every test passing, so that each one can be committed alone.
   4. The line `Correctif : …` for the rule of `rules.md`: written at the closing.
   5. A lesson without `README.md` crashed the test: now a message (sample). A badly named folder and requirements made of comments only are left to `test_lessons_structure.py`, which reports them.
   - Checks: `tests/test_lesson_setup.py` and `tests/test_lessons_structure.py` 47 passed (5 new or changed samples failed first); ruff passed.
+- Validation, sixth round (2026-12-31): nothing blocking. With Antoine's agreement ("oui, fais les phrases du modèle et lance /kit:finish"), sentences only, no new check: the template says that its own environment goes in another folder than `~/venvs/humanoid` (in the same folder, its `pip install -r` would change the versions of the other lessons), and that later lessons may be named too, as lesson 00 does; `tests/README.md` no longer says "naming exactly". Left as they are (minor, no more constraints): both sentences in one section, a missing sentence reported only once the requirements file is there, two messages (a lesson naming itself, a plural).
+- Closed on 2026-12-31. Still to do, in the backlog: the commands of the sections run in a new environment by Antoine before `v1.0` ("Check the pinned versions"); `--branch v0.1` of `INSTALL.md` moved to `v1.0` ("`v1.0` delivery").
 

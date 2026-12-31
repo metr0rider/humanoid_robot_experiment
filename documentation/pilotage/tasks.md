@@ -9,10 +9,6 @@
   - [ ] Step 1 — …
 -->
 
-- Setting up the environment, in each lesson — see `documentation/features/installation-lecons.md`
-  - [x] Step 1 — Tests of the content, then the section in lessons 00, 01 and 02
-  - [x] Step 2 — RM-01 revised, the template, `lessons/README.md`, the structure test
-  - [x] Step 3 — Current environment against the requirements, `check_setup.py`, ruff, the tests
 
 ## 🐛 Open bugs (Bugs ouverts)
 
@@ -47,7 +43,6 @@
 
 | Date | Task |
 |---|---|
-| 2026-12-17 | `v0.1` delivery: milestone 1 done, first published version (`features/livraison-v0.1.md`) |
 | 2026-12-17 | PPO written by hand in PyTorch: the motorized pendulum swings up and stays upright, 100 % of the episodes with 3 training seeds (D-038, D-039) |
 | 2026-12-18 | Port of the biped to MuJoCo Warp and PyTorch with the hand-written PPO: no fall in 30 episodes, mean return 2 060 (RSL-RL 1 960), 5.5 min per training; time limit separated from the fall (D-040) |
 | 2026-12-19 | Reward and fall settings of the biped as options of `train`, kept in `policy.json`; three terms of the walk, off by default: steps, lifted feet, alike steps (D-042) |
@@ -57,3 +52,4 @@
 | 2026-12-23 | Optional section *References* in the lesson template, `lessons/README.md` and the structure test, at the end of a lesson (RM-01, D-049) |
 | 2026-12-27 | Lesson 01, the text: introduction to reinforcement learning, PPO explained on the pendulum, results, two real failures, *References*; 23 glossary terms; lesson 01 "Available" (D-051, D-052) |
 | 2026-12-30 | Lesson 02, the text: the biped learns to walk; five policies given in `policies/` (D-041 lifted), the reward and the loss term by term, the mirror loss, five failures with pictures and GIFs, reproducibility measured; 11 glossary terms; lesson 02 "Available" |
+| 2026-12-31 | A section *Setup* in every lesson, right after *Goal* (RM-01 revised): the commands, and whether the environment is that of other lessons; lessons 00, 01, 02 and the template; D-053 withdrawn, a light test kept |
