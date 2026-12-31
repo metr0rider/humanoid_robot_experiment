@@ -60,7 +60,7 @@ Each step ends with a stop for Antoine's check. Every command runs in the copy, 
 
 - [x] Step 1 — The copy and lesson 00: `rsync -a --exclude checkpoints --exclude __pycache__` of the repository into the scratchpad; the commands of the page of lesson 00 (`01_model.py` to `07_render_gif.py`, in order), outputs compared with the page; its quick and heavy tests (criteria 1 start, 2, 5)
 - [x] Step 2 — Lesson 01: `python pendulum.py train` twice (the second keeps the first as `policy.previous.npz`), the two weights compared, `python evaluate.py` on each, figures and durations compared with the page (EQ-10); its heavy tests (criteria 3, 5)
-- [ ] Step 3 — Lesson 02: `python biped.py train --preset walk`, then `python evaluate.py --weights checkpoints/walk.npz --behaviour walk`, compared with the page (EQ-10, duration); its heavy tests (criteria 4, 5)
+- [x] Step 3 — Lesson 02: `python biped.py train --preset walk`, then `python evaluate.py --weights checkpoints/walk.npz --behaviour walk`, compared with the page (EQ-10, duration); its heavy tests (criteria 4, 5)
 - [ ] Step 4 — End: `diff -r` of the reference files of the copy against the repository; every gap noted with its decision (left as it is within EQ-10, a sentence to change with Antoine's agreement, or a bug); criteria proven (criteria 1, 6)
 
 ## Notes / Decisions
@@ -78,4 +78,11 @@ Each step ends with a stop for Antoine's check. Every command runs in the copy, 
   - `python plot.py`: writes `checkpoints/policy.training.png`, as the page says.
   - Tests in the lesson's folder: `python -m pytest`, 121 passed; `python -m pytest -m heavy`, 17 passed (56 s).
   - Not run: `python pendulum.py render` (a window), left to Antoine.
+- Step 3 (2026-12-31), lesson 02, in its folder of the copy, nothing else running.
+  - `python biped.py train --preset walk` (seed 4, 1 024 bipeds, 762 updates, 49 938 432 actions): **437 s** (page: 450 s), about 114 000 actions per second (page: about 111 000), final reward per action 2.911, episodes of 910 actions, noise 0.10; no diverged simulation in the log. It wrote `checkpoints/walk.npz`, `walk.json` and `walk.csv`; the settings saved are those of `policies/walk.json`, all equal.
+  - The weights differ from those of `policies/walk.npz` (largest difference 2.9): on the GPU, two trainings of the biped are never the same (D-050), unlike the pendulum of lesson 01.
+  - `python evaluate.py --weights checkpoints/walk.npz --behaviour walk`: seeds 0 to 9, 10/10, 0.76 m/s, 2.62 steps/s (1.31 of each foot, 0.40 m, 0.38 s), pelvis 0.94, tilt 1.6° (4.8° at most), sliding 0.04 m/s, return 2 356; seeds 100 to 199, 100/100, the same means, feet together 1 %. Goal reached. Against the page (10/10, 100/100, 0.77 m/s, 1.31 per second of 0.39 m in 0.38 s, 90 %, 1.7° and 6.6°, 2 295): speed −1.3 %, successes the same, EQ-10 met. Pelvis 94 % and return 2 356, as both trainings of 2026-12-27 (0.94, 2 358 and 2 354): left as they are (answer 5), the page saying that "the same seed does not give the same robot twice" (*Training*).
+  - `python plot.py --log checkpoints/walk.csv`: writes `checkpoints/walk.training.png`, as the page says.
+  - Tests in the lesson's folder: `python -m pytest`, 412 passed; `python -m pytest -m heavy`, 31 passed (61 s). `MUJOCO_LOG.TXT` (ignored by git) grows during the tests, from the unstable simulations they make on purpose; not a reference file.
+  - Not run: `python biped.py render` (a window), left to Antoine.
 
