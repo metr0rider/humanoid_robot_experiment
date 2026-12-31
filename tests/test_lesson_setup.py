@@ -50,6 +50,17 @@ def section(text: str, heading: str) -> str:
     return "\n".join(lines)
 
 
+def prose_lines(text: str) -> list[str]:
+    """The lines of a Markdown text outside its ``` code blocks."""
+    lines, in_code = [], False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            in_code = not in_code
+        elif not in_code:
+            lines.append(line)
+    return lines
+
+
 def code_lines(text: str) -> list[str]:
     """The lines of the code blocks of a Markdown text, without their comments."""
     lines, in_code = [], False
@@ -108,11 +119,11 @@ def expected_commands(install: str, folder: str, torch: str | None, commands: li
             command = VENV + folder
         elif command.startswith("source ") and command.endswith("/bin/activate"):
             command = f"source {folder}/bin/activate"
-        elif command.startswith("pip install --index-url ") and "torch==" in command:
+        elif "--index-url " in command and "torch==" in command:  # with options too, such as --force-reinstall
             version = torch or re.search(r"torch==(\S+)", command).group(1)
             command = re.sub(r"torch==\S+", f"torch=={version}", command)
             # torch alone, from an index of PyTorch only: no other package can come from it.
-            own_index = rf"pip install --index-url {re.escape(PYTORCH_INDEX)}[\w.]+ torch=={re.escape(version)}"
+            own_index = rf"pip install --index-url {re.escape(PYTORCH_INDEX)}[\w./-]+ torch=={re.escape(version)}"
             command = next((c for c in commands if re.fullmatch(own_index, c)), command)
         expected.append(command)
     return expected
@@ -169,12 +180,16 @@ def setup_problems(lesson: Path, lessons: Path, install: str) -> list[str]:
     for command in commands:
         if command.startswith("pip install -r") and command != own:
             problems.append(f"{lesson.name}: '{SETUP}' installs another file: {command}")
-    # No other pip command: torch from PyPI, or a second index, would slip in
-    # (INSTALL.md, step 4; tests/test_install_guide.py checks the same in the guide).
+    # Only the expected commands: any other line (pip3, uv pip, an export of
+    # PIP_EXTRA_INDEX_URL, another environment...) could bring a package from
+    # elsewhere, such as torch from PyPI or a second index (INSTALL.md, step 4).
     for command in commands:
-        if command.split()[:1] == ["pip"] or command.startswith("python -m pip"):
-            if command not in in_order and not command.startswith("pip install -r"):
-                problems.append(f"{lesson.name}: '{SETUP}' has a pip command that is not expected: {command}")
+        if command not in in_order and command != CHECK and not command.startswith("pip install -r"):
+            problems.append(f"{lesson.name}: '{SETUP}' has a command that is not expected: {command}")
+    # Nor a pip command in the text, in a block of another kind, or indented.
+    for line in prose_lines(text):
+        for found in re.findall(r"(?:uv |python3? -m )?pip3? install[^`\n]*", line):
+            problems.append(f"{lesson.name}: '{SETUP}' gives a pip command outside a code block: {found.strip()}")
     # PyTorch from its index before the packages of the lesson, or pip takes torch from PyPI.
     found = [command for command in in_order if command in commands]
     for before, after in zip(found, found[1:]):
@@ -327,7 +342,7 @@ def test_a_command_unlike_install_is_reported(tmp_path):
     assert setup_problems(lessons / "00-a", lessons, INSTALL_SAMPLE) == [
         "00-a: 'Setup' lacks the command: "
         "pip install --index-url https://download.pytorch.org/whl/cu132 torch==2.15.0",
-        "00-a: 'Setup' has a pip command that is not expected: "
+        "00-a: 'Setup' has a command that is not expected: "
         "pip install --index-url https://download.pytorch.org/whl/cu132 torch==2.14.0"]
 
 
@@ -338,7 +353,7 @@ def test_a_torch_unlike_the_requirements_of_the_lesson_is_reported(tmp_path):
     assert setup_problems(lessons / "00-a", lessons, INSTALL_SAMPLE) == [
         "00-a: 'Setup' lacks the command: "
         "pip install --index-url https://download.pytorch.org/whl/cu132 torch==2.16.0",
-        "00-a: 'Setup' has a pip command that is not expected: "
+        "00-a: 'Setup' has a command that is not expected: "
         "pip install --index-url https://download.pytorch.org/whl/cu132 torch==2.15.0"]
 
 
@@ -366,6 +381,7 @@ def test_a_check_that_is_not_last_is_reported(tmp_path):
     readme = lessons / "00-a" / "README.md"
     readme.write_text(readme.read_text().replace("python check_setup.py\n", "python check_setup.py\npython lesson.py\n"))
     assert setup_problems(lessons / "00-a", lessons, INSTALL_SAMPLE) == [
+        "00-a: 'Setup' has a command that is not expected: python lesson.py",
         "00-a: 'Setup' must end with the check: python check_setup.py"]
 
 
@@ -411,14 +427,14 @@ def setup_with(name: str, old: str, new: str, tmp_path: Path) -> list[str]:
 def test_torch_from_pypi_added_is_reported(tmp_path):
     # torch from PyPI may be built without CUDA (INSTALL.md, step 4).
     assert setup_with("00-a", "python check_setup.py", "pip install torch\npython check_setup.py", tmp_path) == [
-        "00-a: 'Setup' has a pip command that is not expected: pip install torch"]
+        "00-a: 'Setup' has a command that is not expected: pip install torch"]
 
 
 def test_a_second_package_index_is_reported(tmp_path):
     # Two indexes in one command: a package could come from either one.
     extra = "pip install --extra-index-url https://example.org/simple tool==1.0\n"
     assert setup_with("00-a", "python check_setup.py", extra + "python check_setup.py", tmp_path) == [
-        "00-a: 'Setup' has a pip command that is not expected: "
+        "00-a: 'Setup' has a command that is not expected: "
         "pip install --extra-index-url https://example.org/simple tool==1.0"]
 
 
@@ -431,7 +447,7 @@ def test_an_index_outside_pytorch_is_reported(tmp_path):
     assert setup_with("00-a", "https://download.pytorch.org/whl/cu132", "https://example.org/whl", tmp_path) == [
         "00-a: 'Setup' lacks the command: "
         "pip install --index-url https://download.pytorch.org/whl/cu132 torch==2.15.0",
-        "00-a: 'Setup' has a pip command that is not expected: "
+        "00-a: 'Setup' has a command that is not expected: "
         "pip install --index-url https://example.org/whl torch==2.15.0"]
 
 
@@ -443,3 +459,36 @@ def test_a_heading_inside_the_code_does_not_end_the_section(tmp_path):
 def test_a_command_inside_an_html_comment_does_not_count(tmp_path):
     hidden = "<!--\n```bash\npip install torch\n```\n-->\n\n## Concepts"
     assert setup_with("00-a", "## Concepts", hidden, tmp_path) == []
+
+
+def test_a_second_index_given_to_pip_by_the_shell_is_reported(tmp_path):
+    # pip reads PIP_EXTRA_INDEX_URL: the pip install -r after it would use two indexes.
+    extra = "export PIP_EXTRA_INDEX_URL=https://example.org/simple\n"
+    assert setup_with("00-a", "pip install -r", extra + "pip install -r", tmp_path) == [
+        "00-a: 'Setup' has a command that is not expected: export PIP_EXTRA_INDEX_URL=https://example.org/simple"]
+
+
+@pytest.mark.parametrize("command", ["pip3 install torch", "python3 -m pip install torch", "uv pip install torch",
+                                     "python3 -m venv /tmp/other"])
+def test_any_other_command_is_reported(tmp_path, command):
+    assert setup_with("00-a", "python check_setup.py", f"{command}\npython check_setup.py", tmp_path) == [
+        f"00-a: 'Setup' has a command that is not expected: {command}"]
+
+
+@pytest.mark.parametrize("text", ["First run `pip install torch`.", "~~~\npip install torch\n~~~",
+                                  "    pip3 install torch"])
+def test_a_pip_command_outside_a_code_block_is_reported(tmp_path, text):
+    found = re.search(r"pip3? install torch", text).group(0)
+    assert setup_with("00-a", "## Concepts", f"{text}\n\n## Concepts", tmp_path) == [
+        f"00-a: 'Setup' gives a pip command outside a code block: {found}"]
+
+
+def test_the_torch_command_of_install_with_options_is_found(tmp_path):
+    # INSTALL.md may one day reinstall torch: the lessons, frozen, keep their command.
+    install = INSTALL_SAMPLE.replace("pip install --index-url", "pip install --force-reinstall --index-url")
+    lessons = make_lessons(tmp_path, {"00-a": "2.5.4"}, {"00-a": OWN})
+    assert setup_problems(lessons / "00-a", lessons, install) == []
+
+
+def test_an_index_of_pytorch_in_a_subfolder_is_accepted(tmp_path):
+    assert setup_with("00-a", "whl/cu132", "whl/nightly/cu132", tmp_path) == []

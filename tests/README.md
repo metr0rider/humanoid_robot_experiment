@@ -237,9 +237,11 @@ files.
   the same packages and another one for a lesson with its own environment; and
   the version of torch, that of its own `requirements-jetson.txt`, alone, from
   an index of PyTorch (that of `INSTALL.md` or another one), so that a later
-  lesson can need another torch without changing a frozen one. No other `pip`
-  command is allowed: torch from PyPI, or a second index, would be a risk
-  (`test_install_guide.py` checks the same in the guide). Comments
+  lesson can need another torch without changing a frozen one. The code of the
+  section holds these commands only, and no `pip install` is written outside
+  it: any other line (`pip3`, `uv pip`, an `export PIP_EXTRA_INDEX_URL`,
+  another environment) could bring torch from PyPI or a second index, the risk
+  that `test_install_guide.py` checks in the guide. Comments
   `<!-- … -->` are left out, and a line `## …` in a code block does not end the
   section.
   **Why**: the section repeats commands of
@@ -260,7 +262,10 @@ files.
   requirements file (a message, not a crash); `INSTALL.md` without its step 4;
   torch from PyPI added; a second index; another index of PyTorch, accepted;
   an index outside PyTorch; a `## …` inside the code; a command inside a
-  comment.
+  comment; an `export PIP_EXTRA_INDEX_URL`; `pip3`, `python3 -m pip`,
+  `uv pip` or a second environment; a `pip install` in the text, in a `~~~`
+  block or indented; the torch command of `INSTALL.md` with
+  `--force-reinstall`, and an index of PyTorch in a subfolder, accepted.
 
 ## `test_lessons_run.py`
 

@@ -18,7 +18,7 @@ the same versions; comments do not count) or "Its own environment". Then the
 commands, in this order, as in lesson 00: the virtual environment and PyTorch
 from its index, copied from INSTALL.md (steps 3 and 4), then
 "pip install -r lessons/NN-name/requirements-jetson.txt", and
-"python check_setup.py" last, and no other pip command. The torch of the
+"python check_setup.py" last, and no other command (none outside the block). The torch of the
 command is that of requirements-jetson.txt, alone, from an index of PyTorch
 (https://download.pytorch.org/whl/...). With its own environment, make it in its own folder,
 such as ~/venvs/humanoid-NN; with the same environment, in the same folder as
