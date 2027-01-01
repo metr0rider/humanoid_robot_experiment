@@ -36,7 +36,7 @@ What you should see (your numbers can be slightly different):
 A **virtual environment** is a private folder of Python packages for one project. It keeps this tutorial's exact versions apart from the rest of your system, and you can delete it at any time without breaking anything.
 
 ```bash
-git clone --branch v0.1 https://github.com/metr0rider/humanoid_robot_experiment.git
+git clone --branch v1.0 https://github.com/metr0rider/humanoid_robot_experiment.git
 cd humanoid_robot_experiment
 
 python3 -m venv ~/venvs/humanoid
@@ -44,7 +44,7 @@ source ~/venvs/humanoid/bin/activate
 python -m pip install --upgrade pip
 ```
 
-`--branch v0.1` takes the latest published version, the one this guide was written for; without it, you would get the work in progress. Git then prints a long note about a "detached HEAD": this is expected, you are looking at a fixed version.
+`--branch v1.0` takes the latest published version, the one this guide was written for; without it, you would get the work in progress. Git then prints a long note about a "detached HEAD": this is expected, you are looking at a fixed version.
 
 After `source …/activate`, your prompt starts with `(humanoid)`: from now on, `python` and `pip` are the ones of the environment. **Activate it again in every new terminal** before running the tutorial.
 
@@ -105,6 +105,8 @@ pip install -r lessons/00-mujoco-warp-pytorch-basics/requirements-jetson.txt
 ```
 
 Its `torch==2.15.0` line is already satisfied by the build of step 4 and changes nothing.
+
+**A known vulnerability, checked**: the lessons pin Pillow 13.0.0, which has a known vulnerability with no fixed version yet on 2027-01-01 (`CVE-2026-137940`: Pillow's `ImageMath` can crash on a crafted 32-bit TIFF image). The tutorial is not affected: it never uses `ImageMath` and never opens an image from elsewhere, it only writes the GIFs and PNGs of its own robots. A vulnerability scanner (`pip-audit`, Dependabot) will still report it; the lessons will move to a fixed version once there is one.
 
 **Alternative**: if you use [uv](https://docs.astral.sh/uv/), `uv venv` and `uv pip install …` with the same options, package names and versions do the same job, faster.
 

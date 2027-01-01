@@ -8,7 +8,11 @@
 - <Title> — see `documentation/features/<name>.md`
   - [ ] Step 1 — …
 -->
-
+- `v1.0` delivery (`/kit:livrer`), the repository becomes public (D-032) — see `documentation/features/livraison-v1.0.md`
+  - [x] Check: checks, tests, audit (pillow, D-054), two independent reviews; the bug they found fixed
+  - [x] Delivery commit: `INSTALL.md` and the README on `v1.0`, the Pillow sentence of D-054, `CHANGELOG.md`, milestone 3 ✅
+  - [ ] By Antoine: the advisory of Pillow, `.githooks/`, the settings of GitHub; tag `v1.0`, Release, repository public
+  - [ ] The clone command of the guide tried without a GitHub account
 
 ## 🐛 Open bugs (Bugs ouverts)
 
@@ -24,7 +28,6 @@
 
 ### Milestone 3 — Lessons 01 and 02 (first version)
 - [x] Review of lessons 00, 01 and 02 by people outside the project, before they are frozen (cadrage, "Readable lessons", confirmed on 2026-12-17); done by Antoine: the review is good (2027-01-01) — milestone: 3
-- [ ] `v1.0` delivery (`/kit:livrer`), lessons frozen; the repository becomes public (D-032): new security audit just before (pillow 13.0.0 kept with `CVE-2026-137940`, risk accepted on 2026-12-31, D-054: read the advisory itself; take a fixed version if one exists, otherwise one sentence in `INSTALL.md` says why the tutorial is not affected), then the clone command of the guide tried without a GitHub account; `--branch v0.1` of `INSTALL.md` (step 3) moved to `v1.0`, since `v0.1` has neither lesson 01 nor lesson 02, which the section *Setup* sends to — depends on: the outside review (done) — milestone: 3
 
 ### Milestone 4 — x86 PCs (`v1.1`, after the opening)
 - [ ] x86 compatibility (PC Ryzen 7 7700X + RTX 4070 Ti): installation, `check_setup.py`, evaluation and short training of each lesson, x86/WSL2 guide — EQ-11 — milestone: 4 — D-018, D-034

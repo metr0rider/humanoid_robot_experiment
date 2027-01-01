@@ -6,7 +6,7 @@ A step-by-step tutorial, written as I learn, on how to train a robot in simulati
 
 *The pendulum of lesson 00, simulated and drawn with MuJoCo.*
 
-> **Status**: work in progress. The installation guide and lessons 00, 01 and 02 are available. The latest published version is [`v0.1`](https://github.com/metr0rider/humanoid_robot_experiment/releases/tag/v0.1), the one the installation guide installs; [`CHANGELOG.md`](CHANGELOG.md) says what each version brings. The `main` branch holds the work in progress.
+> **Status**: first version. The installation guide and lessons 00, 01 and 02 are available, on an NVIDIA Jetson. The latest published version is [`v1.0`](https://github.com/metr0rider/humanoid_robot_experiment/releases/tag/v1.0), the one the installation guide installs; [`CHANGELOG.md`](CHANGELOG.md) says what each version brings. The `main` branch holds the work in progress.
 
 ## Lessons
 
