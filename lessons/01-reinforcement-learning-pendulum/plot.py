@@ -82,6 +82,7 @@ def draw_training(log: Path, out: Path) -> None:
     axes[-1].set_xlabel(names[0])
     axes[0].set_title(f"Training: {log.name}")
     try:
+        out.parent.mkdir(parents=True, exist_ok=True)  # checkpoints/, before any training
         figure.savefig(out, dpi=100)
     except OSError as error:
         sys.exit(f"Could not write the picture {out}: {error}")

@@ -1,5 +1,9 @@
 """The commands given to the reader never write into the reference files of a lesson.
 
+Nor do they use a file outside the lesson (D-009): a lesson uses only the files
+of its own folder, and without --out the scripts write their results next to
+the weights they read, so weights taken elsewhere would also receive outputs.
+
 rules.md: "A command given in a lesson page never writes into the reference
 files of the lesson (results/, policies/, policy.npz) […]: its output goes into
 checkpoints/". A reader who runs such a command with other versions of
@@ -36,9 +40,18 @@ def commands(text: str) -> list[str]:
 
 
 def option(command: str, name: str) -> str | None:
-    """The value of an option of a command ("--out x.png" → "x.png"), or None."""
+    """The value of an option of a command ("--out x.png" → "x.png"), or None; "./x" is "x"."""
     found = re.search(rf"(?:^| ){name}[ =](\S+)", command)
-    return found.group(1) if found else None
+    return found.group(1).removeprefix("./") if found else None
+
+
+def outside_the_lesson(command: str) -> str | None:
+    """A path of the command that leaves the folder of the lesson ("../…" or "/…"), or None."""
+    for word in command.split()[2:]:  # after "python <script>.py"
+        path = word.split("=", 1)[-1]  # --weights=x as --weights x
+        if path.startswith(("../", "/")) or "/../" in path:
+            return path
+    return None
 
 
 def writes_into_reference(command: str) -> str | None:
@@ -61,6 +74,9 @@ def command_problems(name: str, files: dict[str, str]) -> list[str]:
             reason = writes_into_reference(command)
             if reason:
                 problems.append(f"{name}/{file}: `{command}` writes into a reference file ({reason})")
+            elsewhere = outside_the_lesson(command)
+            if elsewhere:
+                problems.append(f"{name}/{file}: `{command}` uses a file outside its lesson ({elsewhere})")
     return problems
 
 
@@ -83,7 +99,7 @@ def test_the_lessons_give_no_command_that_writes_into_their_reference_files():
 def test_the_check_reads_the_lessons():
     # Without lessons, or without commands in them, the test above would pass for nothing.
     checked = [lesson for lesson in lesson_folders(LESSONS) if lesson.name not in EXCEPTIONS]
-    assert checked and all(commands((lesson / "README.md").read_text()) for lesson in checked)
+    assert checked and all(commands((lesson / "README.md").read_text(encoding="utf-8")) for lesson in checked)
     assert LESSONS.is_dir()
 
 
@@ -95,6 +111,10 @@ def test_the_check_reads_the_lessons():
     ("```bash\npython biped.py train --preset walk \\\n    --out policies/walk.npz\n```", "--out policies/walk.npz"),
     ("`python pendulum.py train --out policy.npz`", "--out policy.npz"),
     ("`python3 plot.py --out=results/x.png`", "--out results/x.png"),
+    ("`python plot.py --out ./results/x.png`", "--out results/x.png"),
+    ("`python make_gif.py --weights ../../documentation/glide/seed1.npz`", "outside its lesson (../../documentation"),
+    ("`python evaluate.py --weights=/home/me/walk.npz`", "outside its lesson (/home/me/walk.npz)"),
+    ("`python plot.py --log results/../../02-biped-walking/walk.csv --out checkpoints/x.png`", "outside its lesson"),
 ])
 def test_a_command_that_writes_into_a_reference_file_is_reported(text, reason):
     problems = command_problems("01-sample", {"README.md": text})

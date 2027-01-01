@@ -221,17 +221,25 @@ These tests only read text files.
   writes into `results/`, `policies/` or `policy.npz`: neither with `--out`,
   nor with `plot.py --log results/…` without `--out`, since `plot.py` draws
   next to the log it reads. Lesson 00 is left out, the exception of
-  `rules.md`. Each lesson is checked alone, never against another one.
+  `rules.md`. Nor does a command use a file outside its lesson (`../…` or
+  `/…`, D-009): without `--out`, the scripts write next to the weights they
+  read. Each lesson is checked alone, never against another one.
   **Why**: a reader who runs such a command with other versions of matplotlib
   or Pillow would change the pictures of a frozen lesson (found at the
   delivery check of `v1.0`, eight commands in lessons 01 and 02).
 - **`test_the_check_reads_the_lessons`**: the lessons are found and their
   pages hold commands, so that the test above does not pass for nothing.
-- Bad samples: `--out results/…`, `--out policies/…`, `--out policy.npz`,
-  `--out=…`, `python3`, a command in a message of a script, a command cut by
-  `\` over two lines, `plot.py --log results/…` alone; and good ones: `--out
-  checkpoints/…`, `--weights policies/…`, a file of `results/` named in the
-  text.
+- Bad samples: `--out results/…`, `--out ./results/…`, `--out policies/…`,
+  `--out policy.npz`, `--out=…`, `python3`, a command in a message of a
+  script, a command cut by `\` over two lines, `plot.py --log results/…`
+  alone, weights in `../../documentation/` or at an absolute path, a path
+  through `/../`; and good ones: `--out checkpoints/…`, `--weights
+  policies/…`, a file of `results/` named in the text.
+- **Not checked**: that a command succeeds (it is only read, not run: a
+  command that fails is found by running it, in a copy of the lesson without
+  `checkpoints/`, each command alone); a command cut between two Python
+  strings (`"python plot.py " "--out …"`), which is why the messages of the
+  scripts keep each command in one string.
 
 ## `test_lesson_results.py`
 

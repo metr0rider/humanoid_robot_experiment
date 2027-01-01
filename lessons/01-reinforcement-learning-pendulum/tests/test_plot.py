@@ -92,7 +92,14 @@ def test_the_picture_must_be_a_png_file(command, tmp_path):
     assert not (tmp_path / "policy.npz").exists()
 
 
+def test_the_picture_goes_into_a_folder_that_does_not_exist_yet(command, tmp_path):
+    # As the page gives it, from a fresh clone, without checkpoints/: --out checkpoints/training.png.
+    log = write_log(tmp_path / "training.csv", (65536, 0.29, 0.61))
+    command("--log", str(log), "--out", str(tmp_path / "checkpoints" / "training.png"))
+    assert is_a_picture(tmp_path / "checkpoints" / "training.png")
+
+
 def test_a_picture_that_cannot_be_written_gives_a_clear_message(command, tmp_path):
     write_log(tmp_path / "policy.csv", (65536, 0.29, 0.61))
     with pytest.raises(SystemExit, match="Could not write the picture"):
-        command("--out", str(tmp_path / "no-such-folder" / "curve.png"))
+        command("--out", str(tmp_path / "policy.csv" / "curve.png"))  # a file where a folder should be
