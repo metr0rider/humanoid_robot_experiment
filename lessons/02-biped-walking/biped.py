@@ -71,7 +71,8 @@ def find_weights(chosen: Path | None = None) -> Path:
         print(f"You have not trained yet: the weights of the lesson are used, policies/{LESSON_WALK.name} "
               "(the walk). Another behaviour: --weights policies/run.npz (stand, limp, walk, run, fall)")
         return LESSON_WALK
-    sys.exit("There are no weights yet. Train the biped first (about 6 minutes): python biped.py train")
+    sys.exit("There are no weights yet. Train the walk of the lesson first (about 7.5 minutes): "
+             "python biped.py train --preset walk")
 
 
 def output_file(weights: Path, suffix: str) -> Path:
@@ -600,7 +601,8 @@ START_HELP = {
 }
 
 EXAMPLES = """examples:
-  python biped.py train                                  the training of the lesson
+  python biped.py train --preset walk                    the training of the walk of the lesson
+  python biped.py train                                  the default reward: it pays the speed
   python biped.py train --seed 2 --learning-rate 0.001   another seed, another setting
   python biped.py train --num-envs 256                   for a GPU with little memory; slower
   python biped.py train --order-cost 0 --fall-steps 5    another reward, another fall

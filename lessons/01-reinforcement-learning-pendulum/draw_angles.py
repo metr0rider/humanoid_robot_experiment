@@ -1,7 +1,7 @@
 """Draw the pendulum at three angles, with what the agent observes there (PNG).
 
     python draw_angles.py                            writes checkpoints/angles.png
-    python draw_angles.py --out results/angles.png   the picture of the lesson
+                                                     (the picture of the lesson is results/angles.png)
 
 Three pictures drawn by MuJoCo, side by side: hanging (0 degrees), horizontal
 (90 degrees) and upright (180 degrees), each with its sine, its cosine and the

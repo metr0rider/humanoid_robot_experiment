@@ -1,7 +1,8 @@
 """Draw the learning curve of a training into a picture (PNG).
 
     python plot.py                                  your training: checkpoints/policy.csv
-    python plot.py --log results/training.csv       the training of the lesson
+    python plot.py --log results/training.csv --out checkpoints/training.png
+                                                    the training of the lesson
 
 Two curves, against the number of actions already learned from: the mean
 reward per action, and the noise of the actions (how much the policy still
@@ -99,7 +100,8 @@ def main() -> None:
     log = args.log or TRAINED.with_suffix(".csv")
     if not log.is_file():
         sys.exit(f"Log not found: {log}. Train the pendulum first: python pendulum.py train; "
-                 f"or draw the training of the lesson: python plot.py --log results/training.csv")
+                 "or draw the training of the lesson: "
+                 "python plot.py --log results/training.csv --out checkpoints/training.png")
     draw_training(log, args.out or log.with_suffix(".training.png"))
 
 

@@ -477,7 +477,7 @@ The rules of the exercise are in [`pendulum_env.py`](pendulum_env.py). Its class
 
 ![Three pictures of the pendulum drawn by MuJoCo. Left, hanging, 0 degrees: sine 0, cosine 1. Middle, horizontal with the ball on the left, 90 degrees: sine 1, cosine 0. Right, upright, 180 degrees: sine 0, cosine −1. The speed divided by 8 is 0 in the three, at rest](results/angles.png)
 
-The angle is 0 when the pendulum hangs down, 90 degrees (π/2 rad) when the ball is horizontal, on the left of the pictures, and 180 degrees (π rad) when it is upright. Since the pendulum can make full turns, the angle keeps growing as it turns: 360 degrees is hanging again. The picture is drawn by `python draw_angles.py --out results/angles.png`.
+The angle is 0 when the pendulum hangs down, 90 degrees (π/2 rad) when the ball is horizontal, on the left of the pictures, and 180 degrees (π rad) when it is upright. Since the pendulum can make full turns, the angle keeps growing as it turns: 360 degrees is hanging again. The picture is drawn by `python draw_angles.py`, into `checkpoints/angles.png` (the one of this page is `results/angles.png`).
 
 **Observation**: three numbers, the sine and the cosine of the angle, and the speed divided by 8 rad/s. The angle is not given as it is: 3.13 and −3.13 rad are almost the same position, upright, but two very different numbers, while their sines and cosines are almost the same. Dividing the speed keeps it close to [−1, 1], like the sine and the cosine: a pendulum falling from the top reaches about 9 rad/s. Neural networks learn better from such numbers.
 
@@ -557,7 +557,7 @@ Nobody showed this movement to the pendulum: it found it by itself. One thing he
 
 ![Animation of the trained pendulum: hanging at first, it swings left and right, higher each time, then stops upright and stays there](results/swing_up.gif)
 
-The animation is drawn by `python make_gif.py --weights policy.npz --out results/swing_up.gif`.
+The animation is drawn by `python make_gif.py --weights policy.npz`, into `checkpoints/swing_up.gif` (the one of this page is `results/swing_up.gif`).
 
 **The measure.** `python evaluate.py` runs the protocol of *The environment*, with the weights given in this folder and without noise:
 
@@ -570,7 +570,7 @@ The goal set before the first training, 10 out of 10 then at least 95 out of 100
 
 **Compared with what.** Without learning, nothing works: with the motor at rest, or with the networks as they are before the training, the pendulum never gets upright (0 out of 10, 0 out of 100, `python evaluate.py --baseline rest` and `--baseline untrained`). A controller written by hand, which gives energy to the pendulum and then holds it, needs 3.8 s on average and 5.14 s at most on 100 starts of the same kind: the networks found by themselves a movement about as fast. Two other trainings, seeds 2 and 3, also reached 100 out of 100, upright after 3.83 and 3.76 s on average.
 
-**The learning curve.** It is drawn from the log of the training by `python plot.py`, which reads your own log, `checkpoints/policy.csv`; the picture of the lesson was made with `python plot.py --log results/training.csv --out results/training.png`:
+**The learning curve.** It is drawn from the log of the training by `python plot.py`, which reads your own log, `checkpoints/policy.csv`; the picture of the lesson is drawn from its log with `python plot.py --log results/training.csv --out checkpoints/training.png` (the one of this page is `results/training.png`):
 
 ![Two curves against the number of actions, from 0 to 20 million. Top, the mean reward per action: 0.29 at the start, it climbs slowly to 0.40 at 3.3 million, faster to about 0.63 at 5 million, then jumps above 0.85 near 7.8 million and stays close to 0.9 until the end. Bottom, the noise of the actions: it falls from 0.61 to 0.16, with a small rise near 3.5 million](results/training.png)
 

@@ -83,6 +83,13 @@ def test_the_training_is_drawn_next_to_its_log(command, tmp_path, capsys):
     assert is_a_picture(tmp_path / "mine.png")
 
 
+def test_the_picture_goes_into_a_folder_that_does_not_exist_yet(command, tmp_path):
+    # As the page gives it, from a copy of the lesson without checkpoints/: --out checkpoints/walk.training.png.
+    log = write_log(tmp_path / "walk.csv", (65536, 0.5, 30, 10))
+    command("--log", str(log), "--out", str(tmp_path / "checkpoints" / "walk.training.png"))
+    assert is_a_picture(tmp_path / "checkpoints" / "walk.training.png")
+
+
 @pytest.mark.parametrize("content, message", [
     ("", "is not a log of python biped.py train"),
     ("update,steps\n1,2\n", "is not a log of python biped.py train"),

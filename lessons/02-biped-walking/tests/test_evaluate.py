@@ -495,7 +495,7 @@ def test_without_weights_the_command_says_to_train(command, monkeypatch, tmp_pat
 
     monkeypatch.setattr(biped, "TRAINED", tmp_path / "policy.npz")
     monkeypatch.setattr(biped, "LESSON_WALK", tmp_path / "policies" / "walk.npz")  # the lesson's removed too
-    with pytest.raises(SystemExit, match="Train the biped first"):
+    with pytest.raises(SystemExit, match="Train the walk of the lesson first.*--preset walk"):
         command()
 
 

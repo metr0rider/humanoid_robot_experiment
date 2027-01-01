@@ -174,6 +174,7 @@ def draw_episode(path: Path, seed: int, seconds: float, out: Path) -> None:
 def save(figure, out: Path) -> None:
     """Write the picture, or stop with a clear message."""
     try:
+        out.parent.mkdir(parents=True, exist_ok=True)  # checkpoints/, before any training
         figure.savefig(out, dpi=100)
     except OSError as error:
         sys.exit(f"Could not write the picture {out}: {error}")
@@ -210,15 +211,14 @@ def main() -> None:
             sys.exit(f"Log not found: {log}. Train the biped first: python biped.py train; "
                      "after a training with a preset, give its log, such as after --preset walk: "
                      "python plot.py --log checkpoints/walk.csv; "
-                     "or draw the training of the walk of the lesson: python plot.py --log results/walk.csv")
+                     "or draw the training of the walk of the lesson: "
+                     "python plot.py --log results/walk.csv --out checkpoints/walk.training.png")
         draw_training(log, args.out or log.with_suffix(".training.png"))
     else:
         if args.log is not None:
             parser.error("--log goes with the training, not with --episode")
         path = find_weights(args.weights)
         out = args.out or output_file(path, f".episode{args.episode}.png")
-        if args.out is None:
-            out.parent.mkdir(parents=True, exist_ok=True)  # checkpoints/, before any training
         draw_episode(path, args.episode, args.seconds, out)
 
 

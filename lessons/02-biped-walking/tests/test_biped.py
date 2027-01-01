@@ -78,6 +78,12 @@ def test_without_a_command_the_help_is_shown(run, capsys, tmp_path):
     assert "Training" not in shown
 
 
+def test_the_help_gives_the_command_of_the_walk_of_the_lesson():
+    # Without --preset, train pays the speed: a robot that hurries forward on one leg (the page, Training).
+    lines = [line.split() for line in biped.EXAMPLES.splitlines() if "of the lesson" in line]
+    assert lines and all(line[:5] == ["python", "biped.py", "train", "--preset", "walk"] for line in lines)
+
+
 def test_the_help_explains_every_option(run, capsys):
     with pytest.raises(SystemExit) as stop:
         run("-h")
@@ -676,7 +682,7 @@ def test_render_without_weights_gives_a_clear_message(run, monkeypatch, tmp_path
     monkeypatch.setenv("DISPLAY", ":0")
     monkeypatch.setattr(biped, "TRAINED", tmp_path / "none.npz")
     monkeypatch.setattr(biped, "LESSON_WALK", tmp_path / "policies" / "walk.npz")  # the lesson's removed too
-    with pytest.raises(SystemExit, match="There are no weights yet.*python biped.py train"):
+    with pytest.raises(SystemExit, match="There are no weights yet.*python biped.py train --preset walk"):
         run("render")
     assert biped.find_weights(tmp_path / "other.npz") == tmp_path / "other.npz"
 

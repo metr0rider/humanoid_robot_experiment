@@ -18,6 +18,16 @@
   - Likely files:
   - Plan: 1. … 2. …
 -->
+- [ ] 🐛 Commands of lessons 01 and 02 write into `results/`; `biped.py -h` names the wrong training — found on 2027-01-01 (`/kit:livrer` v1.0) — priority: high (blocks `v1.0`)
+  - Symptom: reproduced in a copy without `checkpoints/`: `draw_angles.py --out results/angles.png`, `make_gif.py --out results/swing_up.gif`, `plot.py --log results/training.csv --out results/training.png` (lesson 01) and `plot.py --log results/walk.csv` (lesson 02) write into `results/` (same bytes with these versions); the messages of both `plot.py` give the same commands; `biped.py -h` and its message without weights call `train` without preset "the training of the lesson"; in lesson 02, `plot.py --out checkpoints/…` fails when `checkpoints/` is missing
+  - Likely files: `lessons/01-…/README.md`, `lessons/01-…/plot.py`, `lessons/02-…/README.md`, `lessons/02-…/plot.py`, `lessons/02-…/biped.py`; a new root test
+  - With it (Antoine, 2027-01-01): the weights of `glide/seed1` copied into lesson 02 (D-009), the machine paths of `features/choix-pile/results/`, three glossary terms (Probability ratio, Collection, Update; "judge" is only the name of a step), the tree of `lessons/README.md`, Q4 closed
+  - Cause: the rule on the outputs of the commands was written on 2026-12-30, with lesson 02; the text of lesson 01 (2026-12-27) was never checked against it, and `plot.py` draws next to the log it reads when `--out` is not given; no test read the commands of the pages.
+  - Plan (validated by Antoine on 2027-01-01):
+    - [x] 1. Failing tests: `tests/test_lesson_commands.py` (8 commands found, in the pages and the script messages of lessons 01 and 02); in lesson 02, `plot.py --out` into a missing folder, and the help and message of `biped.py` naming `--preset walk`
+    - [x] 2. The fixes: commands into `checkpoints/`, where the pictures of the pages come from said in words; `plot.py` of lesson 02 makes the folder of `--out`; `biped.py`; `rules.md`; each command run again in a copy without `checkpoints/`
+    - [ ] 3. The weights of `glide/seed1` copied into lesson 02 (`failures/foot-behind.npz` and `.json`), the command of the page checked to give the same picture and GIF
+    - [ ] 4. The paths of `choix-pile/results/`, `lessons/README.md`, Q4, the glossary
 
 ## 🔵 Backlog (prioritized)
 

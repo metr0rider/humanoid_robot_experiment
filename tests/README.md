@@ -211,6 +211,28 @@ comparisons are here because a lesson reads nothing outside its own folder.
   networks, the code must be the same: a correction made in one copy has to be
   made in the other.
 
+## `test_lesson_commands.py`
+
+These tests only read text files.
+
+- **`test_the_lessons_give_no_command_that_writes_into_their_reference_files`**:
+  in the page (`README.md`) and the scripts (`*.py`, whose messages and help
+  also give commands) of every lesson from 01 on, no command `python ….py`
+  writes into `results/`, `policies/` or `policy.npz`: neither with `--out`,
+  nor with `plot.py --log results/…` without `--out`, since `plot.py` draws
+  next to the log it reads. Lesson 00 is left out, the exception of
+  `rules.md`. Each lesson is checked alone, never against another one.
+  **Why**: a reader who runs such a command with other versions of matplotlib
+  or Pillow would change the pictures of a frozen lesson (found at the
+  delivery check of `v1.0`, eight commands in lessons 01 and 02).
+- **`test_the_check_reads_the_lessons`**: the lessons are found and their
+  pages hold commands, so that the test above does not pass for nothing.
+- Bad samples: `--out results/…`, `--out policies/…`, `--out policy.npz`,
+  `--out=…`, `python3`, a command in a message of a script, a command cut by
+  `\` over two lines, `plot.py --log results/…` alone; and good ones: `--out
+  checkpoints/…`, `--weights policies/…`, a file of `results/` named in the
+  text.
+
 ## `test_lesson_results.py`
 
 - **`test_the_tries_kept_for_the_lesson_still_read`**: the settings files of

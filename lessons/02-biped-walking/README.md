@@ -429,7 +429,7 @@ A GIF shows a gait; a still picture of one episode shows it in numbers. `python 
 
 The feet take turns: one is lifted 15 to 19 cm while the other stays on the ground, and the pelvis drops a little at each step. The same pictures, for the failed tries, are in *What went wrong*.
 
-**The learning curve**, drawn by `python plot.py --log results/walk.csv` from the log of the training of the walk of this folder (without `--log`, `plot.py` draws your own training):
+**The learning curve**, drawn by `python plot.py --log results/walk.csv --out checkpoints/walk.training.png` from the log of the training of the walk of this folder (the one of this page is `results/walk.training.png`; without `--log`, `plot.py` draws your own training):
 
 ![Three curves against the number of actions, from 0 to 50 million. Top, the mean reward per action: −0.2 at the start, it rises to 0.5 at 2 million, dips a little, rises fast from 4 million on, reaches 2.4 at 10 million and ends close to 2.8. Middle, the length of the episodes: under 2 seconds until 2.5 million, 7 to 8 seconds between 3 and 5 million, 16 seconds from about 8 million on. Bottom, the share of the episodes ended by a fall: 100 % until 2.6 million, down to 60 %, back to about 85 % between 3.5 and 5 million, then down to almost 0 after 10 million](results/walk.training.png)
 
@@ -496,7 +496,7 @@ python biped.py train -h                                  # all the options
 
 The page above gives the settings that work. They were found in 45 trainings, kept with their weights, logs and measures in the [gallery](../../documentation/features/galerie-comportements.md) of this project; its files are in [this folder](../../documentation/features/galerie-comportements/). Most of them failed, and nearly every failure is a robot that found a cheaper way to earn the points. Five of them are told here: each one explains a term of the reward, or a number of the definition of a walk.
 
-Each picture is drawn by `plot.py --episode`, as the one of the walk in *Results*: the weights of each try are in the gallery. Under each picture, a GIF made by `make_gif.py --seconds 3` from the same weights shows the same episode, the same 3 seconds: episode 0 in native MuJoCo is the same at each run. To make the first GIF and its picture, from this folder, into `checkpoints/` (`make_gif.py` makes the folder if it is missing; those of this page are in `results/`):
+Each picture is drawn by `plot.py --episode`, as the one of the walk in *Results*: the weights of each try are in the gallery. Under each picture, a GIF made by `make_gif.py --seconds 3` from the same weights shows the same episode, the same 3 seconds: episode 0 in native MuJoCo is the same at each run. To make the first GIF and its picture, from this folder, into `checkpoints/` (both make the folder if it is missing; those of this page are in `results/`):
 
 ```bash
 python make_gif.py --seconds 3 --out checkpoints/foot-behind.gif \
