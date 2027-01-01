@@ -8,11 +8,6 @@
 - <Title> — see `documentation/features/<name>.md`
   - [ ] Step 1 — …
 -->
-- `v1.0` delivery (`/kit:livrer`), the repository becomes public (D-032) — see `documentation/features/livraison-v1.0.md`
-  - [x] Check: checks, tests, audit (pillow, D-054), two independent reviews; the bug they found fixed
-  - [x] Delivery commit: `INSTALL.md` and the README on `v1.0`, the Pillow sentence of D-054, `CHANGELOG.md`, milestone 3 ✅
-  - [ ] By Antoine: the advisory of Pillow, `.githooks/`, the settings of GitHub; tag `v1.0`, Release, repository public
-  - [ ] The clone command of the guide tried without a GitHub account
 
 ## 🐛 Open bugs (Bugs ouverts)
 
@@ -46,7 +41,6 @@
 
 | Date | Task |
 |---|---|
-| 2026-12-19 | Evaluation of the biped: protocol RM-03 in MuJoCo Warp in 10 s, every measure of the walk (steps of each foot), `--native`, `--compare`, curves and GIF without a screen (D-043) |
 | 2026-12-22 | Gallery of behaviours of lesson 02: fall, stand, limp, walk, run, each from a named preset, judged by `evaluate.py --behaviour` (D-045, D-046) |
 | 2026-12-22 | JAX training of the biped moved from `scripts/` to `jax-examples/biped/`, with its policy; `scripts/` removed (D-047) |
 | 2026-12-23 | Optional section *References* in the lesson template, `lessons/README.md` and the structure test, at the end of a lesson (RM-01, D-049) |
@@ -56,3 +50,4 @@
 | 2026-12-31 | Check on the Jetson (EF-07, EQ-10): lessons 00, 01 and 02 run again as a reader would, in a clean copy; lesson 01 gives its weights to the bit, the walk of lesson 02 within EQ-10; lesson 00 keeps its outputs in `results/` (exception), its example of Stable-Baselines3 completed |
 | 2026-12-31 | Pinned versions checked (EQ-03): a new environment made with the commands of *Setup* runs the three lessons; their lock files made again there (Pygments 2.21.1); audit: `CVE-2026-137940` of pillow 13.0.0, no fix, risk accepted (D-054) |
 | 2027-01-01 | 🐛 Fixed: the commands of lessons 01 and 02 write into `checkpoints/`, not `results/`; `biped.py -h` names `--preset walk`; the first failure of lesson 02 given in its `policies/`; `tests/test_lesson_commands.py` |
+| 2027-01-01 | Delivery `v1.0`: end of milestone 3, lessons 01 and 02 published, the repository public (D-032) |

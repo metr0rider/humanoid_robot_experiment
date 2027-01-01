@@ -1,6 +1,6 @@
 # Delivery: v1.0
 
-**Status**: ✅ Ready on 2027-01-01, once the delivery commit is made; to be published by Antoine (see Publication)
+**Status**: ✅ Published on 2027-01-01 by Antoine (see Publication)
 **Milestone**: 3 — Lessons 01 and 02 published — first version
 **Requirements covered**: EF-04, EF-05, EF-06, EF-07, EF-10 (lesson); EQ-03, EQ-10, EQ-12, EQ-13; RM-02 (the lessons frozen from now on)
 
@@ -48,11 +48,13 @@ Two reviews of everything since `v0.1`: what the public will see (the whole git 
 
 ## Publication
 
-To be done by Antoine, in this order, once the delivery commit is pushed (the assistant does not push, tag or change the visibility):
+Done by Antoine on 2027-01-01, in this order (the assistant does not push, tag or change the visibility):
 
 1. Read the advisory `GHSA-rr9w-vmjp-9cg9`; reread `.githooks/`; look at the settings of the repository on GitHub.
 2. Tag and release: `git tag -a v1.0 -m "v1.0: lessons 01 and 02, first version"`, `git push origin v1.0`, then the GitHub Release `v1.0` with the entry of `CHANGELOG.md`.
 3. Make the repository public.
 4. Check, without a GitHub account: the clone command of `INSTALL.md` (step 3) and the link of the README to the release.
+
+Result (2027-01-01): the advisory read, `.githooks/` reread and the settings of GitHub looked at (issues, pull requests, Actions, secrets, collaborators, keys, webhooks: all empty); the tag `v1.0` on the delivery commit `428f500`, the Release `v1.0` made in the browser with the entry of `CHANGELOG.md` (`gh` is not installed), the repository made public. The clone command of `INSTALL.md`, run without a GitHub account (`GIT_TERMINAL_PROMPT=0`, no credential helper), cloned `428f500` with no password asked; the clone has the same files as the repository. Antoine chose to protect nothing more than GitHub does by default: only collaborators can push, and there are none.
 
 Rollback: delete the release and go back to `v0.1`. Once the repository is public, it can be made private again, but what was read or copied stays public.
