@@ -392,7 +392,7 @@ Without `--preset`, `python biped.py train` trains with the default reward, the 
 
 During the training, a line every 10 updates shows the progress: the number of actions, the mean reward per action, the length of the episodes, the noise and the speed. At the end, three files are written next to each other: the weights (`checkpoints/walk.npz`), the log of every update (`checkpoints/walk.csv`), and the settings used (`checkpoints/walk.json`), which `render` and `evaluate.py` read to judge the robot with the rules it learned with. The log also counts, at each update, the falls, the time limits, and the mirror gap.
 
-**Without training**: the five policies of the lesson are given in [`policies/`](policies/), each with its settings: `stand.npz`, `limp.npz`, `walk.npz`, `run.npz` and `fall.npz`. `python biped.py render`, `python evaluate.py` and `python make_gif.py` use your own weights if you have trained without `--preset` (`checkpoints/policy.npz`), or else, if `checkpoints/` holds no weights, the walk of the lesson; `--weights policies/run.npz` chooses another one. After a training with a preset, give its weights: `--weights checkpoints/walk.npz`; `plot.py` needs its log, `--log checkpoints/walk.csv`. What they write about the policies of the lesson, evaluations or GIFs, goes into `checkpoints/`: `policies/` stays as it was given.
+**Without training**: the five policies of the lesson are given in [`policies/`](policies/), each with its settings: `stand.npz`, `limp.npz`, `walk.npz`, `run.npz` and `fall.npz`; with them, `foot-behind.npz`, the first failure of *What went wrong*. `python biped.py render`, `python evaluate.py` and `python make_gif.py` use your own weights if you have trained without `--preset` (`checkpoints/policy.npz`), or else, if `checkpoints/` holds no weights, the walk of the lesson; `--weights policies/run.npz` chooses another one. After a training with a preset, give its weights: `--weights checkpoints/walk.npz`; `plot.py` needs its log, `--log checkpoints/walk.csv`. What they write about the policies of the lesson, evaluations or GIFs, goes into `checkpoints/`: `policies/` stays as it was given.
 
 Unlike the pendulum, the same seed does not give the same robot twice: two trainings of the biped on the GPU are never identical, and they can end on different gaits. *Results* gives how often each preset, trained again with its seed, reached its behaviour.
 
@@ -496,13 +496,13 @@ python biped.py train -h                                  # all the options
 
 The page above gives the settings that work. They were found in 45 trainings, kept with their weights, logs and measures in the [gallery](../../documentation/features/galerie-comportements.md) of this project; its files are in [this folder](../../documentation/features/galerie-comportements/). Most of them failed, and nearly every failure is a robot that found a cheaper way to earn the points. Five of them are told here: each one explains a term of the reward, or a number of the definition of a walk.
 
-Each picture is drawn by `plot.py --episode`, as the one of the walk in *Results*: the weights of each try are in the gallery. Under each picture, a GIF made by `make_gif.py --seconds 3` from the same weights shows the same episode, the same 3 seconds: episode 0 in native MuJoCo is the same at each run. To make the first GIF and its picture, from this folder, into `checkpoints/` (both make the folder if it is missing; those of this page are in `results/`):
+Each picture is drawn by `plot.py --episode`, as the one of the walk in *Results*: the weights of each try are in the gallery, and those of the first one also in this folder, `policies/foot-behind.npz`. Under each picture, a GIF made by `make_gif.py --seconds 3` from the same weights shows the same episode, the same 3 seconds: episode 0 in native MuJoCo is the same at each run. To make the first GIF and its picture, from this folder, into `checkpoints/` (both make the folder if it is missing; those of this page are in `results/`):
 
 ```bash
 python make_gif.py --seconds 3 --out checkpoints/foot-behind.gif \
-    --weights ../../documentation/features/galerie-comportements/glide/seed1.npz
+    --weights policies/foot-behind.npz
 python plot.py --episode 0 --seconds 3 --out checkpoints/foot-behind.png \
-    --weights ../../documentation/features/galerie-comportements/glide/seed1.npz
+    --weights policies/foot-behind.npz
 ```
 
 ### A step paid too little, then too much

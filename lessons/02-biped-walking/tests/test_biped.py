@@ -668,7 +668,7 @@ def test_results_about_the_weights_of_the_lesson_go_to_checkpoints(lesson, tmp_p
     assert biped.output_file(tmp_path / "mine" / "walk.at02.npz", ".gif") == tmp_path / "mine" / "walk.at02.gif"
 
 
-@pytest.mark.parametrize("name", ["stand", "limp", "walk", "run", "fall"])
+@pytest.mark.parametrize("name", ["stand", "limp", "walk", "run", "fall", "foot-behind"])
 def test_the_policies_of_the_lesson_can_be_read(name):
     # The real files of the lesson, with the settings of their training.
     path = biped.LESSON / f"{name}.npz"
