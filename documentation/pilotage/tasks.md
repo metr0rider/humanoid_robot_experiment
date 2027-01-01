@@ -18,17 +18,7 @@
   - Likely files:
   - Plan: 1. … 2. …
 -->
-- [ ] 🐛 Commands of lessons 01 and 02 write into `results/`; `biped.py -h` names the wrong training — found on 2027-01-01 (`/kit:livrer` v1.0) — priority: high (blocks `v1.0`)
-  - Symptom: reproduced in a copy without `checkpoints/`: `draw_angles.py --out results/angles.png`, `make_gif.py --out results/swing_up.gif`, `plot.py --log results/training.csv --out results/training.png` (lesson 01) and `plot.py --log results/walk.csv` (lesson 02) write into `results/` (same bytes with these versions); the messages of both `plot.py` give the same commands; `biped.py -h` and its message without weights call `train` without preset "the training of the lesson"; in lesson 02, `plot.py --out checkpoints/…` fails when `checkpoints/` is missing
-  - Likely files: `lessons/01-…/README.md`, `lessons/01-…/plot.py`, `lessons/02-…/README.md`, `lessons/02-…/plot.py`, `lessons/02-…/biped.py`; a new root test
-  - With it (Antoine, 2027-01-01): the weights of `glide/seed1` copied into lesson 02 (D-009), the machine paths of `features/choix-pile/results/`, three glossary terms (Ratio, Collection, Update; "judge" is only the name of a step), the tree of `lessons/README.md`, Q4 closed
-  - Cause: the rule on the outputs of the commands was written on 2026-12-30, with lesson 02; the text of lesson 01 (2026-12-27) was never checked against it, and `plot.py` draws next to the log it reads when `--out` is not given; no test read the commands of the pages.
-  - Plan (validated by Antoine on 2027-01-01):
-    - [x] 1. Failing tests: `tests/test_lesson_commands.py` (8 commands found, in the pages and the script messages of lessons 01 and 02); in lesson 02, `plot.py --out` into a missing folder, and the help and message of `biped.py` naming `--preset walk`
-    - [x] 2. The fixes: commands into `checkpoints/`, where the pictures of the pages come from said in words; `plot.py` of lesson 02 makes the folder of `--out`; `biped.py`; `rules.md`; each command run again in a copy without `checkpoints/`
-    - [x] 3. The weights of `glide/seed1` copied into lesson 02 as `policies/foot-behind.npz` and `.json` (not `failures/`: only `policies/` sends the outputs of a command to `checkpoints/` by itself), the same bytes as the gallery; the two commands of the page use them; `test_the_policies_of_the_lesson_can_be_read` reads them. Replayed in a copy without `checkpoints/`: the PNG equal to `results/foot-behind.png` but for its title (the name of the weights, rows 4 to 22 of 700); the GIF differs from `results/foot-behind.gif` by 167 pixels of 6.75 million, as the GIF made from the gallery's own file (270) and two GIFs made one after the other: the drawing of the GIF is not the same to the bit from one run to the next, with or without the copy
-    - [x] Validation (2027-01-01, `kit:critique`): `plot.py --log results/training.csv --out checkpoints/training.png` of lesson 01 failed alone in a fresh clone (no folder made; step 2 had run `draw_angles.py` first in the same copy, which made it): fixed in `plot.py` with its test; `test_lesson_commands.py` also reports a path outside the lesson (`../`, `/`, D-009) and `./results/`, and `tests/README.md` says what it cannot see. Replayed, each alone in a fresh copy of its lesson, the 25 commands of the pages of lessons 01 and 02 but the trainings, the windows and the helps: every command that writes wrote into `checkpoints/`, no lesson folder changed; those that stop say why (a training to do first, `<name>` to replace, `check_setup.py` from the root)
-    - [x] 4. The paths of `choix-pile/results/` (`<repository>`, noted in `choix-pile.md`), the tree of `lessons/README.md` (`policy.npz`, `policies/`, `presets/`, `checkpoints/`), Q4 closed with the thresholds of `--behaviour walk`, the glossary (Collection, Ratio, Update: 83 → 86 terms)
+
 
 ## 🔵 Backlog (prioritized)
 
@@ -53,7 +43,6 @@
 
 | Date | Task |
 |---|---|
-| 2026-12-19 | Reward and fall settings of the biped as options of `train`, kept in `policy.json`; three terms of the walk, off by default: steps, lifted feet, alike steps (D-042) |
 | 2026-12-19 | Evaluation of the biped: protocol RM-03 in MuJoCo Warp in 10 s, every measure of the walk (steps of each foot), `--native`, `--compare`, curves and GIF without a screen (D-043) |
 | 2026-12-22 | Gallery of behaviours of lesson 02: fall, stand, limp, walk, run, each from a named preset, judged by `evaluate.py --behaviour` (D-045, D-046) |
 | 2026-12-22 | JAX training of the biped moved from `scripts/` to `jax-examples/biped/`, with its policy; `scripts/` removed (D-047) |
@@ -63,3 +52,4 @@
 | 2026-12-31 | A section *Setup* in every lesson, right after *Goal* (RM-01 revised): the commands, and whether the environment is that of other lessons; lessons 00, 01, 02 and the template; D-053 withdrawn, a light test kept |
 | 2026-12-31 | Check on the Jetson (EF-07, EQ-10): lessons 00, 01 and 02 run again as a reader would, in a clean copy; lesson 01 gives its weights to the bit, the walk of lesson 02 within EQ-10; lesson 00 keeps its outputs in `results/` (exception), its example of Stable-Baselines3 completed |
 | 2026-12-31 | Pinned versions checked (EQ-03): a new environment made with the commands of *Setup* runs the three lessons; their lock files made again there (Pygments 2.21.1); audit: `CVE-2026-137940` of pillow 13.0.0, no fix, risk accepted (D-054) |
+| 2027-01-01 | 🐛 Fixed: the commands of lessons 01 and 02 write into `checkpoints/`, not `results/`; `biped.py -h` names `--preset walk`; the first failure of lesson 02 given in its `policies/`; `tests/test_lesson_commands.py` |
