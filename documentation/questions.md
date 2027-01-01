@@ -37,6 +37,7 @@
 **Related sheet**: lesson 02 (milestone 2)
 **Raised on**: 2026-12-13
 **Partial answer** (2026-12-17): the robot walks upright and follows a target speed of 0.5 to 1.0 m/s; what is measured is listed in `cadrage.md` → Success; the numbers are set in milestone 2 after the baseline measurement, with the GIF in front of us, before the reward is changed (D-033).
+**Answer** (closed on 2027-01-01, at the delivery check of `v1.0`): the goal of the behaviour `walk` of `lessons/02-biped-walking/evaluate.py` (`--behaviour walk`, D-045), set in milestone 2 and published with lesson 02. 1. Fixed thresholds: mean tilt 10° at most and largest tilt 30° at most (upright), mean height of the pelvis at least 0.85 of its standing height (not crouched), no fall. 2. Steps: at least 0.5 per second of each foot, each foot making at least 0.7 of the steps of the other, steps of 0.25 m at least and 3 per second at most, the steps of both feet alike (0.9), both feet in the air 5 % of the time at most, the feet side by side 10 % at most, sliding 0.10 m/s at most; 9 episodes out of 10 and at least 90 out of 100.
 
 ## Q5 — When to handle x86 compatibility?
 **Context**: D-018 postpones x86 compatibility (EQ-11) until after the three lessons work on the Jetson. The scoping planned to check it before v1.0.

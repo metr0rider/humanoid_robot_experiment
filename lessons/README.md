@@ -15,6 +15,9 @@ lessons/NN-name/
   requirements-jetson-lock.txt  every package of the environment it was tested in
   pytest.ini             its test settings (copied from the template)
   results/               curves, GIFs, numbers produced by real runs
+  policy.npz, policies/  the trained weights given with the lesson, to use without training
+  presets/               named sets of settings of a training, when the lesson has them
+  checkpoints/           not versioned: where the commands of the lesson write (your trainings, pictures)
   tests/                 tests of the lesson's code
 ```
 

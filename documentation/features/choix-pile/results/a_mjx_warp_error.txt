@@ -1,9 +1,9 @@
 JAX backend: gpu | devices: [CudaDevice(id=0)]
 MuJoCo: 3.17.0 | envs MJX: 1024
 Traceback (most recent call last):
-  File "~/Documents/mujoco/mujoco-apprentissage/documentation/features/choix-pile/a/train_biped_a.py", line 582, in <module>
-  File "~/Documents/mujoco/mujoco-apprentissage/documentation/features/choix-pile/a/train_biped_a.py", line 576, in main
-  File "~/Documents/mujoco/mujoco-apprentissage/documentation/features/choix-pile/a/train_biped_a.py", line 448, in train
-  File "~/Documents/mujoco/mujoco-apprentissage/documentation/features/choix-pile/a/train_biped_a.py", line 334, in rollout
+  File "<repository>/documentation/features/choix-pile/a/train_biped_a.py", line 582, in <module>
+  File "<repository>/documentation/features/choix-pile/a/train_biped_a.py", line 576, in main
+  File "<repository>/documentation/features/choix-pile/a/train_biped_a.py", line 448, in train
+  File "<repository>/documentation/features/choix-pile/a/train_biped_a.py", line 334, in rollout
 jax.errors.UnexpectedTracerError: Encountered an unexpected tracer. A function transformed by JAX had a side effect, allowing for a reference to an intermediate value with type float32[16] wrapped in a BatchTracer to escape the scope of the transformation.
 See https://docs.jax.dev/en/latest/101/errors.html#jax.errors.UnexpectedTracerError

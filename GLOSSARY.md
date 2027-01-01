@@ -64,6 +64,12 @@ A JAX library of ready-made reinforcement learning algorithms (PPO, SAC…), mad
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
+### Collection
+
+In PPO, the first step of each round of learning: every robot plays a fixed number of actions with the current policy, with noise, and what happened (observations, actions, rewards) is kept to learn from. In lesson 01, 1 024 pendulums play 64 actions each, 65 536 actions in all.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
+
 ### Critic
 
 In an actor-critic algorithm such as PPO, the neural network that judges: from an observation, it predicts the value, the points still to come. It does not act.
@@ -382,6 +388,12 @@ In MuJoCo, the array of joint positions in `MjData`. For the pendulum, `qpos[0]`
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 
+### Ratio
+
+In PPO, for one action of a collection: how likely the policy is to choose it now, divided by how likely it was when it was taken. It is 1 if nothing changed, 1.2 if the action has become 20 % more likely; the clipped loss of PPO stops rewarding changes that take it too far from 1.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
+
 ### Reinforcement learning
 
 A way of learning by trial and error: an agent acts, receives a reward, and gradually learns which actions bring the most reward. Lessons 01 and 02 are about it.
@@ -465,6 +477,12 @@ First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
 The duration of one simulation step: 2 ms for the pendulum. A smaller timestep is more accurate but slower.
 
 First used in: [lesson 00](lessons/00-mujoco-warp-pytorch-basics/README.md)
+
+### Update
+
+In PPO, the step that learns from a collection: the collection is used several times, cut into batches, and each batch gives one small change of the weights of the actor and of the critic. In lesson 01, one update uses 65 536 actions 5 times, in batches of 8 192.
+
+First used in: [lesson 01](lessons/01-reinforcement-learning-pendulum/README.md)
 
 ### Value
 

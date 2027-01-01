@@ -27,7 +27,7 @@
     - [x] 1. Failing tests: `tests/test_lesson_commands.py` (8 commands found, in the pages and the script messages of lessons 01 and 02); in lesson 02, `plot.py --out` into a missing folder, and the help and message of `biped.py` naming `--preset walk`
     - [x] 2. The fixes: commands into `checkpoints/`, where the pictures of the pages come from said in words; `plot.py` of lesson 02 makes the folder of `--out`; `biped.py`; `rules.md`; each command run again in a copy without `checkpoints/`
     - [x] 3. The weights of `glide/seed1` copied into lesson 02 as `policies/foot-behind.npz` and `.json` (not `failures/`: only `policies/` sends the outputs of a command to `checkpoints/` by itself), the same bytes as the gallery; the two commands of the page use them; `test_the_policies_of_the_lesson_can_be_read` reads them. Replayed in a copy without `checkpoints/`: the PNG equal to `results/foot-behind.png` but for its title (the name of the weights, rows 4 to 22 of 700); the GIF differs from `results/foot-behind.gif` by 167 pixels of 6.75 million, as the GIF made from the gallery's own file (270) and two GIFs made one after the other: the drawing of the GIF is not the same to the bit from one run to the next, with or without the copy
-    - [ ] 4. The paths of `choix-pile/results/`, `lessons/README.md`, Q4, the glossary
+    - [x] 4. The paths of `choix-pile/results/` (`<repository>`, noted in `choix-pile.md`), the tree of `lessons/README.md` (`policy.npz`, `policies/`, `presets/`, `checkpoints/`), Q4 closed with the thresholds of `--behaviour walk`, the glossary (Collection, Ratio, Update: 83 → 86 terms)
 
 ## 🔵 Backlog (prioritized)
 
